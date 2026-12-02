@@ -1,0 +1,175 @@
+% afstyle.sty -- design system for the address-fidelity paper.
+% Load after acl.sty. All visual decisions live here; main.tex holds only text.
+% Visual language follows Ashwin's v28 design (DESIGN-v28.md): Libertine / Biolinum type,
+% slate #333F48 + burnt orange #BF5700, cool figure greys, finding-first captions,
+% booktabs tables, plain hyphens, numbered references in order of first citation.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{afstyle}[2026/12/02 address-fidelity paper design]
+
+% ----------------------------------------------------------------- modes
+% preprint (arXiv): full design -- Libertinus, sans headings, numbered references.
+% review / final (ACL venues): ACL mandates Times and author-year citations, so only
+% type and citation style switch; colour, figures, tables and diagrams stay identical.
+\makeatletter
+\newif\ifaf@anon \ifacl@anonymize\af@anontrue\fi
+\newif\ifaf@preprint
+\ifacl@finalcopy\ifacl@pagenumbers\af@preprinttrue\fi\fi
+\newcommand{\IfAnon}[2]{\ifaf@anon#1\else#2\fi}
+\newcommand{\IfPreprint}[2]{\ifaf@preprint#1\else#2\fi}
+\makeatother
+
+% ----------------------------------------------------------------- type
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\makeatletter
+\ifaf@preprint
+  \RequirePackage[semibold,lining]{libertinus-type1}  % Libertinus Serif / Sans: maintained Linux Libertine / Biolinum
+  \RequirePackage[libertine,vvarbb]{newtxmath}        % maths drawn to match Libertine
+\else
+  \RequirePackage{newtxtext}                          % Times, as ACL requires
+  \RequirePackage{newtxmath}
+\fi
+\makeatother
+\RequirePackage[varqu,varl,scaled=0.92]{inconsolata}  % Inconsolata for code, JSON and model IDs
+\RequirePackage[protrusion=true,expansion=true,tracking=true]{microtype}
+\SetTracking{encoding=*,shape=sc}{50}
+\frenchspacing
+\RequirePackage{needspace}
+
+% ----------------------------------------------------------------- palette (from DESIGN-v28)
+\RequirePackage{xcolor}
+\definecolor{slate}{HTML}{333F48}       % structure, links, baseline series
+\definecolor{burnt}{HTML}{BF5700}       % citations, the condition that matters
+\definecolor{figtext}{HTML}{1F2933}     % figure text
+\definecolor{figsub}{HTML}{52606D}      % secondary figure text, captions' muted parts
+\definecolor{figaxis}{HTML}{9AA5B1}     % axes, faint labels
+\definecolor{figgrid}{HTML}{E4E7EB}     % gridlines
+\definecolor{figband}{HTML}{EEF0F3}     % shaded bands, box fills
+\definecolor{slatelight}{HTML}{8795A1}  % slate at ~55% for a third series
+\definecolor{burntlight}{HTML}{F3DCCB}  % burnt orange at ~20% for heat midpoints
+
+% ----------------------------------------------------------------- headings, title, abstract (preprint)
+\makeatletter
+\ifaf@preprint
+  \RequirePackage[explicit]{titlesec}
+  \titleformat{\section}{\sffamily\bfseries\large\color{figtext}}{\thesection}{0.55em}{#1}
+  \titleformat{name=\section,numberless}{\sffamily\bfseries\large\color{figtext}}{}{0pt}{#1}
+  \titleformat{\subsection}{\sffamily\bfseries\normalsize\color{figtext}}{\thesubsection}{0.55em}{#1}
+  \titleformat{\paragraph}[runin]{\sffamily\bfseries\small\color{figtext}}{}{0pt}{#1}
+  \titlespacing*{\section}{0pt}{1.6ex plus .4ex minus .2ex}{0.7ex}
+  \titlespacing*{\subsection}{0pt}{1.2ex plus .3ex minus .2ex}{0.5ex}
+  \titlespacing*{\paragraph}{0pt}{0.8ex plus .2ex}{0.6em}
+  \AtBeginDocument{\let\af@t\@title\renewcommand{\@title}{\sffamily\bfseries\af@t}}
+  % no "Abstract" label (as in v28); set slightly smaller, full column width
+  \renewenvironment{abstract}{\small}{\par\medskip}
+  % appendix headings read "Appendix A - Prompts"; \ref still gives the bare letter
+  \g@addto@macro\appendix{%
+    \titleformat{\section}{\sffamily\bfseries\large\color{figtext}}{Appendix \thesection\ -}{0.4em}{#1}}
+\fi
+\makeatother
+
+% ----------------------------------------------------------------- links, citations, metadata
+\hypersetup{colorlinks=true,linkcolor=slate,urlcolor=slate,citecolor=burnt,
+  pdflang={en-GB},pdfdisplaydoctitle=true}
+\RequirePackage{xurl}
+\RequirePackage{fontawesome5}
+\makeatletter
+\ifaf@preprint
+  % numbered references in order of first citation (v28); ACL modes keep acl_natbib author-year
+  \setcitestyle{numbers,square,sort&compress}
+  \ifdefined\af@bibstyle\af@bibstyle{unsrtnat}\fi
+\fi
+\makeatother
+
+% ----------------------------------------------------------------- structure
+\RequirePackage{amsmath}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage{colortbl}
+\RequirePackage{tabularx}
+\RequirePackage{ragged2e}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}   % ragged wrapping column (v28 Tables 2-3)
+\RequirePackage{enumitem}
+\setlist{itemsep=1.5pt,topsep=3pt,parsep=0pt}
+
+% ----------------------------------------------------------------- captions (finding first)
+\RequirePackage{caption}
+\captionsetup{font=small,labelfont={bf,color=slate},labelsep=period,
+  justification=justified,singlelinecheck=false}
+\makeatletter\ifaf@preprint\captionsetup{labelfont={bf,sf,color=slate}}\fi\makeatother
+\captionsetup[table]{position=top,skip=4pt}
+\captionsetup[figure]{skip=5pt}
+\newcommand{\finding}[1]{\textbf{#1}\ }
+
+% ----------------------------------------------------------------- placeholders (remove before submitting)
+\newcommand{\draft}[1]{{\color{figaxis}\itshape[#1]}}
+
+% ----------------------------------------------------------------- tables
+\newcommand{\na}{\textcolor{figaxis}{-}}
+\newcommand{\rng}[2]{\,{\scriptsize\textcolor{figsub}{#1-#2}}}       % plain hyphen in ranges (v28)
+% \heat{0-100}{text}: white -> burnt orange; white text on dark cells
+\newcommand{\heat}[2]{%
+  \cellcolor{burnt!\the\numexpr#1*80/100\relax!white}%
+  \ifnum#1>60 \color{white}\renewcommand{\rng}[2]{\,{\scriptsize\textcolor{white!80!burnt}{##1-##2}}}\fi #2}
+
+% ----------------------------------------------------------------- figures (pgfplots, drawn at true size)
+% v28 sizes: 8 pt labels, 7.5 pt ticks, 8.5 pt panel titles -- here at true size, never scaled.
+\newcommand{\figlabelfont}{\fontsize{8}{9.5}\selectfont}
+\newcommand{\figtickfont}{\fontsize{7.5}{9}\selectfont}
+\newcommand{\figtitlefont}{\fontsize{8.5}{10}\selectfont\bfseries}
+\RequirePackage{pgfplots}
+\RequirePackage{pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,colormaps,fillbetween}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\pgfplotsset{
+  colormap={burnt}{color(0)=(white) color(0.35)=(burntlight) color(1)=(burnt)},
+  af/.style={
+    font=\figlabelfont,
+    tick label style={font=\figtickfont,color=figsub},
+    label style={font=\figlabelfont,color=figtext},
+    title style={font=\figtitlefont,color=figtext,yshift=-2pt},
+    axis lines*=left, axis line style={figaxis,line width=0.5pt},
+    tick style={draw=none}, major tick length=0pt,
+    grid style={figgrid,line width=0.4pt},
+    legend style={draw=none,fill=none,font=\figlabelfont,text=figtext,
+      /tikz/every even column/.append style={column sep=9pt}},
+    legend cell align=left,
+    every axis plot/.append style={line join=round,line cap=round},
+  },
+  % v28 encoding: burnt-orange filled circles = the condition of interest,
+  % slate squares with white fill = the baseline. Four models extend it by marker and fill.
+  mOpus/.style={burnt,line width=1pt,mark=*,mark size=2pt,mark options={solid,fill=burnt}},
+  mSonnet/.style={slate,line width=1pt,mark=square*,mark size=1.8pt,mark options={solid,fill=white}},
+  mHaiku/.style={slatelight,line width=1pt,mark=triangle*,mark size=2.4pt,mark options={solid,fill=slatelight}},
+  mLlama/.style={figaxis,line width=1pt,dash pattern=on 3pt off 2pt,mark=diamond*,mark size=2.3pt,mark options={solid,fill=white,draw=figsub}},
+  % the two-condition encoding on its own
+  mBase/.style={only marks,mark=square*,mark size=2pt,mark options={fill=white,draw=slate,line width=0.9pt}},
+  mFocus/.style={only marks,mark=*,mark size=2.4pt,mark options={fill=burnt,draw=burnt}},
+}
+
+% ----------------------------------------------------------------- diagrams (TikZ)
+\tikzset{
+  af stage/.style={draw=figaxis,fill=white,rounded corners=2.5pt,line width=0.5pt,
+    minimum height=9mm,text width=#1,align=center,font=\figlabelfont,text=figtext,inner sep=3pt},
+  af stage/.default=18mm,
+  af data/.style={af stage=#1,fill=figband,draw=figband},
+  af data/.default=18mm,
+  af key/.style={af stage=#1,draw=slate,line width=0.8pt},
+  af key/.default=18mm,
+  af flow/.style={-{Stealth[length=4pt,width=4pt]},draw=figsub,line width=0.6pt},
+  af hot/.style={-{Stealth[length=4.5pt,width=4.5pt]},draw=burnt,line width=1pt},
+  af lane/.style={draw=figgrid,line width=0.5pt,rounded corners=4pt,inner sep=5pt},
+  af tag/.style={font=\figtickfont\sffamily\bfseries,text=figsub},
+}
+
+% ----------------------------------------------------------------- call-outs
+\RequirePackage[most]{tcolorbox}
+\newtcolorbox{keybox}[1][]{enhanced,colback=figband,colframe=burnt,boxrule=0pt,leftrule=2pt,
+  arc=0pt,outer arc=0pt,left=7pt,right=7pt,top=5pt,bottom=5pt,fontupper=\small,
+  title={#1},fonttitle=\small\bfseries\sffamily,coltitle=figtext,attach title to upper={\par\smallskip},
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{codebox}{enhanced,breakable,colback=figband,colframe=figband,boxrule=0pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small\ttfamily,before skip=5pt,after skip=7pt}
+
+\endinput
