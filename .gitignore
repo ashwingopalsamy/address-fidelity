@@ -1,0 +1,6 @@
+bin/
+data/external/
+data/cases/gauntlet.jsonl
+# Swift-derived results stay local (Swift resource licence); scratch runs too.
+results/*
+!results/v02/
