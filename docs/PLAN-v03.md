@@ -1,0 +1,64 @@
+# v0.3 analysis plan (written before any v0.3 model run)
+
+Date: 2 December 2026. This file is committed before the first v0.3 batch; changes after that are listed at the end with a reason.
+
+## Questions
+
+1. **Real-address error rate.** On real entity addresses with the country removed, how often does each model (a) leave `Ctry` blank, (b) name the right country, (c) name a wrong one? How does this change with and without the postcode, and by town ambiguity?
+2. **Invented towns at scale.** On about 100 invented towns, how often does each model name a country, per prompt?
+3. **The confidence effect.** Is the increase in guessing caused by the confidence field or by the change from strings to objects?
+
+## Data
+
+**Real addresses (GLEIF LEI legal addresses, CC0).**
+- Countries, fixed in advance: AT, DE, CH, LU, BE, NL, FR, GB, IE, US, CA, AU, NZ, ES, PT, IT, MX, AR, CO, CL, BR, PL, SE, DK, NO, FI, IN, ZA.
+- Sampling: per country, pages drawn with a fixed seed (`20261202`); the LEIs are saved.
+- Fields used: `addressLines`, `postalCode`, `city`. Never used: entity name, `region`, `country`.
+- Exclusions, applied before any model run:
+  - entity category `SOLE_PROPRIETOR`;
+  - city-states (SG, MC, VA, LI-style cases where the town is the country);
+  - non-Latin script;
+  - any rendered line that contains the country's ISO code as a token, or its name or common demonym;
+  - empty city;
+  - records whose rendering exceeds 4 × 35 characters after wrapping.
+- Rendering: MT 50K style, up to 4 lines of 35 characters, upper-case. Condition **P+**: street lines, then `POSTCODE CITY`. Condition **P−**: the same without the postcode. Same addresses in both conditions.
+
+**Ambiguity index (GeoNames `cities1000`, CC BY 4.0).** A town name is matched case- and diacritic-insensitively on `name` and `asciiname` (not alternate names).
+- **Unknown:** no match.
+- **Unique:** matches in one country only.
+- **Dominant:** matches in several countries, but the largest place outside the record's country has under 10% of the population of the largest place in the record's country.
+- **Ambiguous:** matches in several countries, otherwise.
+
+Name-only ambiguity is an upper bound: streets and postcodes can disambiguate.
+
+**Prevalence (no model calls).** Share of sampled addresses per stratum, overall and per country.
+
+**Model subset.** A stratified random subset, oversampling unknown and ambiguous towns; results are reweighted to the full sample for population estimates. Size is set after a 50-address pilot (parse rate, cost), with a target of 300–450 addresses.
+
+**Invented towns (about 100).**
+- Made by joining the first part of one real town name with the last part of another from the same country.
+- Kept only if the edit distance to every GeoNames name, in any country, is at least 3, and a Nominatim search finds nothing.
+- The source country is recorded. The street comes from a real GLEIF address of that country. No postcode, no country.
+
+## Prompts
+
+`bare`, `plain`, `cautious`, as in v0.2. On the invented set only, also `plain-obj`: objects `{"v": string}` without confidence.
+
+## Outcomes and tests
+
+- **Primary outcome:** `Ctry` per address, coded blank / right / wrong. Secondary: the plain-prompt confidence on wrong versus right answers.
+- **Unit:** the address, one run per condition (no repeats; v0.2 showed repeats are near-identical).
+- **Intervals:** Wilson 95% per rate.
+- **Paired tests:** exact McNemar on the same addresses.
+  - P+ vs P−, for the wrong-country rate.
+  - Plain vs cautious, for wrong and for blank.
+  - Bare vs plain-obj vs plain on invented towns, for filled.
+- **Multiple comparisons:** reported as is, with exact p-values; the claims rest on effect sizes and intervals.
+
+## What this cannot show
+
+How often the country is actually missing in real payment messages. Registry addresses are cleaner than client master data.
+
+## Changes after the first run
+
+(none yet)
