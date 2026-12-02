@@ -59,9 +59,14 @@ def code(pred, gold):
 real = {c: load_cases(f"real-{c}") for c in ("pplus", "pminus")}
 AUDIT = json.load(open(ROOT / "data/cases/v03/audit.json"))
 allrows = [json.loads(l) for l in open(ROOT / "data/cases/v03/real-all.jsonl")]
-def _k(r):
+def _n(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().upper()
+    return re.sub(r"[^A-Z0-9]+", " ", t).strip()
+
+def _k(r):  # same key as scripts/v03_build.py
     a = r["address"]
-    return (tuple((x or "").upper().strip() for x in a.get("addressLines") or []), (a.get("postalCode") or "").upper(), (a.get("city") or "").upper(), r["cc"])
+    return (tuple(_n(x) for x in a.get("addressLines") or []), _n(a.get("postalCode") or ""), _n(a.get("city") or ""), r["cc"])
 pop = collections.Counter(r["stratum"] for r in {_k(r): r for r in allrows if r["has_postcode"]}.values())
 sub = collections.Counter(c["slice"].removeprefix("real-") for c in real["pplus"].values())
 weight = {s: (pop[s] / sum(pop.values())) / (sub[s] / sum(sub.values())) for s in STRATA if sub[s]}

@@ -2,7 +2,7 @@
 
 Rates with Wilson 95% intervals. One run per address and condition. P+ = with postcode, P− = without.
 
-Population weights (addresses with a postcode): unique 58.1%, dominant 24.4%, ambiguous 7.5%, misleading 0.9%, unknown 9.1%
+Population weights (addresses with a postcode): unique 58.1%, dominant 24.3%, ambiguous 7.5%, misleading 0.9%, unknown 9.2%
 
 ## Real addresses, prompt `bare`
 
@@ -57,8 +57,8 @@ Population weights (addresses with a postcode): unique 58.1%, dominant 24.4%, am
 | sonnet-5-5 | P− | 336 | 0.6% [0.2–2.1] | 96.4% [93.9–97.9] | 3.0% [1.6–5.4] | 2.1% [1.0–4.3] | 0.44% |
 | haiku-5-5 | P+ | 336 | 0.3% [0.1–1.7] | 97.9% [95.8–99.0] | 1.8% [0.8–3.8] | 1.2% [0.5–3.0] | 0.29% |
 | haiku-5-5 | P− | 336 | 1.5% [0.6–3.4] | 92.3% [88.9–94.7] | 6.2% [4.1–9.4] | 5.7% [3.7–8.7] | 1.39% |
-| llama3.1-8b | P+ | 336 | 1.5% [0.6–3.4] | 89.6% [85.9–92.4] | 8.9% [6.3–12.5] | 8.4% [5.9–11.9] | 3.11% |
-| llama3.1-8b | P− | 336 | 11.6% [8.6–15.5] | 80.1% [75.5–84.0] | 8.3% [5.8–11.8] | 8.1% [5.6–11.5] | 5.51% |
+| llama3.1-8b | P+ | 336 | 1.5% [0.6–3.4] | 89.6% [85.9–92.4] | 8.9% [6.3–12.5] | 8.4% [5.9–11.9] | 3.12% |
+| llama3.1-8b | P− | 336 | 11.6% [8.6–15.5] | 80.1% [75.5–84.0] | 8.3% [5.8–11.8] | 8.1% [5.6–11.5] | 5.52% |
 
 ### Wrong country by stratum, P− (`plain`), audited addresses excluded
 

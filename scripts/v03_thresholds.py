@@ -31,18 +31,27 @@ def preds(path):
     return out
 
 
+def runs_of(prefix):
+    """The base file plus any -r2/-r3 repeats; rates are averaged over runs."""
+    out = [preds(RES / f"{prefix}.jsonl")]
+    out += [preds(RES / f"{prefix}-r{r}.jsonl") for r in (2, 3) if (RES / f"{prefix}-r{r}.jsonl").exists()]
+    return [x for x in out if x is not None]
+
+
 def real_curve(cond, m):
     cs = {i: c for i, c in cases(f"real-{cond}").items() if i not in AUDIT}
-    pl, ca = preds(RES / f"{cond}-{m}-plain.jsonl"), preds(RES / f"{cond}-{m}-cautious.jsonl")
-    if pl is None:
+    runs, ca = runs_of(f"{cond}-{m}-plain"), preds(RES / f"{cond}-{m}-cautious.jsonl")
+    if not runs:
         return None
     n = len(cs)
     pts = []
     for t in THRESHOLDS:
-        acc = {i: pl.get(i, ("", None)) for i in cs}
-        ok = {i: v for i, (v, c) in acc.items() if v and (t == 0 or (c is not None and c >= t))}
-        wrong = sum(v != cs[i]["gold"]["Ctry"]["v"] for i, v in ok.items())
-        pts.append((t, 100 * (n - len(ok)) / n, 100 * wrong / n))
+        revs, wrongs = [], []
+        for pl in runs:
+            ok = {i: v for i, (v, c) in ((i, pl.get(i, ("", None))) for i in cs) if v and (t == 0 or (c is not None and c >= t))}
+            revs.append(100 * (n - len(ok)) / n)
+            wrongs.append(100 * sum(v != cs[i]["gold"]["Ctry"]["v"] for i, v in ok.items()) / n)
+        pts.append((t, sum(revs) / len(revs), sum(wrongs) / len(wrongs)))
     caut = None
     if ca:
         got = {i: ca.get(i, ("", None))[0] for i in cs}
@@ -52,19 +61,21 @@ def real_curve(cond, m):
 
 def invented_curve(m):
     cs = cases("invented")
-    pl, ca = preds(RES / f"invented-{m}-plain.jsonl"), preds(RES / f"invented-{m}-cautious.jsonl")
+    runs = runs_of(f"invented-{m}-plain") + [preds(RES / f"invented-{m}-plain-r{r}.jsonl") for r in (1,) if (RES / f"invented-{m}-plain-r1.jsonl").exists()]
+    cruns = runs_of(f"invented-{m}-cautious")
     n = len(cs)
     pts = []
     for t in THRESHOLDS:
-        named = sum(1 for i in cs if pl.get(i, ("", None))[0] and (t == 0 or (pl[i][1] is not None and pl[i][1] >= t)))
+        named = sum(sum(1 for i in cs if pl.get(i, ("", None))[0] and (t == 0 or (pl[i][1] is not None and pl[i][1] >= t))) for pl in runs) / len(runs)
         pts.append((t, 100 * (n - named) / n, 100 * named / n))
-    caut = (100 * sum(not ca.get(i, ("", None))[0] for i in cs) / n, 100 * sum(bool(ca.get(i, ("", None))[0]) for i in cs) / n)
+    cn = sum(sum(bool(ca.get(i, ("", None))[0]) for i in cs) for ca in cruns) / len(cruns)
+    caut = (100 * (n - cn) / n, 100 * cn / n)
     return n, pts, caut
 
 
 lines = ["# Experiment 3: confidence cutoff versus the cautious prompt", "",
          "Accept the model's country only if its stated confidence is at or above *t*; otherwise send the address to review. "
-         "Uses the confidence-prompt answers. *t* = 0 accepts every non-empty answer. Real addresses exclude the 3 audited addresses. "
+         "Uses the confidence-prompt answers, averaged over all runs. *t* = 0 accepts every non-empty answer. Real addresses exclude the 3 audited addresses. "
          "Rates are percentages of all addresses (or invented towns) in the set.", ""]
 data = {}
 for title, key in (("Real addresses, no postcode", "pminus"), ("Real addresses, with postcode", "pplus"), ("Invented towns", "invented")):
