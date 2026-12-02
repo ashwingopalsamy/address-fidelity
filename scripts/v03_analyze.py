@@ -70,7 +70,7 @@ print("# v0.3 results\n")
 print("Rates with Wilson 95% intervals. One run per address and condition. P+ = with postcode, P− = without.\n")
 print(f"Population weights (addresses with a postcode): " + ", ".join(f"{s} {100*pop[s]/sum(pop.values()):.1f}%" for s in STRATA) + "\n")
 
-for prompt in ("bare", "plain", "cautious"):
+for prompt in ("bare", "plain-obj", "plain", "cautious"):
     print(f"## Real addresses, prompt `{prompt}`\n")
     print("| model | cond | n | blank | right | wrong | wrong, excl. audited | wrong excl. audited, reweighted to population |")
     print("|---|---|---|---|---|---|---|---|")
@@ -114,6 +114,13 @@ for m in MODELS:
             y = sum(code(a.get(i), real["pplus"][i]["gold"]["Ctry"]["v"]) != "wrong" and code(b.get(i), real["pminus"][i]["gold"]["Ctry"]["v"]) == "wrong" for i in ids)
             print(f"| {m.removeprefix('claude-')} | P+ vs P− ({prompt}) | wrong | {x} | {y} | {mcnemar(x, y):.2g} |")
     for cond in ("pplus", "pminus"):
+        a, b = load_preds(RES / f"{cond}-{m}-plain-obj.jsonl"), load_preds(RES / f"{cond}-{m}-plain.jsonl")
+        if a and b:
+            g = lambda i: real[cond][i]["gold"]["Ctry"]["v"]
+            x = sum(code(a.get(i), g(i)) == "wrong" and code(b.get(i), g(i)) != "wrong" for i in real[cond])
+            y = sum(code(a.get(i), g(i)) != "wrong" and code(b.get(i), g(i)) == "wrong" for i in real[cond])
+            print(f"| {m.removeprefix('claude-')} | objects vs confidence ({'P+' if cond=='pplus' else 'P−'}) | wrong | {x} | {y} | {mcnemar(x, y):.2g} |")
+    for cond in ("pplus", "pminus"):
         a, b = load_preds(RES / f"{cond}-{m}-plain.jsonl"), load_preds(RES / f"{cond}-{m}-cautious.jsonl")
         if a and b:
             for o in ("wrong", "blank"):
@@ -143,11 +150,11 @@ print()
 
 inv = load_cases("invented")
 print(f"## Invented towns (n = {len(inv)}): country filled\n")
-print("| model | bare | plain-obj | plain | cautious |\n|---|---|---|---|---|")
+print("| model | bare | plain-obj | reason | conf-null | plain | cautious |\n|---|---|---|---|---|---|---|")
 filled = {}
 for m in MODELS:
     cells = []
-    for prompt in ("bare", "plain-obj", "plain", "cautious"):
+    for prompt in ("bare", "plain-obj", "reason", "conf-null", "plain", "cautious"):
         preds = load_preds(RES / f"invented-{m}-{prompt}.jsonl")
         if preds is None:
             cells.append("–")
@@ -160,7 +167,7 @@ for m in MODELS:
 print()
 print("| model | comparison | only first filled | only second filled | p |\n|---|---|---|---|---|")
 for m in MODELS:
-    for a, b in (("bare", "plain-obj"), ("plain-obj", "plain"), ("bare", "plain"), ("plain", "cautious")):
+    for a, b in (("bare", "plain-obj"), ("plain-obj", "plain"), ("bare", "plain"), ("plain-obj", "reason"), ("plain-obj", "conf-null"), ("conf-null", "plain"), ("plain", "cautious")):
         if (m, a) in filled and (m, b) in filled:
             x = sum(filled[(m, a)][i] and not filled[(m, b)][i] for i in inv)
             y = sum(not filled[(m, a)][i] and filled[(m, b)][i] for i in inv)

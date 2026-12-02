@@ -6,7 +6,7 @@ Outputs: data/cases/v03/real-all.jsonl (every eligible address, with stratum),
          data/cases/v03/real-pplus.jsonl, real-pminus.jsonl (model subset),
          results/v03/prevalence.md
 """
-import collections, json, pathlib, random, re, time, unicodedata, urllib.request
+import collections, hashlib, json, pathlib, random, re, time, unicodedata, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXT = ROOT / "data/external"
@@ -173,15 +173,17 @@ def main():
     # business marker (likely a home), after the model subset is drawn, so the
     # subset is otherwise unchanged. List: data/cases/v03/excluded-residential.json
     # (made with the GLEIF legal names; rule in the v0.3 note).
+    # The file holds SHA-256 hashes of the LEIs, so it does not itself label them.
     private = set(json.load(open(OUT / "excluded-residential.json")))
+    is_private = lambda lei: hashlib.sha256(lei.encode()).hexdigest() in private
     rng = random.Random(SEED)
     subset = []
     for s, k in SUBSET.items():
         pool = sorted((r for r in allrows if r["stratum"] == s and r["has_postcode"]), key=lambda r: r["lei"])
         subset += rng.sample(pool, min(k, len(pool)))
-    subset = [r for r in subset if r["lei"] not in private]
-    excl["possible home address (AU/NZ trust)"] = sum(r["lei"] in private for r in allrows)
-    allrows = [r for r in allrows if r["lei"] not in private]
+    subset = [r for r in subset if not is_private(r["lei"])]
+    excl["possible home address (AU/NZ trust)"] = sum(is_private(r["lei"]) for r in allrows)
+    allrows = [r for r in allrows if not is_private(r["lei"])]
     with open(OUT / "real-all.jsonl", "w") as f:
         for r in allrows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")

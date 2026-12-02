@@ -5,9 +5,10 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 **Finding (2 December 2026):** Claude Sonnet 5.5 and Haiku 5.5, given a bare extraction prompt, named a country for 63 and 62 of 69 invented-town tries; Opus 5.5 for 31. Asking for a per-field confidence raised all three to 66–69. Accuracy cannot see it, because those fields have no gold value. A short instruction to leave unsupported fields empty removes it for Opus and Sonnet (along with their correct inferences), not for Haiku. Full write-up: [docs/notes/2026-12-02-signal-test.md](docs/notes/2026-12-02-signal-test.md).
 
 **v0.3 (2 December 2026), at scale:**
-- **Real addresses.** 4,673 GLEIF records (4,256 distinct addresses) from 28 countries, plus a 339-address model subset with the country removed. Wrong countries are rare (Claude 0.6–6.5%, Llama 3.1 8B up to 8.3%) except for towns whose name GeoNames lists only under another country.
+- **Real addresses.** 4,619 GLEIF records (4,195 distinct addresses) from 28 countries, plus a 336-address model subset with the country removed. Wrong countries are rare (Claude 0.6–6.2%, Llama 3.1 8B up to 8.3%) except for towns whose name GeoNames lists only under another country.
 - **The cautious prompt's trade-off.** It removes wrong countries but leaves 30–36% of real addresses blank when the postcode is missing.
-- **The confidence field.** On 108 invented towns, adding a per-field confidence takes Opus from 12% to 100% naming a country, and Llama from 27% to 69%. Claude gives those guesses low confidence; Llama gives them near-certainty.
+- **The confidence field.** On 108 invented towns, adding a per-field confidence takes Opus from 12% to 100% naming a country, and Llama from 27% to 69%; a free-text reason field does not do this for Claude, and an explicit null option does not help. On real addresses the effect is small.
+- **Confidence cutoff.** For Claude, a 0.8 cutoff removes wrong countries on real addresses with 11–13% review (the cautious prompt: 30–36%) but lets 8–22% of invented countries through. Llama's scores cannot be used this way.
 
 Plan: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs. Write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
 
@@ -24,7 +25,7 @@ Plan: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs. Write-up: [
 | `scripts/check_invented.py` | Checks invented streets and towns against OpenStreetMap |
 | `results/v02/` | Every model answer, the report and the analysis for the 2 December signal test |
 | `scripts/v03_build.py`, `v03_invented.py` | Build the v0.3 real-address and invented-town sets (GLEIF, GeoNames, OpenStreetMap) |
-| `scripts/v03_run.sh`, `v03_run_ollama.sh`, `v03_analyze.py` | Run and analyse v0.3 |
+| `scripts/v03_run.sh`, `v03b_run.sh`, `v03_run_ollama.sh`, `v03_analyze.py`, `v03_thresholds.py` | Run and analyse v0.3 (with the field ablations and the confidence-cutoff analysis) |
 | `data/cases/v03/`, `results/v03/` | v0.3 cases, audit, model answers, prevalence and analysis |
 
 ## Reproduce

@@ -81,3 +81,6 @@ How often the country is actually missing in real payment messages. Registry add
   - **Strata.** Per-stratum tables exclude the audited addresses.
   - **Upper bound.** A conservative upper bound is reported for reweighted rates.
   - **Confidence.** The confidence-cutoff comparison on invented towns and the cutoff-versus-cautious comparison were added.
+- **Requested additions (v0.3b, after results).**
+  - **New arms.** The `{"v"}` object format on real addresses, as the control for the confidence field. A `reason` field and a `conf`-or-null field on invented towns. A confidence-cutoff analysis.
+  - **Privacy exclusion.** 54 AU/NZ trust records with home-like addresses were removed after the subset was drawn (3 of the 339 subset addresses). All figures were recomputed on 336.

@@ -1,14 +1,14 @@
 # Town ambiguity in sampled GLEIF legal addresses
 
-4673 eligible records, 4249 distinct addresses (shares below are of distinct addresses); excluded: {'sole proprietor': 140, 'country name in text': 349, 'legal form in text': 117, 'country code in text': 187, 'longer than 4x35': 122, 'no city': 12}
+4619 eligible records, 4195 distinct addresses (shares below are of distinct addresses); excluded: {'sole proprietor': 140, 'country name in text': 349, 'legal form in text': 117, 'country code in text': 187, 'longer than 4x35': 122, 'no city': 12, 'possible home address (AU/NZ trust)': 54}
 
 | stratum | n | share |
 |---|---|---|
-| unique | 2458 | 57.8% |
-| dominant | 1032 | 24.3% |
-| ambiguous | 324 | 7.6% |
-| misleading | 40 | 0.9% |
-| unknown | 395 | 9.3% |
+| unique | 2432 | 58.0% |
+| dominant | 1022 | 24.4% |
+| ambiguous | 315 | 7.5% |
+| misleading | 38 | 0.9% |
+| unknown | 388 | 9.2% |
 
 | country | n | unique | dominant | ambiguous | misleading | unknown |
 |---|---|---|---|---|---|---|
@@ -23,8 +23,8 @@
 | IE | 114 | 17% | 58% | 5% | 1% | 19% |
 | US | 95 | 62% | 23% | 14% | 0% | 1% |
 | CA | 175 | 38% | 37% | 19% | 3% | 3% |
-| AU | 155 | 40% | 39% | 11% | 3% | 7% |
-| NZ | 152 | 72% | 3% | 16% | 3% | 6% |
+| AU | 108 | 37% | 46% | 9% | 3% | 5% |
+| NZ | 145 | 72% | 3% | 15% | 3% | 6% |
 | ES | 197 | 48% | 34% | 13% | 0% | 5% |
 | PT | 184 | 64% | 21% | 11% | 0% | 4% |
 | IT | 187 | 78% | 17% | 5% | 0% | 1% |

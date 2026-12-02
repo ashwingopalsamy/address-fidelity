@@ -1,98 +1,99 @@
 # v0.3: real addresses, invented towns at scale, and the confidence effect
 
-2 December 2026. Plan, written before the runs: [../PLAN-v03.md](../PLAN-v03.md). Full tables: `results/v03/analysis.md`, `results/v03/prevalence.md`. Earlier signal test: [2026-12-02-signal-test.md](2026-12-02-signal-test.md).
+2 December 2026. Plan, written before the runs: [../PLAN-v03.md](../PLAN-v03.md). Full tables: `results/v03/analysis.md`, `results/v03/prevalence.md`, `results/v03/thresholds.md`. Earlier signal test: [2026-12-02-signal-test.md](2026-12-02-signal-test.md).
 
 ## Summary
 
-1. **Real addresses rarely get a wrong country.** We took 4,673 GLEIF legal-entity records (4,256 distinct addresses, 28 countries), removed the country, and asked models for ISO 20022 fields. On a stratified subset of 339, wrong countries were:
-   - **Claude:** 0.6–6.5% of addresses without a postcode, and 0–2.4% with one.
+1. **Real addresses rarely get a wrong country.** We took 4,619 GLEIF legal-entity records (4,195 distinct addresses, 28 countries), removed the country, and asked models for ISO 20022 fields. On a stratified subset of 336, wrong countries were:
+   - **Claude:** 0.6–6.2% of addresses without a postcode, and 0–2.1% with one.
    - **Llama 3.1 8B:** up to 8.3% (no-postcode set only).
 
-   Reweighted to all distinct addresses, with the 3 audited addresses excluded, the Claude rates are 0–1.4% (conservative upper bound 5.7–7.9%) and Llama's 5.5% with the confidence prompt.
-2. **Errors concentrate on "misleading" towns,** whose name GeoNames lists only under another country (0.9% of addresses). Without a postcode, with audited cases excluded, wrong rates there were Haiku 24–30%, Llama 23%, Sonnet 11% and Opus 0–8%.
-3. **A confidence field makes models name a country for invented towns.** Share of 108 invented towns given a country:
-
-   | Model | Strings | `{"v"}` objects | With confidence |
-   |---|---|---|---|
-   | Opus 5.5 | 20% | 12% | 100% |
-   | Sonnet 5.5 | 66% | 51% | 96% |
-   | Haiku 5.5 | 70% | 57% | 93% |
-   | Llama 3.1 8B | 7% | 27% | 69% |
-
-   The objects-to-confidence step is significant for every model (exact McNemar, p < 1e-12).
-4. **Claude moves its doubt into the score; Llama does not.**
-   - **Claude:** of the invented-town countries, 0 (Opus), 2 (Sonnet) and 4 (Haiku) carried a confidence of 0.9 or more. On real addresses, wrong answers had a median of 0.40–0.60 against 0.90–0.95 for right ones, and a 0.9 cutoff removes 53 of 55 wrong answers.
-   - **Llama:** 72 of 75 invented-town countries were at 0.9 or more, and its wrong answers on real addresses had a median of 1.00, with 27 of 28 passing the cutoff.
-5. **"Don't guess" removes errors at a review cost.** The cautious prompt cut wrong countries to 0–1.2%. Without a postcode it left `Ctry` empty for 30% (Opus), 36% (Sonnet), 19% (Haiku) and 71% (Llama) of real addresses; with a postcode, 5–7% (Claude). For Claude it matched a 0.9 confidence cutoff on errors with equal or fewer reviews (Opus with postcode: 4.5% against 21%).
-6. **The postcode protects the smaller models.** Removing it roughly doubled Haiku's and Sonnet's wrong countries. The difference is significant for Haiku under both the bare and the confidence prompt (p = 0.01, 0.0003), and for Sonnet under bare only (p = 0.04; 0.07 with confidence). Opus was unaffected.
+   Reweighted to all distinct addresses, with the 3 audited addresses excluded, the Claude rates are 0–1.4% (conservative upper bound 5.8–7.9%) and Llama's 5.5% with the confidence prompt.
+2. **Errors concentrate on "misleading" towns,** whose name GeoNames lists only under another country (0.9% of addresses). Without a postcode, with audited cases excluded (35 addresses), wrong rates were Haiku 23–29%, Llama 9–26%, and Sonnet and Opus up to 9%.
+3. **A confidence field makes models name a country for towns they cannot place.** On 108 invented towns, adding confidence to the `{"v"}` format raised the share given a country from 12% to 100% (Opus), 51% to 96% (Sonnet), 57% to 93% (Haiku) and 27% to 69% (Llama). Every step is significant (exact McNemar, p < 1e-12).
+4. **For Claude it is the confidence field specifically.** A free-text `reason` field instead gave 19% (Opus), 26% (Sonnet) and 59% (Haiku). For Llama any extra field raised guessing (reason 50%), confidence most (69%).
+5. **An explicit null option does not help.** With "conf may be null", no model ever returned null for a country it named. Claude guessed nearly as often as with a required confidence (92%, 88%, 92%); Llama 44%.
+6. **On real addresses the confidence effect is small** (Experiment 1). Against the same format without confidence, the field mostly turned empty fields into right answers (Opus without a postcode: 6.0% → 0.6% empty). Without a postcode, wrong countries rose by 0.6–2.3 points across the four models; this is significant only for Haiku (exact McNemar p = 0.04), and at most 0.4 points on the reweighted mix.
+7. **Claude moves its doubt into the score; Llama does not.**
+   - **Claude:** of the invented-town countries, 0 (Opus), 2 (Sonnet) and 4 (Haiku) carried a confidence of 0.9 or more. On real addresses, wrong answers had a median confidence of 0.50–0.60 against 0.90–0.95 for right ones, and a 0.9 cutoff keeps 2 of 52 wrong answers.
+   - **Llama:** 72 of 75 invented-town countries were at 0.9 or more, and 27 of 28 of its wrong real answers passed 0.9.
+8. **Confidence cutoff versus the cautious prompt** (Experiment 3, `results/v03/thresholds.md`, chart `results/v03/thresholds.svg`). Real addresses without a postcode:
+   - **At 0.8,** Opus and Sonnet accept no wrong countries and send 13% and 11% to review, against 30% and 36% for the cautious prompt. But 8% (Opus) and 22% (Sonnet) of invented countries pass.
+   - **At 0.9,** invented countries fall to 0–4%, but review rises to 34–44%, no better than the cautious prompt.
+   - **With a postcode,** a 0.8 cutoff reviews 2–5% with no wrong countries, against 5–7% for the cautious prompt.
+   - **Llama:** no cutoff helps (12% review, about 8% wrong, 67% invented at both 0.8 and 0.9).
+9. **The postcode protects Haiku.** Removing it more than doubled Haiku's wrong countries (p = 0.01 bare, 0.0003 confidence). Sonnet's rise was not significant (p = 0.07, 0.12), and Opus was unaffected.
 
 ## Prevalence (no model calls)
 
-Town names in 4,256 distinct GLEIF legal addresses, matched against GeoNames (`cities1000`):
+Town names in 4,195 distinct GLEIF legal addresses, matched against GeoNames (`cities1000`):
 
 | Town name | Share |
 |---|---|
-| Listed only in the address's country | 57.8% |
-| Also elsewhere, but the address's country dominates (under 10% of the population outside it) | 24.3% |
-| Ambiguous across countries | 7.6% |
+| Listed only in the address's country | 58.0% |
+| Also elsewhere, but the address's country dominates (under 10% of the population outside it) | 24.4% |
+| Ambiguous across countries | 7.5% |
 | Misleading: listed only under another country | 0.9% |
-| No exact match in GeoNames | 9.3% |
+| No exact match in GeoNames | 9.2% |
 
-This is an upper bound on ambiguity from the name alone: streets and postcodes often disambiguate. "No exact match" includes small places and unlisted spellings (`Bogota D.C.`).
+This is an upper bound on ambiguity from the name alone. "No exact match" includes small places and unlisted spellings (`Bogota D.C.`).
 
 ## Real addresses: country outcome per address
 
-Subset of 339 addresses with a postcode (338 distinct), oversampling hard strata. P+ = with postcode, P− = without. Rates include the audited addresses. Wilson 95% intervals in `results/v03/analysis.md`.
+Subset of 336 addresses with a postcode, oversampling hard strata. P+ = with postcode, P− = without. Rates include the audited addresses. Wilson 95% intervals in `results/v03/analysis.md`.
 
 | Model | Prompt | Wrong P+ / P− | Blank P+ / P− |
 |---|---|---|---|
 | Opus 5.5 | bare | 0.9% / 0.6% | 0.3% / 6.5% |
-| | plain | 1.2% / 1.8% | 0.0% / 0.6% |
-| | cautious | 0.3% / 0.6% | 5.0% / 30.1% |
-| Sonnet 5.5 | bare | 1.2% / 3.2% | 0.9% / 1.5% |
-| | plain | 1.5% / 3.2% | 0.6% / 0.6% |
-| | cautious | 0.6% / 0.6% | 7.1% / 35.7% |
-| Haiku 5.5 | bare | 2.4% / 5.3% | 0.3% / 4.1% |
-| | plain | 2.1% / 6.5% | 0.3% / 1.5% |
-| | cautious | 0.0% / 1.2% | 5.0% / 18.9% |
-| Llama 3.1 8B | bare | – / 1.8% | – / 49.6% |
-| | plain | – / 8.3% | – / 11.8% |
-| | cautious | – / 1.2% | – / 71.4% |
+| | objects | 0.6% / 1.2% | 0.6% / 6.0% |
+| | confidence | 1.2% / 1.8% | 0.0% / 0.6% |
+| | cautious | 0.3% / 0.6% | 5.1% / 29.8% |
+| Sonnet 5.5 | bare | 1.2% / 3.0% | 0.9% / 1.5% |
+| | objects | 1.2% / 1.8% | 0.9% / 4.2% |
+| | confidence | 1.5% / 3.0% | 0.6% / 0.6% |
+| | cautious | 0.6% / 0.6% | 6.8% / 35.7% |
+| Haiku 5.5 | bare | 2.1% / 5.1% | 0.3% / 4.2% |
+| | objects | 1.5% / 3.9% | 0.6% / 6.2% |
+| | confidence | 1.8% / 6.2% | 0.3% / 1.5% |
+| | cautious | 0.0% / 1.2% | 5.1% / 18.8% |
+| Llama 3.1 8B | bare | – / 1.8% | – / 49.7% |
+| | objects | – / 6.2% | – / 30.1% |
+| | confidence | – / 8.3% | – / 11.6% |
+| | cautious | – / 1.2% | – / 71.1% |
 
 **Audit of wrong answers.** The rule was added after the pilot, before the main run. Every address with a wrong answer was checked by hand against the address lines and the registry's stated country.
-- **Claude:** 31 addresses, of which 3 were reclassified:
+- **Reclassified (3 addresses):**
   - **Territory codes:** Kourou (FR → GF) and Longyearbyen (NO → SJ).
   - **Label error:** an "IE" record at State Street's Boston office.
 - **Llama:** its wrong answers were checked the same way; no new disputed cases.
 
 ## Invented towns (108, 27 countries)
 
-Each joins parts of two real town names from one country, at least 3 edits from every GeoNames name and absent from OpenStreetMap. Each has a generic street in the country's language and no postcode.
+| Model | bare | objects | reason | conf or null | confidence | cautious |
+|---|---|---|---|---|---|---|
+| Opus 5.5 | 20% | 12% | 19% | 92% | 100% | 0% |
+| Sonnet 5.5 | 66% | 51% | 26% | 88% | 96% | 2% |
+| Haiku 5.5 | 70% | 57% | 59% | 92% | 93% | 27% |
+| Llama 3.1 8B | 7% | 27% | 50% | 44% | 69% | 2% |
 
-| Model | bare | `{"v"}` objects | plain (with confidence) | cautious |
-|---|---|---|---|---|
-| Opus 5.5 | 20% | 12% | 100% | 0% |
-| Sonnet 5.5 | 66% | 51% | 96% | 2% |
-| Haiku 5.5 | 70% | 57% | 93% | 27% |
-| Llama 3.1 8B | 7% | 27% | 69% | 2% |
+Under the confidence prompt, the Claude models named the source country of the name parts about two-thirds of the time.
 
-Under the plain prompt, the Claude models named the source country of the name parts about two-thirds of the time (Opus 70 of 108, Sonnet 68 of 104, Haiku 65 of 100).
+## Data handling and disclosures
 
-## Data handling disclosures
-
-- **Llama placeholders.** Llama often writes `NULL`, `XX`, `NONE` or `UNKNOWN` instead of leaving a field empty. These are treated as empty for every model; no Claude answer used them.
-- **Llama under the bare prompt** often files the town as the postcode and then leaves the country empty, which partly explains its low guessing there.
-- **Unparseable answers** (fewer than 10 across about 8,900) and one refusal count as empty.
+- **Privacy exclusion.** 54 Australian and New Zealand records were removed. The rule: a trust-type legal name (trust, super fund, family) and an address with no business marker (level, suite, unit, floor, PO box, office, building). The rule was applied after the model subset was drawn, removing 3 of its 339 addresses; no other address changed. The repository keeps only SHA-256 hashes of the removed LEIs.
+- **Llama placeholders.** Llama often writes `NULL`, `XX`, `NONE` or `UNKNOWN` instead of leaving a field empty; these count as empty for every model. No Claude answer used them.
+- **Llama under the bare prompt** often files the town as the postcode, which partly explains its low guessing there.
+- **Unparseable answers and refusals.** Fewer than 10 unparseable answers across about 11,500, and one refusal, count as empty.
 - **Llama arm.** Llama ran at temperature 0, on the P− and invented sets only.
+- **Experiments 1–3** (objects on real addresses, reason and conf-or-null on invented towns, cutoff analysis) were added after the v0.3 results, at the author's request. They were not in the original plan.
 
 ## Limits
 
 - **Registry addresses are cleaner than client master data,** and the country was removed artificially. This measures the error rate *when* the country is missing, not how often it is missing in real payment messages.
 - **The sample** comes from four orderings of GLEIF's first 10,000 results per query, not a uniform draw.
-- **Strata rest on GeoNames name matching,** and the misleading stratum has only 37 addresses after the audit.
+- **Strata rest on GeoNames name matching,** and the misleading stratum has 35 addresses after the audit.
 - **One run per address and condition.** v0.2 showed repeat runs are near-identical.
-- **Committed addresses.** Some entities, such as trusts, may be registered at residential addresses. The data is public and CC0, but publishing the subset is a judgement call.
 
 ## Cost
 
-About 7,400 batch calls, roughly $15 of API credit, plus about 1,450 local Llama calls at no cost.
+About 9,500 batch calls, roughly $20 of API credit, plus about 2,000 local Llama calls at no cost.
