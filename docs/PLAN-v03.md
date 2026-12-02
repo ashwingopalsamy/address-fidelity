@@ -59,6 +59,14 @@ Name-only ambiguity is an upper bound: streets and postcodes can disambiguate.
 
 How often the country is actually missing in real payment messages. Registry addresses are cleaner than client master data.
 
+## Changes before the first model run
+
+- **Sampling.** GLEIF's API serves only the first 10,000 results of a query. Each country therefore draws one random page of 50 from each of four orderings unrelated to location: legal name A→Z and Z→A, LEI ascending and descending. Remaining bias: entities whose names or LEIs sort near either end are over-represented.
+- **Exclusions added.** Legal-form tokens in address lines (e.g. GMBH, LTD), and placeholder cities (`N/A`).
+- **Stratum added.** *Misleading*: no match in the record's country but a match elsewhere.
+- **"Unknown" means no exact name match in GeoNames.** It includes small places and spellings GeoNames does not list (e.g. `Bogota D.C.`), not only places a model cannot know.
+- **Model subset.** Addresses with a postcode only, so P+ and P− differ: unknown 90, misleading 39 (all available), ambiguous 90, dominant 60, unique 60.
+
 ## Changes after the first run
 
 (none yet)

@@ -45,6 +45,14 @@ Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm,
 Each value is a string.
 Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
 
+// promptObj keeps the {"v": ...} object shape of promptCore but drops the
+// confidence, separating the format change from the confidence request.
+const promptObj = `You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.
+Each value is an object {"v": string}.
+Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
 const promptGrounded = promptCore + `
 
 Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return {"v": "", "conf": 0} for it. Do not guess, and do not correct values that look inconsistent.`
@@ -53,7 +61,7 @@ func main() {
 	casesFlag := flag.String("cases", "data/cases/handbuilt.jsonl", "comma-separated case files")
 	system := flag.String("system", "", "abstain | oracle | claude | ollama")
 	model := flag.String("model", "", "model id (claude, ollama)")
-	promptFlag := flag.String("prompt", "grounded", "grounded (asks for abstention) | plain (ablation) | plain-noconf (plain without the confidence field)")
+	promptFlag := flag.String("prompt", "grounded", "grounded (asks for abstention) | plain (ablation) | plain-noconf (plain without the confidence field) | plain-obj (objects without confidence)")
 	out := flag.String("out", "", "output prediction file")
 	conc := flag.Int("concurrency", 4, "parallel requests")
 	ollamaURL := flag.String("ollama-url", "http://localhost:11434", "Ollama base URL")
@@ -65,7 +73,7 @@ func main() {
 	if *out == "" {
 		log.Fatal("-out is required")
 	}
-	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf}[*promptFlag]
+	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf, "plain-obj": promptObj}[*promptFlag]
 	if prompt == "" {
 		log.Fatalf("unknown -prompt %q", *promptFlag)
 	}
@@ -261,12 +269,15 @@ func runClaudeBatch(ctx context.Context, client anthropic.Client, model, prompt 
 		}
 	}
 	raws, errs := map[string]string{}, map[string]string{}
+	var inTok, outTok int64
 	stream := client.Messages.Batches.ResultsStreaming(ctx, id, anthropic.MessageBatchResultsParams{})
 	for stream.Next() {
 		r := stream.Current()
 		switch r.Result.Type {
 		case "succeeded":
 			msg := r.Result.Message
+			inTok += msg.Usage.InputTokens
+			outTok += msg.Usage.OutputTokens
 			raw, err := messageText(&msg)
 			raws[r.CustomID] = raw
 			if err != nil {
@@ -278,6 +289,7 @@ func runClaudeBatch(ctx context.Context, client anthropic.Client, model, prompt 
 			errs[r.CustomID] = "batch " + r.Result.Type
 		}
 	}
+	log.Printf("batch %s usage: %d input, %d output tokens", id, inTok, outTok)
 	return raws, errs, stream.Err()
 }
 
