@@ -4,6 +4,13 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 
 **Finding (2 December 2026):** Claude Sonnet 5.5 and Haiku 5.5, given a bare extraction prompt, named a country for 63 and 62 of 69 invented-town tries; Opus 5.5 for 31. Asking for a per-field confidence raised all three to 66–69. Accuracy cannot see it, because those fields have no gold value. A short instruction to leave unsupported fields empty removes it for Opus and Sonnet (along with their correct inferences), not for Haiku. Full write-up: [docs/notes/2026-12-02-signal-test.md](docs/notes/2026-12-02-signal-test.md).
 
+**v0.3 (2 December 2026), at scale:**
+- **Real addresses.** 4,673 GLEIF addresses from 28 countries, plus a 339-address model subset with the country removed. Wrong countries are rare (0–6.5%) except for towns whose name belongs to another country.
+- **The cautious prompt's trade-off.** It removes wrong countries but leaves 30–36% of real addresses blank when the postcode is missing.
+- **The confidence field.** On 108 invented towns, the confidence field alone takes Opus from 12% to 100% guessing.
+
+Plan: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs. Write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
+
 ## What's here
 
 | Path | What |
@@ -15,7 +22,10 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 | `cmd/gauntlet` | Converts an external industry address test set into cases (not included) |
 | `scripts/analyze.py` | Secondary analysis: confidence, repeat stability, cost thresholds |
 | `scripts/check_invented.py` | Checks invented streets and towns against OpenStreetMap |
-| `results/v02/` | Every model answer, the report and the analysis for the 2 December run |
+| `results/v02/` | Every model answer, the report and the analysis for the 2 December signal test |
+| `scripts/v03_build.py`, `v03_invented.py` | Build the v0.3 real-address and invented-town sets (GLEIF, GeoNames, OpenStreetMap) |
+| `scripts/v03_run.sh`, `v03_run_ollama.sh`, `v03_analyze.py` | Run and analyse v0.3 |
+| `data/cases/v03/`, `results/v03/` | v0.3 cases, audit, model answers, prevalence and analysis |
 
 ## Reproduce
 
@@ -40,6 +50,9 @@ python3 -I scripts/analyze.py > results/v02/analysis.md
 `scripts/fetch-gauntlet.sh` downloads Swift's public address test set from its GitHub repository, and `cmd/gauntlet` converts a sample of it. Read its licence first; downloading it means accepting it. Neither the file nor anything derived from it is part of this repository.
 
 ## Data
+
+v0.3 uses GLEIF LEI data (CC0) and is matched against GeoNames (CC BY 4.0, geonames.org). GeoNames files are downloaded to `data/external/` and not redistributed; only per-address stratum labels derived from them are included.
+
 
 The test addresses were written for this project. Towns and postcodes marked real are public facts; streets and towns marked "invented" were checked against OpenStreetMap on 2 December 2026. Person names are generic initials and surnames. No customer or employer data is used.
 

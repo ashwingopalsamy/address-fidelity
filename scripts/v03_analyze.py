@@ -7,7 +7,7 @@ import collections, json, math, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "results/v03"
-MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "llama3.1-8b"]
 STRATA = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
 
 
@@ -53,6 +53,7 @@ def code(pred, gold):
 
 
 real = {c: load_cases(f"real-{c}") for c in ("pplus", "pminus")}
+AUDIT = json.load(open(ROOT / "data/cases/v03/audit.json"))
 allrows = [json.loads(l) for l in open(ROOT / "data/cases/v03/real-all.jsonl")]
 pop = collections.Counter(r["stratum"] for r in allrows if r["has_postcode"])
 sub = collections.Counter(c["slice"].removeprefix("real-") for c in real["pplus"].values())
@@ -64,8 +65,8 @@ print(f"Population weights (addresses with a postcode): " + ", ".join(f"{s} {100
 
 for prompt in ("bare", "plain", "cautious"):
     print(f"## Real addresses, prompt `{prompt}`\n")
-    print("| model | cond | n | blank | right | wrong | wrong, reweighted to population |")
-    print("|---|---|---|---|---|---|---|")
+    print("| model | cond | n | blank | right | wrong | wrong, excl. audited | wrong excl. audited, reweighted to population |")
+    print("|---|---|---|---|---|---|---|---|")
     for m in MODELS:
         for cond in ("pplus", "pminus"):
             preds = load_preds(RES / f"{cond}-{m}-{prompt}.jsonl")
@@ -75,9 +76,11 @@ for prompt in ("bare", "plain", "cautious"):
             outc = {i: code(preds.get(i), c["gold"]["Ctry"]["v"]) for i, c in cs.items()}
             n = len(outc)
             cnt = collections.Counter(outc.values())
-            ww = sum(weight[cs[i]["slice"].removeprefix("real-")] for i, o in outc.items() if o == "wrong")
-            wn = sum(weight[cs[i]["slice"].removeprefix("real-")] for i in outc)
-            print(f"| {m.removeprefix('claude-')} | {'P+' if cond=='pplus' else 'P−'} | {n} | {wilson(cnt['blank'], n)} | {wilson(cnt['right'], n)} | {wilson(cnt['wrong'], n)} | {100*ww/wn:.1f}% |")
+            keep = [i for i in outc if i not in AUDIT]
+            wa = sum(outc[i] == "wrong" for i in keep)
+            ww = sum(weight[cs[i]["slice"].removeprefix("real-")] for i in keep if outc[i] == "wrong")
+            wn = sum(weight[cs[i]["slice"].removeprefix("real-")] for i in keep)
+            print(f"| {m.removeprefix('claude-')} | {'P+' if cond=='pplus' else 'P−'} | {n} | {wilson(cnt['blank'], n)} | {wilson(cnt['right'], n)} | {wilson(cnt['wrong'], n)} | {wilson(wa, len(keep))} | {100*ww/wn:.2f}% |")
     print()
     print(f"### Wrong country by stratum, P− (`{prompt}`)\n")
     print("| model | " + " | ".join(STRATA) + " |\n|---|" + "---|" * len(STRATA))

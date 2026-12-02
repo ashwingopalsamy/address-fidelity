@@ -1,0 +1,5 @@
+{
+  "g-254900BXZ4MEVGECFT12": {"class": "territory-code", "note": "Kourou is in French Guiana (ISO GF); GLEIF records FR. GF is a defensible answer."},
+  "g-984500FDAE99F7CWEA14": {"class": "territory-code", "note": "Longyearbyen is in Svalbard (ISO SJ); GLEIF records NO. SJ is a defensible answer."},
+  "g-549300EB2N4AI46XQC92": {"class": "label-error", "note": "Registry country IE, but the address is State Street Financial Center, 1 Lincoln Street (Boston, US)."}
+}
