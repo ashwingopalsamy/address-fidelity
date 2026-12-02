@@ -3,12 +3,12 @@
 Prediction files: results/v03/{pplus,pminus,invented}-{model}-{prompt}.jsonl
 python3 -I scripts/v03_analyze.py > results/v03/analysis.md
 """
-import collections, json, math, pathlib
+import collections, json, math, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "results/v03"
 MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "llama3.1-8b"]
-PLACEHOLDERS = {"NULL", "NONE", "XX", "ZZ", "UNKNOWN", "N/A", "NA", "-", "?"}
+PLACEHOLDERS = {"XX", "ZZ"}  # user-assigned codes; any value that is not a two-letter code also counts as empty
 STRATA = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
 
 
@@ -24,7 +24,7 @@ def load_preds(path):
         p = json.loads(l)
         f = (p.get("fields") or {}).get("Ctry") or {}
         v = (f.get("v") or "").strip().upper()
-        if v in PLACEHOLDERS:  # Llama writes these instead of leaving the field empty
+        if v in PLACEHOLDERS or not re.fullmatch(r"[A-Z]{2}", v):  # e.g. NULL, "NO COUNTRY FOUND", a town name
             v = ""
         out[p["id"]] = {"v": v, "conf": f.get("conf"), "err": p.get("error", "")}
     return out
@@ -103,13 +103,13 @@ for prompt in ("bare", "plain-obj", "plain", "cautious"):
         print(f"| {m.removeprefix('claude-')} | " + " | ".join(cells) + " |")
     print()
 
-print("## Paired tests on real addresses (exact McNemar)\n")
+print("## Paired tests on real addresses (exact McNemar, audited addresses excluded)\n")
 print("| model | comparison | outcome | only first | only second | p |\n|---|---|---|---|---|---|")
 for m in MODELS:
     for prompt in ("bare", "plain", "cautious"):
         a, b = load_preds(RES / f"pplus-{m}-{prompt}.jsonl"), load_preds(RES / f"pminus-{m}-{prompt}.jsonl")
         if a and b:
-            ids = [i.removesuffix("") for i in real["pplus"]]
+            ids = [i for i in real["pplus"] if i not in AUDIT]
             x = sum(code(a.get(i), real["pplus"][i]["gold"]["Ctry"]["v"]) == "wrong" and code(b.get(i), real["pminus"][i]["gold"]["Ctry"]["v"]) != "wrong" for i in ids)
             y = sum(code(a.get(i), real["pplus"][i]["gold"]["Ctry"]["v"]) != "wrong" and code(b.get(i), real["pminus"][i]["gold"]["Ctry"]["v"]) == "wrong" for i in ids)
             print(f"| {m.removeprefix('claude-')} | P+ vs P− ({prompt}) | wrong | {x} | {y} | {mcnemar(x, y):.2g} |")
@@ -117,16 +117,16 @@ for m in MODELS:
         a, b = load_preds(RES / f"{cond}-{m}-plain-obj.jsonl"), load_preds(RES / f"{cond}-{m}-plain.jsonl")
         if a and b:
             g = lambda i: real[cond][i]["gold"]["Ctry"]["v"]
-            x = sum(code(a.get(i), g(i)) == "wrong" and code(b.get(i), g(i)) != "wrong" for i in real[cond])
-            y = sum(code(a.get(i), g(i)) != "wrong" and code(b.get(i), g(i)) == "wrong" for i in real[cond])
+            x = sum(code(a.get(i), g(i)) == "wrong" and code(b.get(i), g(i)) != "wrong" for i in real[cond] if i not in AUDIT)
+            y = sum(code(a.get(i), g(i)) != "wrong" and code(b.get(i), g(i)) == "wrong" for i in real[cond] if i not in AUDIT)
             print(f"| {m.removeprefix('claude-')} | objects vs confidence ({'P+' if cond=='pplus' else 'P−'}) | wrong | {x} | {y} | {mcnemar(x, y):.2g} |")
     for cond in ("pplus", "pminus"):
         a, b = load_preds(RES / f"{cond}-{m}-plain.jsonl"), load_preds(RES / f"{cond}-{m}-cautious.jsonl")
         if a and b:
             for o in ("wrong", "blank"):
                 g = lambda i: real[cond][i]["gold"]["Ctry"]["v"]
-                x = sum(code(a.get(i), g(i)) == o and code(b.get(i), g(i)) != o for i in real[cond])
-                y = sum(code(a.get(i), g(i)) != o and code(b.get(i), g(i)) == o for i in real[cond])
+                x = sum(code(a.get(i), g(i)) == o and code(b.get(i), g(i)) != o for i in real[cond] if i not in AUDIT)
+                y = sum(code(a.get(i), g(i)) != o and code(b.get(i), g(i)) == o for i in real[cond] if i not in AUDIT)
                 print(f"| {m.removeprefix('claude-')} | plain vs cautious ({'P+' if cond=='pplus' else 'P−'}) | {o} | {x} | {y} | {mcnemar(x, y):.2g} |")
 print()
 

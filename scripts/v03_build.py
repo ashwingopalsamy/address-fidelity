@@ -171,10 +171,10 @@ def main():
                             "has_postcode": bool((a.get("postalCode") or "").strip()), "address": a})
     # Privacy: drop Australian and New Zealand trust records whose address has no
     # business marker (likely a home), after the model subset is drawn, so the
-    # subset is otherwise unchanged. List: data/cases/v03/excluded-residential.json
-    # (made with the GLEIF legal names; rule in the v0.3 note).
-    # The file holds SHA-256 hashes of the LEIs, so it does not itself label them.
-    private = set(json.load(open(OUT / "excluded-residential.json")))
+    # subset is otherwise unchanged. List: data/external/excluded-residential.json
+    # (made with the GLEIF legal names; rule in the v0.3 note). The list stays
+    # local in data/external/: LEIs are public, so even hashes would reveal them.
+    private = set(json.load(open(EXT / "excluded-residential.json")))
     is_private = lambda lei: hashlib.sha256(lei.encode()).hexdigest() in private
     rng = random.Random(SEED)
     subset = []

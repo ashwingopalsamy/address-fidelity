@@ -371,7 +371,7 @@ func parseFields(raw string, into map[string]bench.Field) error {
 		}
 		f.V = strings.TrimSpace(f.V)
 		switch strings.ToUpper(f.V) {
-		case "NULL", "NONE", "XX", "ZZ", "UNKNOWN", "N/A", "NA", "-", "?":
+		case "NULL", "NONE", "XX", "ZZ", "UNKNOWN", "N/A", "-", "?":
 			f.V = "" // placeholder for "not stated", seen from smaller open models
 		}
 		if f.V != "" {

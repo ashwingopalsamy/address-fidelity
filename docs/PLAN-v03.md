@@ -84,3 +84,8 @@ How often the country is actually missing in real payment messages. Registry add
 - **Requested additions (v0.3b, after results).**
   - **New arms.** The `{"v"}` object format on real addresses, as the control for the confidence field. A `reason` field and a `conf`-or-null field on invented towns. A confidence-cutoff analysis.
   - **Privacy exclusion.** 54 AU/NZ trust records with home-like addresses were removed after the subset was drawn (3 of the 339 subset addresses). All figures were recomputed on 336.
+- **Reproducibility notes.**
+  - **Invented-town streets.** `scripts/v03_invented.py` generates the town names. The generic per-language streets were applied afterwards by a one-off edit, recorded in each case's `note`, so `data/cases/v03/invented.jsonl` is the source of truth.
+  - **Earlier commits.** The 54 removed records were also purged from those commits, so their committed outputs no longer match their own data files exactly. Use the latest commit to reproduce.
+  - **What counts as a country.** Only a two-letter code other than `XX`/`ZZ` counts; any other value is treated as empty. This was tightened after results, from a list of placeholder words, and affects Llama only.
+  - **Cutoffs and tests.** A 0.85 cutoff was added after inspecting the confidence values the models emit. Paired tests exclude the audited addresses.

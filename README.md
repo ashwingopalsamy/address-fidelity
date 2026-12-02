@@ -7,8 +7,8 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 **v0.3 (2 December 2026), at scale:**
 - **Real addresses.** 4,619 GLEIF records (4,195 distinct addresses) from 28 countries, plus a 336-address model subset with the country removed. Wrong countries are rare (Claude 0.6–6.2%, Llama 3.1 8B up to 8.3%) except for towns whose name GeoNames lists only under another country.
 - **The cautious prompt's trade-off.** It removes wrong countries but leaves 30–36% of real addresses blank when the postcode is missing.
-- **The confidence field.** On 108 invented towns, adding a per-field confidence takes Opus from 12% to 100% naming a country, and Llama from 27% to 69%; a free-text reason field does not do this for Claude, and an explicit null option does not help. On real addresses the effect is small.
-- **Confidence cutoff.** For Claude, a 0.8 cutoff removes wrong countries on real addresses with 11–13% review (the cautious prompt: 30–36%) but lets 8–22% of invented countries through. Llama's scores cannot be used this way.
+- **The confidence field.** On 108 invented towns, adding a per-field confidence takes Opus from 12% to 100% naming a country, and Llama from 27% to 68%; a free-text reason field does not do this for Claude, and an explicit null option does not help. On real addresses it makes no significant difference.
+- **Confidence cutoff.** In this sample, a 0.85 cutoff on Opus's confidence lets through no wrong and no invented countries with 19% review (the cautious prompt: 30%). Sonnet and Haiku need 0.9, where review is no lower than the cautious prompt's. Llama's scores cannot be used this way.
 
 Plan: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs. Write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
 

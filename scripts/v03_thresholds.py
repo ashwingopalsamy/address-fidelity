@@ -4,14 +4,14 @@ Uses the confidence ("plain") prompt answers already in results/v03; no model ca
 Writes results/v03/thresholds.md and results/v03/thresholds.svg.
 python3 -I scripts/v03_thresholds.py
 """
-import json, pathlib
+import json, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "results/v03"
 MODELS = [("claude-opus-5-5", "Opus 5.5"), ("claude-sonnet-5-5", "Sonnet 5.5"),
           ("claude-haiku-5-5", "Haiku 5.5"), ("llama3.1-8b", "Llama 3.1 8B")]
-THRESHOLDS = [0.0, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
-PLACEHOLDERS = {"NULL", "NONE", "XX", "ZZ", "UNKNOWN", "N/A", "NA", "-", "?"}
+THRESHOLDS = [0.0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
+PLACEHOLDERS = {"XX", "ZZ"}  # user-assigned codes; any value that is not a two-letter code also counts as empty
 AUDIT = json.load(open(ROOT / "data/cases/v03/audit.json"))
 
 
@@ -27,7 +27,7 @@ def preds(path):
         p = json.loads(l)
         f = (p.get("fields") or {}).get("Ctry") or {}
         v = (f.get("v") or "").strip().upper()
-        out[p["id"]] = ("" if v in PLACEHOLDERS else v, f.get("conf"))
+        out[p["id"]] = ("" if v in PLACEHOLDERS or not re.fullmatch(r"[A-Z]{2}", v) else v, f.get("conf"))
     return out
 
 
@@ -145,7 +145,7 @@ for si, (m, label) in enumerate(MODELS):
         svg.append(f'<circle cx="{X(k):.1f}" cy="{Y(e):.1f}" r="4" fill="{col}" stroke="var(--bg)" stroke-width="2"><title>{label}, cutoff {t:g}: {e:.0f}% of invented towns given a country</title></circle>')
     cx, cy = X(len(cats) - 1), Y(caut[1])
     svg.append(f'<rect x="{cx - 5:.1f}" y="{cy - 5:.1f}" width="10" height="10" transform="rotate(45 {cx:.1f} {cy:.1f})" fill="var(--bg)" stroke="{col}" stroke-width="2"><title>{label}, cautious prompt: {caut[1]:.0f}% given a country</title></rect>')
-svg.append(f'<text x="60" y="{H - 6}" class="m" font-size="11">Left: one dot per cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95), left to right. Answers below the cutoff go to review.</text>')
+svg.append(f'<text x="60" y="{H - 6}" class="m" font-size="11">Left: one dot per cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95), left to right. Answers below the cutoff go to review.</text>')
 svg.append("</svg>")
 (RES / "thresholds.svg").write_text("\n".join(svg) + "\n")
 print("chart ->", RES / "thresholds.svg")
