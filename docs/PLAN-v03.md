@@ -38,7 +38,7 @@ Name-only ambiguity is an upper bound: streets and postcodes can disambiguate.
 **Invented towns (about 100).**
 - Made by joining the first part of one real town name with the last part of another from the same country.
 - Kept only if the edit distance to every GeoNames name, in any country, is at least 3, and a Nominatim search finds nothing.
-- The source country is recorded. The street comes from a real GLEIF address of that country. No postcode, no country.
+- The source country is recorded. The street is a fixed generic street in the country's main language (changed before any run: real streets can identify the country). No postcode, no country.
 
 ## Prompts
 
@@ -66,6 +66,9 @@ How often the country is actually missing in real payment messages. Registry add
 - **Stratum added.** *Misleading*: no match in the record's country but a match elsewhere.
 - **"Unknown" means no exact name match in GeoNames.** It includes small places and spellings GeoNames does not list (e.g. `Bogota D.C.`), not only places a model cannot know.
 - **Model subset.** Addresses with a postcode only, so P+ and P− differ: unknown 90, misleading 39 (all available), ambiguous 90, dominant 60, unique 60.
+
+- **Invented-town streets.** Replaced with one generic street per language, because some real streets identify the country.
+- **Wrong-answer audit (added after the 50-address pilot, before the main run).** The pilot showed registry addresses whose stated country contradicts the address itself (an Irish-registered entity with a Boston street address). Every wrong answer in the main run is checked against the GLEIF record. Cases where the registry address points to another country are reported separately as suspected label errors and kept in the raw counts; headline rates are given with and without them.
 
 ## Changes after the first run
 

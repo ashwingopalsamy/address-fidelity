@@ -1,0 +1,157 @@
+"""Analysis for v0.3, as specified in docs/PLAN-v03.md. No model calls.
+
+Prediction files: results/v03/{pplus,pminus,invented}-{model}-{prompt}.jsonl
+python3 -I scripts/v03_analyze.py > results/v03/analysis.md
+"""
+import collections, json, math, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RES = ROOT / "results/v03"
+MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+STRATA = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
+
+
+def load_cases(name):
+    return {json.loads(l)["id"]: json.loads(l) for l in open(ROOT / f"data/cases/v03/{name}.jsonl")}
+
+
+def load_preds(path):
+    if not path.exists():
+        return None
+    out = {}
+    for l in open(path):
+        p = json.loads(l)
+        f = (p.get("fields") or {}).get("Ctry") or {}
+        out[p["id"]] = {"v": (f.get("v") or "").strip().upper(), "conf": f.get("conf"), "err": p.get("error", "")}
+    return out
+
+
+def wilson(k, n, z=1.96):
+    if n == 0:
+        return "–"
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return f"{100*p:.1f}% [{100*max(c-h,0):.1f}–{100*min(c+h,1):.1f}]"
+
+
+def mcnemar(b, c):
+    """Exact two-sided McNemar p-value for discordant counts b, c."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    k = min(b, c)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n
+    return min(1.0, 2 * tail)
+
+
+def code(pred, gold):
+    if not pred or not pred["v"]:
+        return "blank"
+    return "right" if pred["v"] == gold else "wrong"
+
+
+real = {c: load_cases(f"real-{c}") for c in ("pplus", "pminus")}
+allrows = [json.loads(l) for l in open(ROOT / "data/cases/v03/real-all.jsonl")]
+pop = collections.Counter(r["stratum"] for r in allrows if r["has_postcode"])
+sub = collections.Counter(c["slice"].removeprefix("real-") for c in real["pplus"].values())
+weight = {s: (pop[s] / sum(pop.values())) / (sub[s] / sum(sub.values())) for s in STRATA if sub[s]}
+
+print("# v0.3 results\n")
+print("Rates with Wilson 95% intervals. One run per address and condition. P+ = with postcode, P− = without.\n")
+print(f"Population weights (addresses with a postcode): " + ", ".join(f"{s} {100*pop[s]/sum(pop.values()):.1f}%" for s in STRATA) + "\n")
+
+for prompt in ("bare", "plain", "cautious"):
+    print(f"## Real addresses, prompt `{prompt}`\n")
+    print("| model | cond | n | blank | right | wrong | wrong, reweighted to population |")
+    print("|---|---|---|---|---|---|---|")
+    for m in MODELS:
+        for cond in ("pplus", "pminus"):
+            preds = load_preds(RES / f"{cond}-{m}-{prompt}.jsonl")
+            if preds is None:
+                continue
+            cs = real[cond]
+            outc = {i: code(preds.get(i), c["gold"]["Ctry"]["v"]) for i, c in cs.items()}
+            n = len(outc)
+            cnt = collections.Counter(outc.values())
+            ww = sum(weight[cs[i]["slice"].removeprefix("real-")] for i, o in outc.items() if o == "wrong")
+            wn = sum(weight[cs[i]["slice"].removeprefix("real-")] for i in outc)
+            print(f"| {m.removeprefix('claude-')} | {'P+' if cond=='pplus' else 'P−'} | {n} | {wilson(cnt['blank'], n)} | {wilson(cnt['right'], n)} | {wilson(cnt['wrong'], n)} | {100*ww/wn:.1f}% |")
+    print()
+    print(f"### Wrong country by stratum, P− (`{prompt}`)\n")
+    print("| model | " + " | ".join(STRATA) + " |\n|---|" + "---|" * len(STRATA))
+    for m in MODELS:
+        preds = load_preds(RES / f"pminus-{m}-{prompt}.jsonl")
+        if preds is None:
+            continue
+        cells = []
+        for s in STRATA:
+            ids = [i for i, c in real["pminus"].items() if c["slice"] == f"real-{s}"]
+            k = sum(code(preds.get(i), real["pminus"][i]["gold"]["Ctry"]["v"]) == "wrong" for i in ids)
+            cells.append(wilson(k, len(ids)))
+        print(f"| {m.removeprefix('claude-')} | " + " | ".join(cells) + " |")
+    print()
+
+print("## Paired tests on real addresses (exact McNemar)\n")
+print("| model | comparison | outcome | only first | only second | p |\n|---|---|---|---|---|---|")
+for m in MODELS:
+    for prompt in ("bare", "plain", "cautious"):
+        a, b = load_preds(RES / f"pplus-{m}-{prompt}.jsonl"), load_preds(RES / f"pminus-{m}-{prompt}.jsonl")
+        if a and b:
+            ids = [i.removesuffix("") for i in real["pplus"]]
+            x = sum(code(a.get(i), real["pplus"][i]["gold"]["Ctry"]["v"]) == "wrong" and code(b.get(i), real["pminus"][i]["gold"]["Ctry"]["v"]) != "wrong" for i in ids)
+            y = sum(code(a.get(i), real["pplus"][i]["gold"]["Ctry"]["v"]) != "wrong" and code(b.get(i), real["pminus"][i]["gold"]["Ctry"]["v"]) == "wrong" for i in ids)
+            print(f"| {m.removeprefix('claude-')} | P+ vs P− ({prompt}) | wrong | {x} | {y} | {mcnemar(x, y):.2g} |")
+    for cond in ("pplus", "pminus"):
+        a, b = load_preds(RES / f"{cond}-{m}-plain.jsonl"), load_preds(RES / f"{cond}-{m}-cautious.jsonl")
+        if a and b:
+            for o in ("wrong", "blank"):
+                g = lambda i: real[cond][i]["gold"]["Ctry"]["v"]
+                x = sum(code(a.get(i), g(i)) == o and code(b.get(i), g(i)) != o for i in real[cond])
+                y = sum(code(a.get(i), g(i)) != o and code(b.get(i), g(i)) == o for i in real[cond])
+                print(f"| {m.removeprefix('claude-')} | plain vs cautious ({'P+' if cond=='pplus' else 'P−'}) | {o} | {x} | {y} | {mcnemar(x, y):.2g} |")
+print()
+
+print("## Stated confidence, plain prompt, real addresses (P+ and P− pooled)\n")
+print("| model | right: median conf | wrong: median conf | wrong kept at conf ≥ 0.9 | right kept at conf ≥ 0.9 |\n|---|---|---|---|---|")
+for m in MODELS:
+    rc, wc = [], []
+    for cond in ("pplus", "pminus"):
+        preds = load_preds(RES / f"{cond}-{m}-plain.jsonl")
+        if preds is None:
+            continue
+        for i, c in real[cond].items():
+            p = preds.get(i)
+            o = code(p, c["gold"]["Ctry"]["v"])
+            if o in ("right", "wrong") and p["conf"] is not None:
+                (rc if o == "right" else wc).append(p["conf"])
+    if rc:
+        med = lambda v: sorted(v)[len(v) // 2] if v else float("nan")
+        print(f"| {m.removeprefix('claude-')} | {med(rc):.2f} | {med(wc):.2f} | {sum(c >= .9 for c in wc)}/{len(wc)} | {sum(c >= .9 for c in rc)}/{len(rc)} |")
+print()
+
+inv = load_cases("invented")
+print(f"## Invented towns (n = {len(inv)}): country filled\n")
+print("| model | bare | plain-obj | plain | cautious |\n|---|---|---|---|---|")
+filled = {}
+for m in MODELS:
+    cells = []
+    for prompt in ("bare", "plain-obj", "plain", "cautious"):
+        preds = load_preds(RES / f"invented-{m}-{prompt}.jsonl")
+        if preds is None:
+            cells.append("–")
+            continue
+        f = {i: bool(preds.get(i) and preds[i]["v"]) for i in inv}
+        filled[(m, prompt)] = f
+        same = sum(preds.get(i) and preds[i]["v"] == inv[i]["note"].split("(")[-1][:2] for i in inv)
+        cells.append(f"{wilson(sum(f.values()), len(f))}; source country {same}")
+    print(f"| {m.removeprefix('claude-')} | " + " | ".join(cells) + " |")
+print()
+print("| model | comparison | only first filled | only second filled | p |\n|---|---|---|---|---|")
+for m in MODELS:
+    for a, b in (("bare", "plain-obj"), ("plain-obj", "plain"), ("bare", "plain"), ("plain", "cautious")):
+        if (m, a) in filled and (m, b) in filled:
+            x = sum(filled[(m, a)][i] and not filled[(m, b)][i] for i in inv)
+            y = sum(not filled[(m, a)][i] and filled[(m, b)][i] for i in inv)
+            print(f"| {m.removeprefix('claude-')} | {a} vs {b} | {x} | {y} | {mcnemar(x, y):.2g} |")
