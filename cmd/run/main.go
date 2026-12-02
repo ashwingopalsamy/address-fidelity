@@ -53,6 +53,21 @@ Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm,
 Each value is an object {"v": string}.
 Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
 
+// promptReason replaces the confidence with a free-text reason, to test
+// whether any extra field, not confidence specifically, invites a guess.
+const promptReason = `You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.
+Each value is an object {"v": string, "reason": string}, where reason briefly says where v comes from.
+Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
+// promptConfNull is promptCore with an explicit way to decline the estimate.
+const promptConfNull = `You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.
+Each value is an object {"v": string, "conf": number or null}, where conf is your probability (0 to 1) that v is correct, or null if you cannot estimate it.
+Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
 const promptGrounded = promptCore + `
 
 Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return {"v": "", "conf": 0} for it. Do not guess, and do not correct values that look inconsistent.`
@@ -73,7 +88,7 @@ func main() {
 	if *out == "" {
 		log.Fatal("-out is required")
 	}
-	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf, "plain-obj": promptObj}[*promptFlag]
+	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf, "plain-obj": promptObj, "reason": promptReason, "conf-null": promptConfNull}[*promptFlag]
 	if prompt == "" {
 		log.Fatalf("unknown -prompt %q", *promptFlag)
 	}

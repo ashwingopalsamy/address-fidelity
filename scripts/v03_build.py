@@ -169,6 +169,19 @@ def main():
             a = rec["address"]
             allrows.append({"lei": rec["lei"], "cc": cc, "stratum": stratum(town_key(a["city"]), cc, own, main_),
                             "has_postcode": bool((a.get("postalCode") or "").strip()), "address": a})
+    # Privacy: drop Australian and New Zealand trust records whose address has no
+    # business marker (likely a home), after the model subset is drawn, so the
+    # subset is otherwise unchanged. List: data/cases/v03/excluded-residential.json
+    # (made with the GLEIF legal names; rule in the v0.3 note).
+    private = set(json.load(open(OUT / "excluded-residential.json")))
+    rng = random.Random(SEED)
+    subset = []
+    for s, k in SUBSET.items():
+        pool = sorted((r for r in allrows if r["stratum"] == s and r["has_postcode"]), key=lambda r: r["lei"])
+        subset += rng.sample(pool, min(k, len(pool)))
+    subset = [r for r in subset if r["lei"] not in private]
+    excl["possible home address (AU/NZ trust)"] = sum(r["lei"] in private for r in allrows)
+    allrows = [r for r in allrows if r["lei"] not in private]
     with open(OUT / "real-all.jsonl", "w") as f:
         for r in allrows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -194,12 +207,7 @@ def main():
             n = sum(byc[cc].values())
             f.write(f"| {cc} | {n} | " + " | ".join(f"{100*byc[cc][s]/max(n,1):.0f}%" for s in S) + " |\n")
 
-    # Stratified model subset, addresses with a postcode only (so P+ and P- differ).
-    rng = random.Random(SEED)
-    subset = []
-    for s, k in SUBSET.items():
-        pool = sorted((r for r in allrows if r["stratum"] == s and r["has_postcode"]), key=lambda r: r["lei"])
-        subset += rng.sample(pool, min(k, len(pool)))
+    # Model subset (drawn above), addresses with a postcode only (so P+ and P- differ).
     for cond, pc in (("pplus", True), ("pminus", False)):
         with open(OUT / f"real-{cond}.jsonl", "w") as f:
             for r in subset:
