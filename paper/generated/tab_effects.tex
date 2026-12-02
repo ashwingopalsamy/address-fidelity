@@ -1,24 +1,21 @@
-\begin{tabular}{@{}lllrc@{}}
+\begin{tabular}{lllr}
 \toprule
-Model & Contrast & Condition & $\Delta$ wrong (pp) & 95\% CI \\
+Model & Contrast & Condition & Difference in wrong country, pp [95\% CI] \\
 \midrule
-Opus & confidence $-$ objects & with postcode, 1 run & +0.3 & [+0.0, +1.0] \\
- & confidence $-$ objects & without postcode, 3 runs & +0.5 & [-0.4, +1.4] \\
- & no postcode $-$ postcode & bare prompt & +0.0 & [+0.0, +0.0] \\
- & no postcode $-$ postcode & confidence prompt & +0.6 & [+0.0, +1.4] \\
-\addlinespace
-Sonnet & confidence $-$ objects & with postcode, 1 run & +0.3 & [+0.0, +1.0] \\
- & confidence $-$ objects & without postcode, 3 runs & +1.0 & [+0.1, +2.0] \\
- & no postcode $-$ postcode & bare prompt & +2.1 & [+0.7, +3.8] \\
- & no postcode $-$ postcode & confidence prompt & +1.5 & [+0.5, +2.7] \\
-\addlinespace
-Haiku & confidence $-$ objects & with postcode, 1 run & +0.0 & [-0.9, +0.9] \\
- & confidence $-$ objects & without postcode, 3 runs & +2.0 & [+0.9, +3.3] \\
- & no postcode $-$ postcode & bare prompt & +3.0 & [+1.4, +4.6] \\
- & no postcode $-$ postcode & confidence prompt & +4.5 & [+1.9, +7.3] \\
-\addlinespace
-Llama & confidence $-$ objects & with postcode, 1 run & +0.3 & [-1.0, +1.7] \\
- & confidence $-$ objects & without postcode, 1 run & +2.7 & [+0.5, +5.4] \\
- & no postcode $-$ postcode & confidence prompt & -0.3 & [-3.0, +2.9] \\
+Opus & confidence $-$ objects & with postcode, 1 run & +0.3 [+0.0, +1.0] \\
+Opus & confidence $-$ objects & without postcode, 3 runs & +0.5 [-0.4, +1.4] \\
+Opus & no postcode $-$ postcode & bare prompt & +0.0 [+0.0, +0.0] \\
+Opus & no postcode $-$ postcode & confidence prompt & +0.6 [+0.0, +1.4] \\
+Sonnet & confidence $-$ objects & with postcode, 1 run & +0.3 [+0.0, +1.0] \\
+Sonnet & confidence $-$ objects & without postcode, 3 runs & +1.0 [+0.1, +2.0] \\
+Sonnet & no postcode $-$ postcode & bare prompt & +2.1 [+0.7, +3.8] \\
+Sonnet & no postcode $-$ postcode & confidence prompt & +1.5 [+0.5, +2.7] \\
+Haiku & confidence $-$ objects & with postcode, 1 run & +0.0 [-0.9, +0.9] \\
+Haiku & confidence $-$ objects & without postcode, 3 runs & +2.0 [+0.9, +3.3] \\
+Haiku & no postcode $-$ postcode & bare prompt & +3.0 [+1.4, +4.6] \\
+Haiku & no postcode $-$ postcode & confidence prompt & +4.5 [+1.9, +7.3] \\
+Llama & confidence $-$ objects & with postcode, 1 run & +0.3 [-1.0, +1.7] \\
+Llama & confidence $-$ objects & without postcode, 1 run & +2.7 [+0.5, +5.4] \\
+Llama & no postcode $-$ postcode & confidence prompt & -0.3 [-3.0, +2.9] \\
 \bottomrule
 \end{tabular}

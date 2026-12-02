@@ -7,11 +7,3 @@ results/*
 !results/v03/
 results/v03/pilot/
 paper/arxiv-source.tar.gz
-paper/review.pdf
-paper/*.aux
-paper/*.bbl
-paper/*.blg
-paper/*.log
-paper/*.out
-paper/*.fls
-paper/*.fdb_latexmk

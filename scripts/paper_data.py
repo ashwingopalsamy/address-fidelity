@@ -133,9 +133,9 @@ def strat_wilson(pred, ids):
     hi = sum(W[s] * wilson(sum(v), len(v))[2] for s, v in by.items() if v)
     return lo, hi
 
-tab = ["\\begin{tabular}{@{}llrrrr@{}}", "\\toprule",
-       "Model & Prompt & \\multicolumn{2}{c}{Wrong (\\%)} & \\multicolumn{2}{c@{}}{Blank (\\%)} \\\\",
-       "\\cmidrule(lr){3-4}\\cmidrule(l){5-6}", " & & PC & no PC & PC & no PC \\\\", "\\midrule"]
+tab = ["\\begin{tabular}{llrrrr}", "\\toprule",
+       "Model & Prompt & \\multicolumn{2}{c}{Wrong country (\\%)} & \\multicolumn{2}{c}{Left blank (\\%)} \\\\",
+       "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}", " & & with postcode & without & with postcode & without \\\\", "\\midrule"]
 rw_lines = []
 for m, label in MODELS:
     for p, plabel in PROMPTS:
@@ -153,7 +153,7 @@ for m, label in MODELS:
         tab.append(f"{label if p == 'bare' else ''} & {plabel} & " + " & ".join(cells) + " \\\\")
         rwp = reweighted(preds["pminus"], ids_ok)
         lo, hi = strat_wilson(preds["pminus"], ids_ok)
-        rw_lines.append(f"{label if p == 'bare' else ''} & {plabel} & {pct(rwp, 2)} & [{pct(lo, 2)}, {pct(hi, 2)}] \\\\")
+        rw_lines.append(f"{label} & {plabel} & {pct(rwp, 2)} & [{pct(lo, 2)}, {pct(hi, 2)}] \\\\")
         mac(f"rw{label}{plabel}", pct(rwp, 2))
         mac(f"rwhi{label}{plabel}", pct(hi, 2))
         for kind in ("wrong", "blank"):
@@ -161,11 +161,9 @@ for m, label in MODELS:
                 if preds[c] is not None:
                     mac(f"{kind}{label}{plabel}{cl}", pct(sum(outcome(preds[c], i) == kind for i in ids_all) / len(ids_all)))
     tab.append("\\addlinespace")
-    rw_lines.append("\\addlinespace")
-rw_lines = rw_lines[:-1]
 tab[-1:] = ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_real.tex").write_text("\n".join(tab) + "\n")
-(OUT / "tab_reweighted.tex").write_text("\\begin{tabular}{@{}llrr@{}}\n\\toprule\nModel & Prompt & Estimate (\\%) & Interval (\\%) \\\\\n\\midrule\n" + "\n".join(rw_lines) + "\n\\bottomrule\n\\end{tabular}\n")
+(OUT / "tab_reweighted.tex").write_text("\\begin{tabular}{llrr}\n\\toprule\nModel & Prompt & Estimate (\\%) & Interval (\\%) \\\\\n\\midrule\n" + "\n".join(rw_lines) + "\n\\bottomrule\n\\end{tabular}\n")
 
 # misleading stratum and postcode effect
 for m, label in MODELS:
@@ -194,7 +192,7 @@ def diff_ci(pa, pb, ids, kind="wrong"):
     lo, hi = cluster_boot(ids, stat, rc)
     return stat(ids), lo, hi
 
-eff = ["\\begin{tabular}{@{}lllrc@{}}", "\\toprule", "Model & Contrast & Condition & $\\Delta$ wrong (pp) & 95\\% CI \\\\", "\\midrule"]
+eff = ["\\begin{tabular}{lllr}", "\\toprule", "Model & Contrast & Condition & Difference in wrong country, pp [95\\% CI] \\\\", "\\midrule"]
 for m, label in MODELS:
     for c, cl in (("pplus", "with postcode"), ("pminus", "without postcode")):
         ra, rb = real_runs(c, m, "plain-obj"), real_runs(c, m, "plain")
@@ -209,7 +207,7 @@ for m, label in MODELS:
                 y = sum(outcome(ra[k], i) != "wrong" and outcome(rb[k], i) == "wrong" for i in ids_ok)
                 ps.append(mcnemar(x, y))
             runs_note = f"{n} runs" if n > 1 else "1 run"
-            eff.append(f"{label if c == 'pplus' else ''} & confidence $-$ objects & {cl}, {runs_note} & {100*d:+.1f} & [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
+            eff.append(f"{label} & confidence $-$ objects & {cl}, {runs_note} & {100*d:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
             mac(f"effConf{label}{'P' if c == 'pplus' else 'N'}", f"{100*d:+.1f}")
             mac(f"effConfAbs{label}{'P' if c == 'pplus' else 'N'}", f"{100*d:.1f}")
             mac(f"effConfLo{label}{'P' if c == 'pplus' else 'N'}", f"{100*lo:+.1f}")
@@ -219,11 +217,10 @@ for m, label in MODELS:
         a, b = load(RES / f"pplus-{m}-{p}.jsonl"), load(RES / f"pminus-{m}-{p}.jsonl")
         if a and b:
             d, lo, hi = diff_ci(a, b, ids_ok)
-            eff.append(f" & no postcode $-$ postcode & {plabel} prompt & {100*d:+.1f} & [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
+            eff.append(f"{label} & no postcode $-$ postcode & {plabel} prompt & {100*d:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
             mac(f"effPc{label}{plabel.capitalize()}", f"{100*d:.1f}")
             mac(f"effPcLo{label}{plabel.capitalize()}", f"{100*lo:+.1f}")
-    eff.append("\\addlinespace")
-eff[-1:] = ["\\bottomrule", "\\end{tabular}"]
+eff += ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_effects.tex").write_text("\n".join(eff) + "\n")
 
 # ------------------------------------------------------ invented towns
@@ -246,7 +243,7 @@ def inv_runs(m, p):
 def fill_frac(runs, i):
     return sum(bool(r.get(i, ("", None))[0]) for r in runs) / len(runs)
 
-icell = {}
+itab = ["\\begin{tabular}{l" + "r" * len(FORMATS) + "}", "\\toprule", "Model & " + " & ".join(f for _, f in FORMATS) + " \\\\", "\\midrule"]
 fig = {}
 stab = []
 for m, label in MODELS:
@@ -260,16 +257,12 @@ for m, label in MODELS:
         mean = statistics.mean(per_run)
         lo, hi = cluster_boot(inv_ids, lambda s: sum(fill_frac(runs, i) for i in s) / len(s), icountry)
         fig[(label, p)] = (mean, lo, hi)
-        rng = f"\\rng{{{pct(min(per_run), 0)}}}{{{pct(max(per_run), 0)}}}" if len(runs) > 1 else ""
-        icell[(label, p)] = f"\\heat{{{pct(mean, 0)}}}{{{pct(mean, 0)}{rng}}}"
+        cells.append(f"{pct(mean, 0)}" + (f"\\,\\tiny{{({pct(min(per_run), 0)}--{pct(max(per_run), 0)})}}" if len(runs) > 1 else ""))
         mac(f"inv{label}{re.sub(r'[^A-Za-z]', '', plabel)}", pct(mean, 0))
         if len(runs) == 3:
             same = sum(len({bool(r.get(i, ('', None))[0]) for r in runs}) == 1 for i in inv_ids)
             stab.append(same / len(inv_ids))
-itab = ["\\begin{tabular}{@{}l" + "c" * len(FORMATS) + "@{}}", "\\toprule",
-        "Model & " + " & ".join(f for _, f in FORMATS) + " \\\\", "\\midrule"]
-for _, l in MODELS:
-    itab.append(f"{l} & " + " & ".join(icell.get((l, p), "\\na") for p, _ in FORMATS) + " \\\\")
+    itab.append(f"{label} & " + " & ".join(cells) + " \\\\")
 itab += ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_invented.tex").write_text("\n".join(itab) + "\n")
 if stab:
@@ -277,7 +270,7 @@ if stab:
     mac("invStableMax", pct(max(stab), 0))
 
 # paired format contrasts on invented towns (run-averaged, country-cluster bootstrap)
-ctab = ["\\begin{tabular}{@{}llr@{}}", "\\toprule", "Model & Contrast & $\\Delta$, pp [95\\% CI] \\\\", "\\midrule"]
+ctab = ["\\begin{tabular}{llr}", "\\toprule", "Model & Contrast & Difference, pp [95\\% CI] \\\\", "\\midrule"]
 for m, label in MODELS:
     for a, b in (("plain-obj", "plain"), ("plain-obj", "conf-alt1"), ("plain-obj", "conf-alt2"), ("plain-obj", "reason"), ("plain-obj", "conf-null"), ("plain", "cautious")):
         ra, rb = inv_runs(m, a), inv_runs(m, b)
@@ -287,7 +280,7 @@ for m, label in MODELS:
         d = stat(inv_ids)
         lo, hi = cluster_boot(inv_ids, stat, icountry)
         name = dict(FORMATS)
-        ctab.append(f"{label if (a, b) == ('plain-obj', 'plain') else ''} & {name[b]} $-$ {name[a]} & {100*d:+.0f} [{100*lo:+.0f}, {100*hi:+.0f}] \\\\")
+        ctab.append(f"{label} & {name[b]} $-$ {name[a]} & {100*d:+.0f} [{100*lo:+.0f}, {100*hi:+.0f}] \\\\")
     ctab.append("\\addlinespace")
 ctab[-1:] = ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_contrasts.tex").write_text("\n".join(ctab) + "\n")
@@ -300,13 +293,6 @@ with open(OUT / "fig_invented.dat", "w") as f:
             mean, lo, hi = fig.get((l, p), (float("nan"),) * 3)
             vals += [f"{100*mean:.1f}", f"{100*(mean-lo):.1f}", f"{100*(hi-mean):.1f}"]
         f.write(f"{k} " + " ".join(vals) + "\n")
-
-# teaser: objects vs confidence on invented towns, one row per model (top to bottom)
-with open(OUT / "fig_teaser.dat", "w") as f:
-    f.write("y obj objlo objhi conf conflo confhi\n")
-    for k, (_, l) in enumerate(MODELS):
-        o, c = fig[(l, "plain-obj")], fig[(l, "plain")]
-        f.write(f"{len(MODELS) - 1 - k} {100*o[0]:.1f} {100*o[1]:.1f} {100*o[2]:.1f} {100*c[0]:.1f} {100*c[1]:.1f} {100*c[2]:.1f}\n")
 
 # ------------------------------------------- confidence signal and cutoffs
 THR = [0.0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
@@ -366,21 +352,18 @@ with open(OUT / "fig_cutoff_real.dat", "w") as f, open(OUT / "fig_cutoff_inv.dat
             g.write(f"{mi} {t} {k} {100*cut_inv(m, t):.2f}\n")
         cr = load(RES / f"pminus-{m}-cautious.jsonl")
         mac(f"cautRev{label}", pct(sum(not cr[i][0] for i in ids_ok) / len(ids_ok), 0))
-cuts = ["\\begin{tabular}{@{}l" + "rrr" * 4 + "@{}}", "\\toprule",
-        " & \\multicolumn{3}{c}{Cutoff 0.8} & \\multicolumn{3}{c}{Cutoff 0.85} & \\multicolumn{3}{c}{Cutoff 0.9} & \\multicolumn{3}{c@{}}{Cautious prompt} \\\\",
-        "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\\cmidrule(lr){8-10}\\cmidrule(l){11-13}",
-        "Model" + " & Rev. & Wrong & Inv." * 4 + " \\\\", "\\midrule"]
+cuts = ["\\begin{tabular}{l" + "r" * 3 + "r}", "\\toprule", "Model & Cutoff 0.8 & Cutoff 0.85 & Cutoff 0.9 & Cautious prompt \\\\", "\\midrule"]
 for m, label in MODELS:
     cr = load(RES / f"pminus-{m}-cautious.jsonl")
     cells = []
     for t in (0.8, 0.85, 0.9):
         rev, wr = cut_real(m, t)
         iv = cut_inv(m, t)
-        cells.append(f"{pct(rev, 0)} & {pct(wr)} & {pct(iv, 0)}")
+        cells.append(f"{pct(rev, 0)} / {pct(wr)} / {pct(iv, 0)}")
     rev = sum(not cr[i][0] for i in ids_ok) / len(ids_ok)
     wr = sum(bool(cr[i][0]) and cr[i][0] != rc(i) for i in ids_ok) / len(ids_ok)
     iv = statistics.mean(sum(bool(r[i][0]) for i in inv_ids) / len(inv_ids) for r in inv_runs(m, "cautious"))
-    cells.append(f"{pct(rev, 0)} & {pct(wr)} & {pct(iv, 0)}")
+    cells.append(f"{pct(rev, 0)} / {pct(wr)} / {pct(iv, 0)}")
     cuts.append(f"{label} & " + " & ".join(cells) + " \\\\")
 cuts += ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_cutoffs.tex").write_text("\n".join(cuts) + "\n")
