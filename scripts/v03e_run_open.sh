@@ -6,8 +6,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 go build -o bin/run ./cmd/run || exit 1
 MODE=${1:-full}
-MODELS="qwen3:14b gemma4:12b"
-tag() { echo "$1" | tr ':' '-'; }
+MODELS=${MODELS:-"qwen3:14b gemma4:12b-it-q4_K_M"}
+tag() { case "$1" in gemma4:12b-it-q4_K_M) echo gemma4-12b;; *) echo "$1" | tr ':' '-';; esac; }
 promptname() { case "$1" in bare) echo plain-noconf;; cautious) echo grounded;; *) echo "$1";; esac; }
 run() { # model set prompt
   ./bin/run -system ollama -model "$1" -think false -prompt "$(promptname "$3")" -concurrency 2 \
