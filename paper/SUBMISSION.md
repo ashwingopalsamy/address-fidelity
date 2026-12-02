@@ -22,10 +22,11 @@ Checked 2 December 2026 against the official pages linked below. Dates marked TB
 - The submission site, direct deadline, ARR commitment deadline, notification and camera-ready dates are all TBA. Recent FinNLP deadlines have fallen in spring, but that is not confirmed for 2027.
 - Add a `Limitations` section in ACL style. ACL venues desk-reject without one. The current paper already has one.
 
-**Conversion work, not done in this PR:**
-- Port `main.tex` to the ACL style (`acl.sty`, two-column).
-- Cut to 8 pages. The current version is 12 pages in single-column 11pt, including references and appendices.
-- Make an anonymised copy and replace the repository link with an anonymous mirror (e.g. anonymous.4open.science).
+**Conversion status: done.**
+- `main.tex` uses the official ACL style (`acl.sty` from acl-org/acl-style-files, June 2026 commit, unmodified).
+- Main content ends on page 5, well inside the 8-page limit, so no cuts are needed.
+- `./scripts/paper_review.sh` builds the anonymised review PDF (line numbers, anonymous repository link, empty PDF author field) and fails if your name or GitHub appears in it.
+- Before submitting, create the anonymous mirror at anonymous.4open.science/r/address-fidelity so the review link resolves.
 
 **Considered and rejected:**
 - NAACL 2027 Industry (deadline 13 Nov 2026) and EACL 2027 Industry (deadline 11 Sep 2026): both deadlines have passed.
@@ -41,7 +42,7 @@ Checked 2 December 2026 against the official pages linked below. Dates marked TB
 | Authors | Ashwin Gopalsamy |
 | Primary category | cs.CL |
 | Cross-list | cs.AI |
-| Comments | 12 pages, 2 figures, 7 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
+| Comments | 8 pages, 2 figures, 7 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
 | ACM class | I.2.7 |
 | License | CC BY 4.0 (see below) |
 | Report-no / Journal-ref | leave empty until accepted |
@@ -68,11 +69,11 @@ If the numbers change, regenerate `paper/generated/macros.tex` and expand the ab
 
 **What the script does:**
 - Builds with BibTeX.
-- Ships `main.tex`, `main.bbl`, `refs.bib` and `generated/`.
+- Ships `main.tex`, `main.bbl`, `refs.bib`, `acl.sty`, `acl_natbib.bst` and `generated/`.
 - Recompiles the bundle in a clean directory with pdflatex only, then fails on any unresolved reference.
 
 **Build result:**
-- Verified on TeX Live 2023: 12 pages, with no undefined references.
+- Verified on TeX Live 2023: 8 pages, with no undefined references. Every package used (newtx, inconsolata, fontawesome5, tcolorbox, pgfplots) ships with arXiv's TeX Live.
 - arXiv offers TeX Live 2023 and 2025, with 2025 as the default. Either should work: the paper uses no `cleveref`, which is the package arXiv flags as broken on 2025.
 - `main.tex` now starts with `\pdfoutput=1`, so arXiv uses pdflatex.
 - When submitting, check the PDF that arXiv generates, especially the pgfplots figures.

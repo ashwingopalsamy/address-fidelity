@@ -9,12 +9,12 @@ trap 'rm -rf "$work"' EXIT
 
 # 1. Full build (pdflatex + bibtex) to produce main.bbl.
 mkdir "$work/build"
-cp -r "$root/paper/main.tex" "$root/paper/refs.bib" "$root/paper/generated" "$work/build/"
+cp -r "$root/paper/main.tex" "$root/paper/refs.bib" "$root/paper/acl.sty" "$root/paper/acl_natbib.bst" "$root/paper/generated" "$work/build/"
 (cd "$work/build" && latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex >/dev/null 2>&1)
 
 # 2. Stage only what arXiv needs: source, generated inputs, .bbl (and .bib as fallback).
 mkdir "$work/src"
-cp -r "$work/build/main.tex" "$work/build/main.bbl" "$work/build/refs.bib" "$work/build/generated" "$work/src/"
+cp -r "$work/build/main.tex" "$work/build/main.bbl" "$work/build/refs.bib" "$work/build/acl.sty" "$work/build/acl_natbib.bst" "$work/build/generated" "$work/src/"
 tar -C "$work/src" -czf "$root/paper/arxiv-source.tar.gz" .
 
 # 3. Verify: unpack into a clean dir and compile with pdflatex only, as arXiv does with a .bbl present.
