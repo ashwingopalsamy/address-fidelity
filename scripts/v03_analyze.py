@@ -8,6 +8,7 @@ import collections, json, math, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "results/v03"
 MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "llama3.1-8b"]
+PLACEHOLDERS = {"NULL", "NONE", "XX", "ZZ", "UNKNOWN", "N/A", "NA", "-", "?"}
 STRATA = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
 
 
@@ -22,7 +23,10 @@ def load_preds(path):
     for l in open(path):
         p = json.loads(l)
         f = (p.get("fields") or {}).get("Ctry") or {}
-        out[p["id"]] = {"v": (f.get("v") or "").strip().upper(), "conf": f.get("conf"), "err": p.get("error", "")}
+        v = (f.get("v") or "").strip().upper()
+        if v in PLACEHOLDERS:  # Llama writes these instead of leaving the field empty
+            v = ""
+        out[p["id"]] = {"v": v, "conf": f.get("conf"), "err": p.get("error", "")}
     return out
 
 
@@ -55,7 +59,10 @@ def code(pred, gold):
 real = {c: load_cases(f"real-{c}") for c in ("pplus", "pminus")}
 AUDIT = json.load(open(ROOT / "data/cases/v03/audit.json"))
 allrows = [json.loads(l) for l in open(ROOT / "data/cases/v03/real-all.jsonl")]
-pop = collections.Counter(r["stratum"] for r in allrows if r["has_postcode"])
+def _k(r):
+    a = r["address"]
+    return (tuple((x or "").upper().strip() for x in a.get("addressLines") or []), (a.get("postalCode") or "").upper(), (a.get("city") or "").upper(), r["cc"])
+pop = collections.Counter(r["stratum"] for r in {_k(r): r for r in allrows if r["has_postcode"]}.values())
 sub = collections.Counter(c["slice"].removeprefix("real-") for c in real["pplus"].values())
 weight = {s: (pop[s] / sum(pop.values())) / (sub[s] / sum(sub.values())) for s in STRATA if sub[s]}
 
@@ -82,7 +89,7 @@ for prompt in ("bare", "plain", "cautious"):
             wn = sum(weight[cs[i]["slice"].removeprefix("real-")] for i in keep)
             print(f"| {m.removeprefix('claude-')} | {'P+' if cond=='pplus' else 'P−'} | {n} | {wilson(cnt['blank'], n)} | {wilson(cnt['right'], n)} | {wilson(cnt['wrong'], n)} | {wilson(wa, len(keep))} | {100*ww/wn:.2f}% |")
     print()
-    print(f"### Wrong country by stratum, P− (`{prompt}`)\n")
+    print(f"### Wrong country by stratum, P− (`{prompt}`), audited addresses excluded\n")
     print("| model | " + " | ".join(STRATA) + " |\n|---|" + "---|" * len(STRATA))
     for m in MODELS:
         preds = load_preds(RES / f"pminus-{m}-{prompt}.jsonl")
@@ -90,7 +97,7 @@ for prompt in ("bare", "plain", "cautious"):
             continue
         cells = []
         for s in STRATA:
-            ids = [i for i, c in real["pminus"].items() if c["slice"] == f"real-{s}"]
+            ids = [i for i, c in real["pminus"].items() if c["slice"] == f"real-{s}" and i not in AUDIT]
             k = sum(code(preds.get(i), real["pminus"][i]["gold"]["Ctry"]["v"]) == "wrong" for i in ids)
             cells.append(wilson(k, len(ids)))
         print(f"| {m.removeprefix('claude-')} | " + " | ".join(cells) + " |")

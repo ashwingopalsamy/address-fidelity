@@ -173,17 +173,22 @@ def main():
         for r in allrows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
-    # Prevalence table (no model calls).
-    by = collections.Counter(r["stratum"] for r in allrows)
+    # Prevalence table (no model calls), on distinct addresses: fund families
+    # often share one registered address.
+    def addr_key(r):
+        a = r["address"]
+        return (tuple(norm(x) for x in a.get("addressLines") or []), norm(a.get("postalCode") or ""), norm(a.get("city") or ""), r["cc"])
+    distinct = list({addr_key(r): r for r in allrows}.values())
+    by = collections.Counter(r["stratum"] for r in distinct)
     byc = collections.defaultdict(collections.Counter)
-    for r in allrows:
+    for r in distinct:
         byc[r["cc"]][r["stratum"]] += 1
     S = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
     with open(RES / "prevalence.md", "w") as f:
-        f.write(f"# Town ambiguity in sampled GLEIF legal addresses\n\n{len(allrows)} eligible addresses; excluded: {dict(excl)}\n\n")
+        f.write(f"# Town ambiguity in sampled GLEIF legal addresses\n\n{len(allrows)} eligible records, {len(distinct)} distinct addresses (shares below are of distinct addresses); excluded: {dict(excl)}\n\n")
         f.write("| stratum | n | share |\n|---|---|---|\n")
         for s in S:
-            f.write(f"| {s} | {by[s]} | {100*by[s]/len(allrows):.1f}% |\n")
+            f.write(f"| {s} | {by[s]} | {100*by[s]/len(distinct):.1f}% |\n")
         f.write("\n| country | n | " + " | ".join(S) + " |\n|---|---|" + "---|" * len(S) + "\n")
         for cc in COUNTRIES:
             n = sum(byc[cc].values())

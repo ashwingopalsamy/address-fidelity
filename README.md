@@ -5,9 +5,9 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 **Finding (2 December 2026):** Claude Sonnet 5.5 and Haiku 5.5, given a bare extraction prompt, named a country for 63 and 62 of 69 invented-town tries; Opus 5.5 for 31. Asking for a per-field confidence raised all three to 66–69. Accuracy cannot see it, because those fields have no gold value. A short instruction to leave unsupported fields empty removes it for Opus and Sonnet (along with their correct inferences), not for Haiku. Full write-up: [docs/notes/2026-12-02-signal-test.md](docs/notes/2026-12-02-signal-test.md).
 
 **v0.3 (2 December 2026), at scale:**
-- **Real addresses.** 4,673 GLEIF addresses from 28 countries, plus a 339-address model subset with the country removed. Wrong countries are rare (0–6.5%) except for towns whose name belongs to another country.
+- **Real addresses.** 4,673 GLEIF records (4,256 distinct addresses) from 28 countries, plus a 339-address model subset with the country removed. Wrong countries are rare (Claude 0.6–6.5%, Llama 3.1 8B up to 8.3%) except for towns whose name GeoNames lists only under another country.
 - **The cautious prompt's trade-off.** It removes wrong countries but leaves 30–36% of real addresses blank when the postcode is missing.
-- **The confidence field.** On 108 invented towns, the confidence field alone takes Opus from 12% to 100% guessing.
+- **The confidence field.** On 108 invented towns, adding a per-field confidence takes Opus from 12% to 100% naming a country, and Llama from 27% to 69%. Claude gives those guesses low confidence; Llama gives them near-certainty.
 
 Plan: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs. Write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
 
@@ -51,7 +51,7 @@ python3 -I scripts/analyze.py > results/v02/analysis.md
 
 ## Data
 
-v0.3 uses GLEIF LEI data (CC0) and is matched against GeoNames (CC BY 4.0, geonames.org). GeoNames files are downloaded to `data/external/` and not redistributed; only per-address stratum labels derived from them are included.
+v0.3 uses GLEIF LEI data (CC0), matched against GeoNames (CC BY 4.0, geonames.org); invented names were checked against OpenStreetMap (© OpenStreetMap contributors, ODbL) through Nominatim. GeoNames files are downloaded to `data/external/` and not redistributed; only per-address stratum labels derived from them are included.
 
 
 The test addresses were written for this project. Towns and postcodes marked real are public facts; streets and towns marked "invented" were checked against OpenStreetMap on 2 December 2026. Person names are generic initials and surnames. No customer or employer data is used.

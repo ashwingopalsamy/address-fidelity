@@ -75,3 +75,9 @@ How often the country is actually missing in real payment messages. Registry add
 - **Cautious-prompt jobs rerun.** The first main run named the cautious prompt wrongly in `scripts/v03_run.sh`, so those jobs were rejected before any request was sent. They were rerun with the same prompt text as v0.2. Five of the reruns failed transiently on concurrent submission and were run again.
 - **Open-model arm added.** Llama 3.1 8B via local Ollama (temperature 0), on the P− and invented sets only. It was not in the original plan.
 - **No case was relabelled or excluded after results existed.** The audit classifications in `data/cases/v03/audit.json` follow the rule added before the main run.
+- **Analysis changes after results (from review, not from the outcome direction).**
+  - **Placeholders.** Llama's placeholder answers (`NULL`, `XX`, `NONE`, `UNKNOWN`) are counted as empty for every model. Counting them as wrong countries had overstated Llama's errors.
+  - **Prevalence and weights.** Both are computed on distinct addresses, because fund families share one address.
+  - **Strata.** Per-stratum tables exclude the audited addresses.
+  - **Upper bound.** A conservative upper bound is reported for reweighted rates.
+  - **Confidence.** The confidence-cutoff comparison on invented towns and the cutoff-versus-cautious comparison were added.
