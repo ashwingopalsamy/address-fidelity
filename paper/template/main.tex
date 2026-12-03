@@ -7,8 +7,6 @@
 % \draft{...} marks text still to write; remove every one before submitting.
 \documentclass[11pt]{article}
 \providecommand{\aclmode}{preprint}
-% preprint uses numbered references in citation order; stop acl.sty fixing the style first
-\makeatletter\def\af@pp{preprint}\ifx\aclmode\af@pp\let\af@bibstyle\bibliographystyle\def\bibliographystyle#1{}\fi\makeatother
 \usepackage[\aclmode]{acl}
 \usepackage{afstyle}
 
@@ -27,13 +25,14 @@
 \raggedbottom
 \begin{document}
 \maketitle
+\suppressfloats[t] % ACL: the abstract opens column one; page-one figures go to the top of column two
 
 \begin{abstract}
-\draft{Abstract.}
+\draft{Abstract, at most 200 words (ACL).}
 \end{abstract}
 
 \section{Introduction}
-\draft{Write here. Keep \texttt{figures/teaser} after the first paragraph so it lands at the top of column two on page one.}
+\draft{Write here.}
 \input{figures/teaser}
 
 \section{Related work}

@@ -1,27 +1,27 @@
 % Heatmap: share of invented towns given a country, models x output formats, values in cells.
-% White -> burnt orange: the darker the cell, the more often a model named a country for a town that does not exist.
+% White -> coral: the darker the cell, the more often a model named a country for a town that does not exist.
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[af, width=\linewidth-1.4cm, height=3.2cm, scale only axis,
-  colormap name=burnt, point meta min=0, point meta max=100,
+  colormap name=focusramp, point meta min=0, point meta max=100,
   enlargelimits=false, axis line style={draw=none},
   xmin=-0.5, xmax=7.5, ymin=-0.5, ymax=3.5,
   xtick={0,...,7}, xticklabels={Bare,Objects,Reason,{Conf.\ or null},Certainty,Probability,Confidence,Cautious},
   ytick={0,1,2,3}, yticklabels={Llama,Haiku,Sonnet,Opus},
-  xticklabel style={rotate=35, anchor=north east, font=\figtickfont, color=figtext, inner sep=1pt},
-  yticklabel style={font=\figlabelfont, color=figtext},
+  xticklabel style={rotate=35, anchor=north east, font=\figtickfont, color=ink, inner sep=1pt},
+  yticklabel style={font=\figlabelfont, color=ink},
   xtick pos=bottom, ytick pos=left, axis on top, clip=false,
   visualization depends on={\thisrow{v} \as \rawv},
   nodes near coords={%
     \pgfmathtruncatemacro\cellv{\rawv}%
-    \ifnum\cellv<0 \textcolor{figaxis}{-}%
-    \else\ifnum\cellv>60 \textcolor{white}{\cellv}\else\textcolor{figtext}{\cellv}\fi\fi},
+    \ifnum\cellv<0 \textcolor{axis}{--}%
+    \else\ifnum\cellv>60 \textcolor{white}{\cellv}\else\textcolor{ink}{\cellv}\fi\fi},
   nodes near coords style={font=\figtickfont\bfseries, anchor=center}]
 \addplot[matrix plot*, mesh/cols=4, mesh/rows=8, point meta=explicit, draw=white, line width=1.5pt]
   table[x=x, y=y, meta=v]{../generated/fig_heat.dat};
 \end{axis}
 \end{tikzpicture}
-\caption{\finding{\draft{Lead sentence.}}\draft{Caption body: darker cells mean more invented countries; "-" was not run.}}
+\caption{\draft{Lead sentence.} \draft{Caption body: darker cells mean more invented countries; "--" was not run.}}
 \label{fig:heatmap}
 \end{figure}

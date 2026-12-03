@@ -9,34 +9,43 @@ latexmk -pdf main.tex                                                    # prepr
 pdflatex -jobname=review "\def\aclmode{review}\input{main}"; bibtex review   # ACL review copy; run pdflatex twice more
 ```
 
-## Modes
+## Compliance
 
-| | Preprint (arXiv) | Review / final (ACL venues) |
-|---|---|---|
-| Type | Libertinus Serif, with Libertinus Sans headings and title | Times (ACL requires it) |
-| Maths | newtx, matched to Libertine | newtx, Times |
-| Citations | numbered, in order of first citation, `[1]` | ACL author-year |
-| Author | shown, with GitHub link | anonymous, with line numbers and an anonymous repository link |
+Every mode follows the ACL formatting guide (`formatting.md` in acl-org/acl-style-files) with `acl.sty` unmodified. The modes differ only in what `acl.sty` itself switches:
 
-Colour, figures, tables and diagrams are identical in every mode.
+| Mode | Author | Line numbers | Page numbers |
+|---|---|---|---|
+| `preprint` (arXiv) | shown | no | yes |
+| `review` | anonymous | yes | yes |
+| `final` | shown | no | no |
 
-## Design system (from DESIGN-v28)
+The rules this template keeps:
+- **Fonts:** Times everywhere, including figure text, using newtx (TeX Gyre Termes).
+- **Sizes:** 15 pt bold title, 12 pt bold section headings, 11 pt body text and 10 pt abstract, all as `acl.sty` sets them.
+- **Abstract:** the "Abstract" heading opens column one. `\suppressfloats[t]` makes page-one figures go to the top of column two.
+- **Captions:** below figures and tables, in 10 pt roman, in the form "Figure 1: ...". One-line captions are centred.
+- **Hyperlinks:** dark blue `#000099`, with no boxes or underlines.
+- **Citations:** ACL author-year (`acl_natbib`).
+- **Colour:** figures and tables never rely on colour alone. Every series also differs by marker, fill or dash pattern.
+- **Back matter:** Limitations is a separate section after the conclusion and does not count toward the page limit.
 
-- **Colours.**
-  - Slate `#333F48` for links and the baseline series. Burnt orange `#BF5700` for citation numbers and the condition that matters.
-  - Greys for figures: `#1F2933` text, `#52606D` secondary text, `#9AA5B1` axes, `#E4E7EB` gridlines, `#EEF0F3` bands and box fills.
-- **Markers.**
-  - The two-condition encoding: burnt-orange filled circles for the focus condition (`mFocus`), slate squares with a white fill for the baseline (`mBase`).
-  - Four models extend it as follows. Opus is an orange circle. Sonnet is a slate square with a white fill. Haiku is a light-slate triangle. Llama is a grey open diamond with a dashed line.
-- **Figure type.** Labels are 8 pt, ticks 7.5 pt and panel titles 8.5 pt. Figures are drawn at true size and never scaled.
-- **Captions.** The first sentence states the finding (`\finding{...}`). Captions go above tables and below figures.
-- **Tables.**
-  - booktabs, with no vertical rules.
-  - A `Y` column type wraps text ragged-right.
-  - `\heat{v}{text}` shades a cell from white to burnt orange.
-- **Hyphens.** Plain hyphens in ranges (`\rng`) and empty cells (`\na`).
-- **Appendix headings.** They read "Appendix A - ...", and `\ref` still gives the bare letter.
-- **Abstract.** It has no label, as in v28.
+## Where the design lives
+
+ACL fixes the page, so the design work goes into what ACL leaves open: the figures, diagrams, tables and call-out boxes.
+
+**Figure palette.** This is free to change in `afstyle.sty`.
+- Data colours: indigo `#3B5BDB`, coral `#E4572E` (the condition that matters), teal `#0F9D8A`, and grey for Llama, which also has a dashed line.
+- Neutrals:
+
+| Colour | Use |
+|---|---|
+| `#111827` | Text |
+| `#4B5563` | Secondary text |
+| `#9CA3AF` | Axes |
+| `#E5E7EB` | Gridlines |
+| `#F3F4F6` | Bands |
+
+**Figure type.** Labels are 8 pt, ticks 7.5 pt and panel titles 8.5 pt, all in Times. Figures are drawn at true size and never scaled. The axes are open, with no frame.
 
 ## Figures
 

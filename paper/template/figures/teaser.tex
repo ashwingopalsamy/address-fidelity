@@ -7,27 +7,27 @@
   xmin=0, xmax=100, ymin=-0.55, ymax=3.75, xtick={0,25,50,75,100}, xmajorgrids,
   xticklabel={\pgfmathprintnumber{\tick}\%},
   ytick={0,1,2,3}, yticklabels={Llama 3.1 8B,Haiku 5.5,Sonnet 5.5,Opus 5.5},
-  yticklabel style={font=\figlabelfont,color=figtext}, axis x line*=bottom, y axis line style={draw=none}, clip=false,
+  yticklabel style={font=\figlabelfont,color=ink}, axis x line*=bottom, y axis line style={draw=none}, clip=false,
   xlabel={Invented towns given a country}]
 % connector from objects to confidence
 \addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
-  error bar style={figband, line width=3.4pt}, error mark=none]
+  error bar style={band, line width=3.4pt}, error mark=none]
   table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{obj}]{\teaser};
 % intervals
 \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
-  error bar style={slate, line width=0.5pt}, error mark=none]
+  error bar style={base, line width=0.5pt}, error mark=none]
   table[x=obj, y=y, x error minus expr=\thisrow{obj}-\thisrow{objlo}, x error plus expr=\thisrow{objhi}-\thisrow{obj}]{\teaser};
 \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
-  error bar style={burnt, line width=0.5pt}, error mark=none]
+  error bar style={focus, line width=0.5pt}, error mark=none]
   table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{conflo}, x error plus expr=\thisrow{confhi}-\thisrow{conf}]{\teaser};
 % points
 \addplot[mBase] table[x=obj, y=y]{\teaser};
 \addplot[mFocus] table[x=conf, y=y]{\teaser};
 % direct labels above the top row
-\node[af tag, anchor=south, text=slate] at (axis cs:\invOpusObjects,3.3) {OBJECTS};
-\node[af tag, anchor=south east, text=burnt] at (axis cs:102,3.3) {+ CONFIDENCE};
+\node[af tag, anchor=south, text=base] at (axis cs:\invOpusObjects,3.3) {OBJECTS};
+\node[af tag, anchor=south east, text=focus] at (axis cs:102,3.3) {+ CONFIDENCE};
 \end{axis}
 \end{tikzpicture}
-\caption{\finding{\draft{Lead sentence: the headline result.}}\draft{Caption body: what the points and bars are.}}
+\caption{\draft{Lead sentence: the headline result.} \draft{Caption body: what the points and bars are.}}
 \label{fig:teaser}
 \end{figure}
