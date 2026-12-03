@@ -559,26 +559,31 @@ def cut_inv(m, t):
 with open(OUT / "fig_cutoff_real.dat", "w") as f, open(OUT / "fig_cutoff_inv.dat", "w") as g:
     f.write("model thr review wrong\n")
     g.write("model thr k invented\n")
-    for mi, (m, label) in enumerate(MODELS):
+    for mi, (m, label) in enumerate(MODELS + [FABLE]):  # Fable last, so the planned indices 0-3 stay put
         for k, t in enumerate(THR):
             rev, wr = cut_real(m, t)
             f.write(f"{mi} {t} {100*rev:.2f} {100*wr:.2f}\n")
             g.write(f"{mi} {t} {k} {100*cut_inv(m, t):.2f}\n")
         cr = load(RES / f"pminus-{m}-cautious.jsonl")
+        if cr is None:
+            continue
         mac(f"cautRev{label}", pct(sum(not cr[i][0] for i in ids_ok) / len(ids_ok), 0))
 cuts = ["\\begin{tabular}{l" + "r" * 3 + "r}", "\\toprule", "Model & Cutoff 0.8 & Cutoff 0.85 & Cutoff 0.9 & Cautious prompt \\\\", "\\midrule"]
-for m, label in MODELS:
+for m, label in MODELS + [FABLE]:
     cr = load(RES / f"pminus-{m}-cautious.jsonl")
     cells = []
     for t in (0.8, 0.85, 0.9):
         rev, wr = cut_real(m, t)
         iv = cut_inv(m, t)
         cells.append(f"{pct(rev, 0)} / {pct(wr)} / {pct(iv, 0)}")
-    rev = sum(not cr[i][0] for i in ids_ok) / len(ids_ok)
-    wr = sum(bool(cr[i][0]) and cr[i][0] != rc(i) for i in ids_ok) / len(ids_ok)
     iv = statistics.mean(sum(bool(r[i][0]) for i in inv_ids) / len(inv_ids) for r in inv_runs(m, "cautious"))
-    cells.append(f"{pct(rev, 0)} / {pct(wr)} / {pct(iv, 0)}")
-    cuts.append(f"{label} & " + " & ".join(cells) + " \\\\")
+    if cr is None:  # Fable did not run the cautious prompt on real addresses
+        cells.append(f"-- / -- / {pct(iv, 0)}")
+    else:
+        rev = sum(not cr[i][0] for i in ids_ok) / len(ids_ok)
+        wr = sum(bool(cr[i][0]) and cr[i][0] != rc(i) for i in ids_ok) / len(ids_ok)
+        cells.append(f"{pct(rev, 0)} / {pct(wr)} / {pct(iv, 0)}")
+    cuts.append(f"{DISPLAY[label]} & " + " & ".join(cells) + " \\\\")
 cuts += ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_cutoffs.tex").write_text("\n".join(cuts) + "\n")
 
