@@ -69,10 +69,12 @@ class T(unittest.TestCase):
         self.assertEqual(cluster_perm_p(ids, lambda i: 0.3, cl, reps=300), cluster_perm_p(ids, lambda i: 0.3, cl, reps=300))
 
     def test_dl(self):
-        mu, lo, hi, isq = dersimonian_laird([0.2, 0.2, 0.2], [0.05, 0.05, 0.05])   # homogeneous
-        self.assertAlmostEqual(mu, 0.2); self.assertEqual(isq, 0.0)
-        mu, lo, hi, isq = dersimonian_laird([0.0, 0.5], [0.01, 0.01])             # heterogeneous
-        self.assertGreater(isq, 0.9); self.assertLess(lo, mu); self.assertGreater(hi, mu)
+        r = dersimonian_laird([0.2, 0.2, 0.2], [0.05, 0.05, 0.05])   # homogeneous
+        self.assertAlmostEqual(r["mu"], 0.2); self.assertEqual(r["isq"], 0.0); self.assertEqual(r["tau"], 0.0)
+        r = dersimonian_laird([0.0, 0.5, 0.25], [0.01, 0.01, 0.01])   # heterogeneous
+        self.assertGreater(r["isq"], 0.9); self.assertLess(r["lo"], r["mu"]); self.assertGreater(r["hi"], r["mu"])
+        # the prediction interval is wider than the Hartung-Knapp interval, which is wider than DL here
+        self.assertLess(r["pilo"], r["hklo"]); self.assertGreater(r["pihi"], r["hkhi"])
 
 
 if __name__ == "__main__":

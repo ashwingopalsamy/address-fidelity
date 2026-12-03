@@ -21,7 +21,7 @@ Every mode follows the ACL formatting guide (`formatting.md` in acl-org/acl-styl
 | `final` | shown | no | no |
 
 The rules this template keeps:
-- **Fonts:** Times everywhere, including figure text, using newtx (TeX Gyre Termes).
+- **Fonts:** review and final (the ACL submission) are set in Times everywhere, including figure text, using newtx (TeX Gyre Termes); the ACL guide requires Times Roman and accepts Computer Modern only as a fallback. The preprint (arXiv, personal site) has no venue font rule and is set in Linux Libertine, the ACM typeface, with Libertine maths.
 - **Sizes:** 15 pt bold title, 12 pt bold section headings, 11 pt body text and 10 pt abstract, all as `acl.sty` sets them.
 - **Abstract:** the "Abstract" heading opens column one. `\suppressfloats[t]` makes page-one figures go to the top of column two.
 - **Captions:** below figures and tables, in 10 pt roman, in the form "Figure 1: ...". One-line captions are centred.

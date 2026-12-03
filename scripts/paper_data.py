@@ -10,7 +10,7 @@ RES, CASES, OUT = ROOT / "results/v03", ROOT / "data/cases/v03", ROOT / "paper/g
 OUT.mkdir(parents=True, exist_ok=True)
 # ---------------------------------------------------------------- model registry
 # ONE order, colour key and grouping for every table and figure in the paper.
-# Group (cat) = closed frontier, open-weight (hosted) or local; colour = the lab; within a group, Claude
+# Group (cat) = closed-weight, open-weight (hosted) or local; colour = the lab; within a group, Claude
 # first by vendor size, then labs in alphabetical order. Serve = how it was called (fixes settings).
 # Tier is the vendor's own size or speed label: we do not rank capability across vendors.
 # Colours are defined in paper/afstyle.sty.
@@ -38,8 +38,8 @@ REG = [("claude-opus-5-5",          "Opus",      "Opus 5.5",              "Anthr
 # Muse Spark 1.3 is the hosted model; Meta's Muse Spark Open (15 Oct 2026) shares its base model but adds
 # safety post-training, so the weights we called are not published. OpenCode Go serves it as a "Contributor"
 # model (prompts may be used for training); disclosed in Data and ethics.
-CATNAME = {"closed": "Closed frontier models", "open": "Open-weight models", "local": "Local models"}
-CATLONG = {"closed": ("Closed frontier models", "weights not released"),
+CATNAME = {"closed": "Closed-weight models", "open": "Open-weight models", "local": "Local models"}
+CATLONG = {"closed": ("Closed-weight models", "weights not released"),
            "open": ("Open-weight models", "weights released, served by a hosted gateway"),
            "local": ("Local models", "small open weights, 4-bit, run on a laptop")}
 SERVED = {"claude": "Anthropic API", "oc": "OpenCode Go", "gemini": "Gemini API", "local": "Ollama"}
@@ -262,7 +262,7 @@ def strat_wilson(pred, ids):
     return lo, hi
 
 # Real addresses: every model that ran them, one row per model, the four core prompts across.
-# Rates use all 336 addresses (first run); the three disputed ones leave only intervals and contrasts.
+# Rates use the 333 undisputed addresses (first run), the same base as every interval, contrast and figure.
 rw_cells, real_cells = {}, {}
 for m, label in REAL_MODELS:
     for p, plabel in PROMPTS:
@@ -271,7 +271,7 @@ for m, label in REAL_MODELS:
             if pr is None or len(pr) < len(ids_all):
                 continue
             for kind in ("wrong", "blank"):
-                v = pct(sum(outcome(pr, i) == kind for i in ids_all) / len(ids_all))
+                v = pct(sum(outcome(pr, i) == kind for i in ids_ok) / len(ids_ok))
                 real_cells[(label, c, kind, plabel)] = v
                 mac(f"{kind}{label}{plabel}{cl}", v)
             if c == "pminus":
@@ -645,6 +645,11 @@ def removed_pc(i):
         if t in a:
             a.remove(t)
     return re.sub(r"\W", "", "".join(a).upper())
+def pc_same(pred, gold):
+    """Postcodes match after normalising (\\W removed, upper case) and ignoring a leading country prefix
+    such as L- or LV- (L8070 = 8070)."""
+    strip = lambda x: re.sub(r"^[A-Z]{1,2}(?=\d)", "", x)
+    return pred == gold or strip(pred) == strip(gold)
 def pstcd(path):
     out = {}
     for line in open(path):
@@ -673,7 +678,7 @@ for m, l in REAL_MODELS:
             continue
         pc, tw = pstcd(f), twn(f)
         filled = [i for i in ids_ok if pc.get(i)]
-        wrong = [i for i in filled if pc[i] != removed_pc(i)]
+        wrong = [i for i in filled if not pc_same(pc[i], removed_pc(i))]
         filled_all += len(filled)
         townlike += sum(pc[i] == tw.get(i) or not re.search(r"\d", pc[i]) for i in filled)
         pc_cells[(l, plabel)] = (pct(len(filled) / len(ids_ok)), pct(len(wrong) / len(ids_ok)))
@@ -957,24 +962,27 @@ for m, l in INV_ALL:
         if ra and rb:
             contr_p[(l, a, b)] = cluster_perm_p(inv_ids, lambda i: fill_frac(rb, i) - fill_frac(ra, i), icountry)
 # Primary family: confidence minus objects, one test per model; Holm across the models.
+# Two families, Holm within each: the PLANNED models (pre-registered: Claude 5.5 and Llama 3.1 8B) and the
+# EXPLORATORY models added after the main results (Fable 5.2 and every other lab).
 prim = [l for _, l in INV_ALL if (l, "plain-obj", "plain") in contr_p]
-prim_p = [contr_p[(l, "plain-obj", "plain")] for l in prim]
-prim_h = holm(prim_p)
-for l, p_, h_ in zip(prim, prim_p, prim_h):
-    newmac(f"invP{l}", pfmt(p_)); newmac(f"invPHolm{l}", pfmt(h_))
-holm_sig = [l for l, h_ in zip(prim, prim_h) if h_ < 0.05]
-holm_sig_other = [l for l in holm_sig if SERVE[l] != "claude"]
-newmac("nInvSigHolm", str(len(holm_sig_other)))
-newmac("nInvSigHolmAll", str(len(holm_sig)))
-newmac("invSigHolmNames", andjoin(DISPLAY[l] for l in holm_sig_other))
-newmac("holmAgree", "yes" if set(holm_sig_other) == set(sig) else "no")
-# models whose bootstrap interval excludes zero but whose Holm-adjusted test does not (named in the text)
-_ob = [l for l in sig if l not in holm_sig_other]
-newmac("holmOnlyBootNames", andjoin(f"{DISPLAY[l]} (adjusted $p$ = {pfmt(dict(zip(prim, prim_h))[l])})" for l in _ob) if _ob else "none")
+adj = {}
+for fam in ([l for l in prim if PLANNED[l]], [l for l in prim if not PLANNED[l]]):
+    adj.update(dict(zip(fam, holm([contr_p[(l, "plain-obj", "plain")] for l in fam]))))
+for l in prim:
+    newmac(f"invP{l}", pfmt(contr_p[(l, "plain-obj", "plain")])); newmac(f"invPHolm{l}", pfmt(adj[l]))
+plan_fam = [l for l in prim if PLANNED[l]]
+exp_fam = [l for l in prim if not PLANNED[l]]
+exp_other = [l for l in exp_fam if SERVE[l] != "claude"]          # exploratory models from other labs
+exp_sig = [l for l in exp_other if adj[l] < 0.05]
+newmac("nPlanFam", word(len(plan_fam))); newmac("nPlanSigHolm", word(sum(adj[l] < 0.05 for l in plan_fam)))
+newmac("nExpFam", str(len(exp_fam))); newmac("nExpOther", str(len(exp_other)))
+newmac("nExpSigHolm", word(len(exp_sig))); newmac("expSigHolmNames", andjoin(DISPLAY[l] for l in exp_sig))
+newmac("fableSigHolm", "yes" if adj.get("Fable", 1) < 0.05 else "no")
+_boot_exp = [l for l in exp_other if diff_lo[l] > 0]
+_ob = [l for l in _boot_exp if l not in exp_sig]
+newmac("holmOnlyBootNames", andjoin(f"{DISPLAY[l]} (adjusted $p$ = {pfmt(adj[l])})" for l in _ob) if _ob else "none")
 newmac("nHolmOnlyBoot", word(len(_ob)))
-if set(holm_sig_other) != set(sig):
-    print("WARNING: Holm-significant set differs from bootstrap-CI set: only Holm:",
-          sorted(set(holm_sig_other) - set(sig)), "only bootstrap:", sorted(set(sig) - set(holm_sig_other)))
+newmac("nExpBootSig", word(len(_boot_exp)))
 # Secondary family: every cell of the contrasts table, Holm over the whole family. A cell that stays
 # significant at 0.05 after Holm gets the \sig marker (defined in the paper style) right after its estimate.
 c_keys = sorted(contr_p)
@@ -1168,18 +1176,31 @@ newmac("nKappa", str(len(kappas))); newmac("nKappaExcluded", str(kappa_excl))
 
 # -- 8. DerSimonian-Laird random-effects pooling of the confidence-minus-objects difference on invented towns
 def dersimonian_laird(est, se):
+    """DerSimonian-Laird random effects. Returns mu, DL 95% CI, Hartung-Knapp 95% CI, 95% prediction
+    interval, I^2 and tau. HK and the prediction interval use t quantiles with k-1 and k-2 df."""
+    from statistics import NormalDist
     se = [max(s_, 1e-3) for s_ in se]       # a zero bootstrap SE (all clusters identical) would get infinite weight
+    k = len(est)
     w = [1 / s_ ** 2 for s_ in se]
     fixed = sum(wi * e for wi, e in zip(w, est)) / sum(w)
     Q = sum(wi * (e - fixed) ** 2 for wi, e in zip(w, est))
-    df = len(est) - 1
+    df = k - 1
     C = sum(w) - sum(wi * wi for wi in w) / sum(w)
     tau2 = max(0.0, (Q - df) / C) if df > 0 and C > 0 else 0.0
     ws = [1 / (s_ ** 2 + tau2) for s_ in se]
     mu = sum(wi * e for wi, e in zip(ws, est)) / sum(ws)
     sm = math.sqrt(1 / sum(ws))
     isq = max(0.0, (Q - df) / Q) if Q > 0 and df > 0 else 0.0
-    return mu, mu - 1.96 * sm, mu + 1.96 * sm, isq
+    try:
+        from scipy.stats import t as _t
+        t1, t2 = _t.ppf(0.975, k - 1), _t.ppf(0.975, max(k - 2, 1))
+    except Exception:  # fallback: table values are not needed for the normal parts
+        t1 = t2 = NormalDist().inv_cdf(0.975)
+    q_hk = sum(wi * (e - mu) ** 2 for wi, e in zip(ws, est)) / (k - 1)
+    se_hk = math.sqrt(q_hk / sum(ws))
+    se_pi = math.sqrt(tau2 + sm ** 2)
+    return dict(mu=mu, lo=mu - 1.96 * sm, hi=mu + 1.96 * sm, hklo=mu - t1 * se_hk, hkhi=mu + t1 * se_hk,
+                pilo=mu - t2 * se_pi, pihi=mu + t2 * se_pi, isq=isq, tau=math.sqrt(tau2))
 
 _est, _se = {}, {}
 for m, l in INV_ALL:
@@ -1187,10 +1208,11 @@ for m, l in INV_ALL:
     stat = lambda s_: sum(fill_frac(rb, i) - fill_frac(ra, i) for i in s_) / len(s_)
     _est[l] = stat(inv_ids)
     _se[l] = statistics.stdev(cluster_boot_reps(inv_ids, stat, icountry))
-for pref, ls in (("reUnsat", unsat), ("reAll", [l for _, l in INV_ALL])):
-    mu, lo, hi, isq = dersimonian_laird([_est[l] for l in ls], [_se[l] for l in ls])
-    newmac(f"{pref}Est", sg(100 * mu, 0)); newmac(f"{pref}Lo", sg(100 * lo, 0)); newmac(f"{pref}Hi", sg(100 * hi, 0))
-    newmac(f"{pref}Isq", f"{100 * isq:.0f}"); newmac(f"n{pref[0].upper()}{pref[1:]}", str(len(ls)))
+for pref, ls in (("reUnsat", unsat), ("reAll", [l for _, l in INV_ALL]), ("reOther", others)):
+    r = dersimonian_laird([_est[l] for l in ls], [_se[l] for l in ls])
+    for key, name in (("mu", "Est"), ("lo", "Lo"), ("hi", "Hi"), ("hklo", "HkLo"), ("hkhi", "HkHi"), ("pilo", "PiLo"), ("pihi", "PiHi"), ("tau", "Tau")):
+        newmac(f"{pref}{name}", sg(100 * r[key], 0) if key != "tau" else f"{100 * r[key]:.0f}")
+    newmac(f"{pref}Isq", f"{100 * r['isq']:.0f}"); newmac(f"n{pref[0].upper()}{pref[1:]}", str(len(ls)))
 
 # booktabs style: no side padding at the table edges, so every table aligns with its caption
 for f in OUT.glob("tab_*.tex"):
