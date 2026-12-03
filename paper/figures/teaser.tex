@@ -1,0 +1,41 @@
+% Dumbbell: per model, objects (open marker) -> objects + confidence (filled marker), with 95%
+% country-bootstrap intervals as thin whiskers. Claude models in the brand shades, Llama in its
+% blue, every other model in slate. Rows and colours come from generated/fig_teaser_rows.tex.
+\newcommand{\dumbrow}[2]{% #1 = row y, #2 = colour
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
+    error bar style={#2!22!white, line width=3.0pt}, error mark=none]
+    table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{obj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
+    error bar style={#2, line width=0.5pt}, error mark=none]
+    table[x=obj, y=y, x error minus expr=\thisrow{obj}-\thisrow{objlo}, x error plus expr=\thisrow{objhi}-\thisrow{obj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
+    error bar style={#2, line width=0.5pt}, error mark=none]
+    table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{conflo}, x error plus expr=\thisrow{confhi}-\thisrow{conf}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[forget plot, only marks, mark=*, mark size=2.0pt, mark options={fill=white, draw=#2, line width=0.9pt}]
+    table[x=obj, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[forget plot, only marks, mark=*, mark size=2.3pt, mark options={fill=#2, draw=#2}]
+    table[x=conf, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+}
+\input{generated/fig_teaser_rows.tex}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\pgfplotstableread{generated/fig_teaser.dat}\teaser
+\pgfmathsetmacro\toprow{\teaserrows-1}
+\begin{axis}[af, width=\linewidth-2.9cm, height=\teaserrows*0.36cm, scale only axis,
+  xmin=0, xmax=100, ymin=-0.6, ymax=\teaserrows-0.1, xtick={0,25,50,75,100}, xmajorgrids,
+  xticklabel={\pgfmathprintnumber{\tick}\%},
+  ytick={0,...,\toprow}, yticklabels/.expand once=\teaserlabels,
+  yticklabel style={font=\figtickfont,color=ink},
+  axis x line*=bottom, y axis line style={draw=none}, clip=false,
+  xlabel={Invented towns given a country}]
+% band behind the planned-design models (Claude 5.5 and Llama)
+\fill[band] (axis cs:-1,\teaserrows-5.5) rectangle (axis cs:101,\teaserrows-0.45);
+\teaserdraw
+\draw[gridc, line width=0.6pt] (axis cs:-1,\teaserrows-5.5) -- (axis cs:101,\teaserrows-5.5);
+\node[af tag, anchor=south west] at (axis cs:0,\teaserrows-0.4) {$\circ$ objects \quad $\bullet$ objects + confidence};
+\end{axis}
+\end{tikzpicture}
+\caption{Adding a confidence field to the output makes models name a country for towns that do not exist. Each row is one model on \nInvented{} invented towns: open circle, value-only objects; filled circle, the same objects with a confidence score; whiskers, 95\% intervals from a bootstrap over countries. Shaded: the Claude models and Llama of the planned design; below the line, exploratory single runs.}
+\label{fig:teaser}
+\end{figure}

@@ -20,12 +20,11 @@ Checked 2 December 2026 against the official pages linked below. Dates marked TB
 - Review is double-blind with no rebuttal. Remove names and affiliations, use an anonymised repository link, and strip PDF metadata.
 - Deadlines are 11:59 pm AoE.
 - The submission site, direct deadline, ARR commitment deadline, notification and camera-ready dates are all TBA. Recent FinNLP deadlines have fallen in spring, but that is not confirmed for 2027.
-- Add a `Limitations` section in ACL style. ACL venues desk-reject without one. The current paper already has one.
+- Add a `Limitations` section in ACL style. ACL venues desk-reject without one. The paper has one.
 
-**Conversion work, not done in this PR:**
-- Port `main.tex` to the ACL style (`acl.sty`, two-column).
-- Cut to 8 pages. The current version is 12 pages in single-column 11pt, including references and appendices.
-- Make an anonymised copy and replace the repository link with an anonymous mirror (e.g. anonymous.4open.science).
+**ACL conversion:**
+- Done (3 Dec 2026): `paper/main.tex` uses `acl.sty`; the body is under 8 pages, appendices follow the references.
+- Review copy: build with `\def\aclmode{review}` (anonymous, line numbers, anonymous repository link). Create the anonymous.4open.science mirror before submitting.
 
 **Considered and rejected:**
 - NAACL 2027 Industry (deadline 13 Nov 2026) and EACL 2027 Industry (deadline 11 Sep 2026): both deadlines have passed.
@@ -37,19 +36,19 @@ Checked 2 December 2026 against the official pages linked below. Dates marked TB
 
 | Field | Value |
 |---|---|
-| Title | Confidence Fields Induce Unsupported Country Inference for Unplaceable Towns in LLM Address Structuring for ISO 20022 Payments |
+| Title | Asking for Confidence Makes LLMs Name Countries for Towns They Cannot Place: Unsupported Inference in ISO 20022 Address Structuring |
 | Authors | Ashwin Gopalsamy |
 | Primary category | cs.CL |
 | Cross-list | cs.AI |
-| Comments | 12 pages, 2 figures, 7 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
+| Comments | 11 pages, 5 figures, 10 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
 | ACM class | I.2.7 |
 | License | CC BY 4.0 (see below) |
 | Report-no / Journal-ref | leave empty until accepted |
 
-Abstract (plain text, macros expanded, 1,465 characters; arXiv's limit is 1,920):
+Abstract (plain text, macros expanded, 1,157 characters; arXiv's limit is 1,920):
 
 ```
-Banks migrating to ISO 20022 must split legacy free-text party addresses into structured fields, and large language models (LLMs) are increasingly used for the task. We measure how four LLMs fill the country field when the address does not state it, separating wrong answers from answers that nothing in the input supports. On 336 real legal-entity addresses from the GLEIF register (drawn from 4,195 distinct addresses in 28 countries) with the country removed, three Claude models named a wrong country for at most 6.2% of a deliberately hard sample; reweighted to the full sample, the estimates are at most 1.4%, with conservative upper limits of up to 7.9%. Error rates are highest on town names that a gazetteer lists only under another country. On 108 invented towns, however, adding a per-field confidence score to the requested output raised the share given a country from 15-59% to 90-98% for the Claude models, and from 27% to 68% for Llama 3.1 8B. A free-text reason field did not reproduce this for the Claude models, and permitting a null confidence did not prevent it. On real addresses the same field mostly filled blanks with right answers; wrong answers rose by at most 2.7 percentage points, consistently across runs only for Haiku. The Claude models' stated confidence flagged most of these guesses; Llama's did not. We compare confidence cutoffs with an instruction not to guess, and release the data, analysis plan, code and every model answer.
+Banks moving to ISO 20022 must split free-text party addresses into structured fields, and large language models are an obvious tool. We test how models fill the country field when the address does not state it. On 336 real GLEIF addresses with the country removed, Claude models rarely name a wrong country (at most 1.4% reweighted to the full sample). On 108 invented towns, which have no correct country, adding a per-field confidence score to the output raises the share given a country from 15-59% to 90-98% for Claude Opus, Sonnet and Haiku 5.5, and from 27% to 68% for Llama 3.1 8B. Any wording of the confidence request does this; a free-text reason field does not. A street-language control shows what the models use: the country follows the street's language, and with no street the effect survives at about half size. The same field makes Claude models restore removed postcodes from memory. Across 8 models from other providers, run exploratorily, the effect appears in most models that do not already guess almost always. Stated confidence flags the Claude models' guesses but not most others'. We release the data, plan, code and every answer.
 ```
 
 If the numbers change, regenerate `paper/generated/macros.tex` and expand the abstract again.
@@ -107,7 +106,7 @@ I read your paper <title> (arXiv:<id>). I'm writing because my work builds on th
 
 I'm a payments engineer and an independent researcher, and this is my first arXiv submission. I'd be grateful if you would consider endorsing me for cs.CL.
 
-The paper measures how LLMs fill the country field when structuring legacy payment addresses into ISO 20022. It uses 336 real GLEIF addresses with the country removed and 108 invented towns. The main finding is that asking for a per-field confidence score raises the share of invented towns given a country from 15-59% to 90-98% for three Claude models, and from 27% to 68% for Llama 3.1 8B. The analysis plan was committed before the runs. The data, code and every model answer are public.
+The paper measures how LLMs fill the country field when structuring legacy payment addresses into ISO 20022. It uses 336 real GLEIF addresses with the country removed and 108 invented towns. The main finding is that asking for a per-field confidence score raises the share of invented towns given a country from 15-59% to 90-98% for three Claude models, and from 27% to 68% for Llama 3.1 8B; a street-language control and eight further models test how far it goes. The analysis plan was committed before the runs. The data, code and every model answer are public.
 
 Paper (PDF): https://github.com/ashwingopalsamy/address-fidelity/blob/main/paper/main.pdf
 Repository: https://github.com/ashwingopalsamy/address-fidelity

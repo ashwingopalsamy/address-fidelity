@@ -1,0 +1,34 @@
+% Street-language control: three panels (own-language street, other-language street, no street),
+% each a dumbbell objects -> confidence for the four Claude models. One run per cell.
+\newcommand{\streetpanel}[3]{% #1 = panel index, #2 = title, #3 = extra axis options
+\nextgroupplot[title={#2},#3]
+\foreach \yy/\cc in {3/cOpus,2/cSonnet,1/cHaikuEdge,0/cFable}{
+  \edef\tmp{\noexpand\addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
+    error bar style={\cc!22!white, line width=3.0pt}, error mark=none]
+    table[x=conf, y=y, x error minus expr=\noexpand\thisrow{conf}-\noexpand\thisrow{obj},
+    restrict expr to domain={\noexpand\thisrow{panel}*10+\noexpand\thisrow{y}}{#1\yy:#1\yy}]{\noexpand\street};
+  \noexpand\addplot[forget plot, only marks, mark=*, mark size=2.0pt, mark options={fill=white, draw=\cc, line width=0.9pt}]
+    table[x=obj, y=y, restrict expr to domain={\noexpand\thisrow{panel}*10+\noexpand\thisrow{y}}{#1\yy:#1\yy}]{\noexpand\street};
+  \noexpand\addplot[forget plot, only marks, mark=*, mark size=2.3pt, mark options={fill=\cc, draw=\cc}]
+    table[x=conf, y=y, restrict expr to domain={\noexpand\thisrow{panel}*10+\noexpand\thisrow{y}}{#1\yy:#1\yy}]{\noexpand\street};}
+  \tmp}
+}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\pgfplotstableread{generated/fig_street.dat}\street
+\begin{groupplot}[af, group style={group size=3 by 1, horizontal sep=9mm, yticklabels at=edge left},
+  width=0.255\textwidth, height=2.2cm, scale only axis,
+  xmin=0, xmax=100, ymin=-0.6, ymax=3.6, xtick={0,50,100}, xmajorgrids,
+  xticklabel={\pgfmathprintnumber{\tick}\%},
+  ytick={0,1,2,3}, yticklabels={Fable 5.2,Haiku 5.5,Sonnet 5.5,Opus 5.5},
+  yticklabel style={font=\figtickfont,color=ink},
+  axis x line*=bottom, y axis line style={draw=none}, clip=false]
+\streetpanel{0}{Street in the town's language}{}
+\streetpanel{1}{Street in another language}{}
+\streetpanel{2}{No street}{xlabel={Invented towns given a country}}
+\end{groupplot}
+\end{tikzpicture}
+\caption{The confidence effect does not need a street, but its size does. The same \nInvented{} invented towns with a generic street in the town's own language (as in the main set), a street in a different language, and no street at all. Open circle, objects; filled circle, objects with confidence. One run each. With any street, the confidence prompt names a country for nearly every town, and with a foreign street it names the street's country (\fsStreetShare\% of \fsNamed{} answers). With no street, objects name almost none and confidence names \stFableNoStreetConf--\stSonnetNoStreetConf{} of \nInvented{} for Opus, Sonnet and Fable and \stHaikuNoStreetConf{} for Haiku.}
+\label{fig:street}
+\end{figure*}

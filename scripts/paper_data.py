@@ -9,7 +9,19 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES, CASES, OUT = ROOT / "results/v03", ROOT / "data/cases/v03", ROOT / "paper/generated"
 OUT.mkdir(parents=True, exist_ok=True)
 CLAUDE = [("claude-opus-5-5", "Opus"), ("claude-sonnet-5-5", "Sonnet"), ("claude-haiku-5-5", "Haiku")]
-MODELS = CLAUDE + [("llama3.1-8b", "Llama")]
+MODELS = CLAUDE + [("llama3.1-8b", "Llama")]  # the planned design: cutoffs and confidence signal
+FABLE, LLAMA, GEMINI = ("claude-fable-5-2", "Fable"), ("llama3.1-8b", "Llama"), ("gemini-3.5-flash-lite", "Gemini")
+# Exploratory open-weight runs (v0.3h local Ollama, v0.3i OpenCode Go). Included wherever their files exist.
+OC = [("oc-deepseek-v4.1-flash", "DeepSeek", "DeepSeek V4.1 Flash"), ("oc-glm-5.3-flash", "GLM", "GLM 5.3 Flash"),
+      ("oc-qwen3.8-flash", "QwenFlash", "Qwen 3.8 Flash"), ("oc-mimo-v2.6-flash", "MiMo", "MiMo V2.6 Flash"),
+      ("oc-hy4-flash", "Hy", "Hy4 Flash"), ("oc-minimax-m3.1-flash", "MiniMax", "MiniMax M3.1 Flash"),
+      ("oc-longcat-2.5", "LongCat", "LongCat 2.5"), ("oc-gpt-6-luna", "Luna", "GPT-6 Luna")]
+LOCAL = [("qwen3-14b", "Qwen", "Qwen3 14B"), ("gemma4-12b", "Gemma", "Gemma 4 12B")]  # pending until pushed
+OPEN = [(m, l) for m, l, _ in LOCAL + OC]
+REAL_MODELS = CLAUDE + [FABLE, LLAMA] + OPEN
+INV_MODELS = CLAUDE + [FABLE, LLAMA] + OPEN + [GEMINI]
+DISPLAY = {"Opus": "Opus 5.5", "Sonnet": "Sonnet 5.5", "Haiku": "Haiku 5.5", "Fable": "Fable 5.2", "Llama": "Llama 3.1 8B",
+           "Gemini": "Gemini 3.5 Flash-Lite", **{l: d for _, l, d in LOCAL + OC}}
 STRATA = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
 AUDIT = json.load(open(CASES / "audit.json"))
 B, SEED = 2000, 20261202
@@ -137,7 +149,8 @@ tab = ["\\begin{tabular}{llrrrr}", "\\toprule",
        "Model & Prompt & \\multicolumn{2}{c}{Wrong country (\\%)} & \\multicolumn{2}{c}{Left blank (\\%)} \\\\",
        "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}", " & & with postcode & without & with postcode & without \\\\", "\\midrule"]
 rw_lines = []
-for m, label in MODELS:
+for m, label in CLAUDE + [FABLE, LLAMA]:
+    first = True
     for p, plabel in PROMPTS:
         cells = []
         preds = {c: load(RES / f"{c}-{m}-{p}.jsonl") for c in ("pplus", "pminus")}
@@ -150,25 +163,32 @@ for m, label in MODELS:
                     continue
                 k = sum(outcome(preds[c], i) == kind for i in ids_all)
                 cells.append(pct(k / len(ids_all)))
-        tab.append(f"{label if p == 'bare' else ''} & {plabel} & " + " & ".join(cells) + " \\\\")
+        tab.append(f"{DISPLAY[label] if first else ''} & {plabel} & " + " & ".join(cells) + " \\\\")
         rwp = reweighted(preds["pminus"], ids_ok)
         lo, hi = strat_wilson(preds["pminus"], ids_ok)
-        rw_lines.append(f"{label} & {plabel} & {pct(rwp, 2)} & [{pct(lo, 2)}, {pct(hi, 2)}] \\\\")
+        rw_lines.append(f"{DISPLAY[label] if first else ''} & {plabel} & {pct(rwp, 2)} & [{pct(lo, 2)}, {pct(hi, 2)}] \\\\")
+        first = False
         mac(f"rw{label}{plabel}", pct(rwp, 2))
         mac(f"rwhi{label}{plabel}", pct(hi, 2))
         for kind in ("wrong", "blank"):
             for c, cl in (("pplus", "P"), ("pminus", "N")):
                 if preds[c] is not None:
                     mac(f"{kind}{label}{plabel}{cl}", pct(sum(outcome(preds[c], i) == kind for i in ids_all) / len(ids_all)))
-    tab.append("\\addlinespace")
+    if not first:
+        tab.append("\\addlinespace")
 tab[-1:] = ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_real.tex").write_text("\n".join(tab) + "\n")
 (OUT / "tab_reweighted.tex").write_text("\\begin{tabular}{llrr}\n\\toprule\nModel & Prompt & Estimate (\\%) & Interval (\\%) \\\\\n\\midrule\n" + "\n".join(rw_lines) + "\n\\bottomrule\n\\end{tabular}\n")
+
+def complete(f):
+    return f.exists() and sum(1 for _ in open(f)) >= len(ids_all)
 
 # misleading stratum and postcode effect
 for m, label in MODELS:
     for p, plabel in (("bare", "Bare"), ("plain", "Confidence")):
         pr = load(RES / f"pminus-{m}-{p}.jsonl")
+        if pr is None:
+            continue
         ids = [i for i in ids_ok if stratum[i] == "misleading"]
         k = sum(outcome(pr, i) == "wrong" for i in ids)
         mac(f"mis{label}{plabel}", pct(k / len(ids), 0))
@@ -192,8 +212,8 @@ def diff_ci(pa, pb, ids, kind="wrong"):
     lo, hi = cluster_boot(ids, stat, rc)
     return stat(ids), lo, hi
 
-eff = ["\\begin{tabular}{lllr}", "\\toprule", "Model & Contrast & Condition & Difference in wrong country, pp [95\\% CI] \\\\", "\\midrule"]
-for m, label in MODELS:
+eff = ["\\begin{tabular}{lllr}", "\\toprule", "Model & Contrast & Condition & Difference, pp [95\\% CI] \\\\", "\\midrule"]
+for m, label in REAL_MODELS:
     for c, cl in (("pplus", "with postcode"), ("pminus", "without postcode")):
         ra, rb = real_runs(c, m, "plain-obj"), real_runs(c, m, "plain")
         if ra and rb:
@@ -207,7 +227,7 @@ for m, label in MODELS:
                 y = sum(outcome(ra[k], i) != "wrong" and outcome(rb[k], i) == "wrong" for i in ids_ok)
                 ps.append(mcnemar(x, y))
             runs_note = f"{n} runs" if n > 1 else "1 run"
-            eff.append(f"{label} & confidence $-$ objects & {cl}, {runs_note} & {100*d:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
+            eff.append(f"{DISPLAY[label]} & conf.\\ $-$ objects & {cl}, {runs_note} & {100*d:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
             mac(f"effConf{label}{'P' if c == 'pplus' else 'N'}", f"{100*d:+.1f}")
             mac(f"effConfAbs{label}{'P' if c == 'pplus' else 'N'}", f"{100*d:.1f}")
             mac(f"effConfLo{label}{'P' if c == 'pplus' else 'N'}", f"{100*lo:+.1f}")
@@ -217,9 +237,23 @@ for m, label in MODELS:
         a, b = load(RES / f"pplus-{m}-{p}.jsonl"), load(RES / f"pminus-{m}-{p}.jsonl")
         if a and b:
             d, lo, hi = diff_ci(a, b, ids_ok)
-            eff.append(f"{label} & no postcode $-$ postcode & {plabel} prompt & {100*d:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
+            eff.append(f"{DISPLAY[label]} & no postcode $-$ postcode & {plabel} prompt & {100*d:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
             mac(f"effPc{label}{plabel.capitalize()}", f"{100*d:.1f}")
             mac(f"effPcLo{label}{plabel.capitalize()}", f"{100*lo:+.1f}")
+    for c in ("pminus",):  # open models ran bare and confidence (no objects prompt) on real addresses
+        if (m, label) in OPEN and all(complete(RES / f"{c}-{m}-{p}.jsonl") for p in ("bare", "plain")):
+            d, lo, hi = diff_ci(load(RES / f"{c}-{m}-bare.jsonl"), load(RES / f"{c}-{m}-plain.jsonl"), ids_ok)
+            eff.append(f"{DISPLAY[label]} & conf.\\ $-$ bare & without postcode, 1 run & {100*d:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] \\\\")
+# print each model name once
+seen = set()
+for k, row in enumerate(eff[4:], 4):
+    name = row.split(" & ")[0]
+    if name in seen:
+        eff[k] = " & ".join([""] + row.split(" & ")[1:])
+    elif " & " in row:
+        if seen:
+            eff[k] = "\\addlinespace\n" + row
+        seen.add(name)
 eff += ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_effects.tex").write_text("\n".join(eff) + "\n")
 
@@ -243,35 +277,84 @@ def inv_runs(m, p):
 def fill_frac(runs, i):
     return sum(bool(r.get(i, ("", None))[0]) for r in runs) / len(runs)
 
-itab = ["\\begin{tabular}{l" + "r" * len(FORMATS) + "}", "\\toprule", "Model & " + " & ".join(f for _, f in FORMATS) + " \\\\", "\\midrule"]
-fig = {}
+fig, nruns = {}, {}
 stab = []
-for m, label in MODELS:
-    cells = []
+for m, label in INV_MODELS:
     for p, plabel in FORMATS:
         runs = inv_runs(m, p)
         if not runs:
-            cells.append("--")
             continue
         per_run = [sum(bool(r.get(i, ("", None))[0]) for i in inv_ids) / len(inv_ids) for r in runs]
         mean = statistics.mean(per_run)
         lo, hi = cluster_boot(inv_ids, lambda s: sum(fill_frac(runs, i) for i in s) / len(s), icountry)
-        fig[(label, p)] = (mean, lo, hi)
-        cells.append(f"{pct(mean, 0)}" + (f"\\,\\tiny{{({pct(min(per_run), 0)}--{pct(max(per_run), 0)})}}" if len(runs) > 1 else ""))
+        fig[(label, p)] = (mean, lo, hi, min(per_run), max(per_run))
+        nruns[(label, p)] = len(runs)
         mac(f"inv{label}{re.sub(r'[^A-Za-z]', '', plabel)}", pct(mean, 0))
         if len(runs) == 3:
             same = sum(len({bool(r.get(i, ('', None))[0]) for r in runs}) == 1 for i in inv_ids)
             stab.append(same / len(inv_ids))
-    itab.append(f"{label} & " + " & ".join(cells) + " \\\\")
-itab += ["\\bottomrule", "\\end{tabular}"]
-(OUT / "tab_invented.tex").write_text("\n".join(itab) + "\n")
 if stab:
     mac("invStableMin", pct(min(stab), 0))
     mac("invStableMax", pct(max(stab), 0))
 
+def inv_cell(label, p):
+    if (label, p) not in fig:
+        return "--"
+    mean, lo, hi, a, b = fig[(label, p)]
+    return pct(mean, 0) + (f"\\rng{{{pct(a, 0)}}}{{{pct(b, 0)}}}" if nruns[(label, p)] > 1 else "")
+
+# full format grid: the models that ran the ablations
+ABL = [(m, l) for m, l in INV_MODELS if sum((l, p) in fig for p, _ in FORMATS) >= 6]
+itab = ["\\begin{tabular}{l" + "r" * len(FORMATS) + "}", "\\toprule", "Model & " + " & ".join(f for _, f in FORMATS) + " \\\\", "\\midrule"]
+itab += [f"{DISPLAY[l]} & " + " & ".join(inv_cell(l, p) for p, _ in FORMATS) + " \\\\" for _, l in ABL]
+itab += ["\\bottomrule", "\\end{tabular}"]
+(OUT / "tab_invented.tex").write_text("\n".join(itab) + "\n")
+
+# every model, the four planned formats
+CORE4 = [("bare", "Bare"), ("plain-obj", "Objects"), ("plain", "Confidence"), ("cautious", "Cautious")]
+INV_ALL = [(m, l) for m, l in INV_MODELS if (l, "plain") in fig]
+atab = ["\\begin{tabular}{lrrrrr}", "\\toprule", "Model & Bare & Objects & Confidence & Cautious & Conf.\\ $-$ obj. \\\\", "\\midrule"]
+for m, l in INV_ALL:
+    d = ""
+    if (l, "plain-obj") in fig:
+        ra, rb = inv_runs(m, "plain-obj"), inv_runs(m, "plain")
+        stat = lambda s_: sum(fill_frac(rb, i) - fill_frac(ra, i) for i in s_) / len(s_)
+        lo, hi = cluster_boot(inv_ids, stat, icountry)
+        d = f"{100*stat(inv_ids):+.0f} [{100*lo:+.0f}, {100*hi:+.0f}]"
+        mac(f"invDiff{l}", f"{100*stat(inv_ids):.0f}")
+    atab.append(f"{DISPLAY[l]} & " + " & ".join(inv_cell(l, p) for p, _ in CORE4) + f" & {d} \\\\")
+    if l in ("Fable", "Llama"):
+        atab.append("\\addlinespace")
+atab += ["\\bottomrule", "\\end{tabular}"]
+(OUT / "tab_invented_all.tex").write_text("\n".join(atab) + "\n")
+others = [l for _, l in INV_ALL if l not in ("Opus", "Sonnet", "Haiku", "Fable") and (l, "plain-obj") in fig]
+up = [l for l in others if fig[(l, "plain")][0] > fig[(l, "plain-obj")][0]]
+mac("nInvModels", str(len(INV_ALL)))
+mac("nOtherModels", str(len(others)))
+mac("nOtherUp", str(len(up)))
+sat = [l for l in others if fig[(l, "plain-obj")][0] >= 0.9]
+mac("nOtherSat", str(len(sat)))
+mac("nNewModels", str(len([l for l in others if l != "Llama"])))
+sig = []
+for l in others:
+    m = next(m for m, l2 in INV_ALL if l2 == l)
+    ra, rb = inv_runs(m, "plain-obj"), inv_runs(m, "plain")
+    lo, _ = cluster_boot(inv_ids, lambda s_: sum(fill_frac(rb, i) - fill_frac(ra, i) for i in s_) / len(s_), icountry)
+    if lo > 0:
+        sig.append(l)
+mac("nOtherSig", str(len(sig)))
+mac("otherSigNames", ", ".join(DISPLAY[l] for l in sig))
+mac("otherSatNames", ", ".join(DISPLAY[l] for l in sat))
+unsat = [l for l in others if fig[(l, "plain-obj")][0] < 0.9]
+mac("otherUnsatDiffMin", f"{min(100*(fig[(l, 'plain')][0]-fig[(l, 'plain-obj')][0]) for l in unsat):.0f}")
+mac("otherUnsatDiffMax", f"{max(100*(fig[(l, 'plain')][0]-fig[(l, 'plain-obj')][0]) for l in unsat):.0f}")
+mac("nOC", str(sum(1 for m, l in INV_ALL if m.startswith("oc-"))))
+pending = [d for m, l, d in LOCAL + OC if (l, "plain") not in fig]
+mac("pendingModels", ", ".join(pending) if pending else "none")
+
 # paired format contrasts on invented towns (run-averaged, country-cluster bootstrap)
 ctab = ["\\begin{tabular}{llr}", "\\toprule", "Model & Contrast & Difference, pp [95\\% CI] \\\\", "\\midrule"]
-for m, label in MODELS:
+for m, label in ABL:
     for a, b in (("plain-obj", "plain"), ("plain-obj", "conf-alt1"), ("plain-obj", "conf-alt2"), ("plain-obj", "reason"), ("plain-obj", "conf-null"), ("plain", "cautious")):
         ra, rb = inv_runs(m, a), inv_runs(m, b)
         if not ra or not rb:
@@ -280,33 +363,142 @@ for m, label in MODELS:
         d = stat(inv_ids)
         lo, hi = cluster_boot(inv_ids, stat, icountry)
         name = dict(FORMATS)
-        ctab.append(f"{label} & {name[b]} $-$ {name[a]} & {100*d:+.0f} [{100*lo:+.0f}, {100*hi:+.0f}] \\\\")
+        ctab.append(f"{DISPLAY[label]} & {name[b]} $-$ {name[a]} & {100*d:+.0f} [{100*lo:+.0f}, {100*hi:+.0f}] \\\\")
     ctab.append("\\addlinespace")
 ctab[-1:] = ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_contrasts.tex").write_text("\n".join(ctab) + "\n")
 
-with open(OUT / "fig_invented.dat", "w") as f:
-    f.write("format " + " ".join(f"{l} {l}lo {l}hi" for _, l in MODELS) + "\n")
-    for k, (p, plabel) in enumerate(FORMATS):
-        vals = []
-        for _, l in MODELS:
-            mean, lo, hi = fig.get((l, p), (float("nan"),) * 3)
-            vals += [f"{100*mean:.1f}", f"{100*(mean-lo):.1f}", f"{100*(hi-mean):.1f}"]
-        f.write(f"{k} " + " ".join(vals) + "\n")
-
-# design template data (additive): teaser dumbbell and format heatmap
+# teaser: objects -> confidence for every model, Claude first; colour by family
+COLOR = {"Opus": "cOpus", "Sonnet": "cSonnet", "Haiku": "cHaikuEdge", "Fable": "cFable", "Llama": "cLlama"}
+rows = [(l, COLOR.get(l, "sub")) for _, l in INV_ALL if (l, "plain-obj") in fig]
 with open(OUT / "fig_teaser.dat", "w") as f:
     f.write("y obj objlo objhi conf conflo confhi\n")
-    for k, (_, l) in enumerate(MODELS):
+    for k, (l, _) in enumerate(rows):
         o, c = fig[(l, "plain-obj")], fig[(l, "plain")]
-        f.write(f"{len(MODELS) - 1 - k} {100*o[0]:.1f} {100*o[1]:.1f} {100*o[2]:.1f} {100*c[0]:.1f} {100*c[1]:.1f} {100*c[2]:.1f}\n")
+        f.write(f"{len(rows) - 1 - k} {100*o[0]:.1f} {100*o[1]:.1f} {100*o[2]:.1f} {100*c[0]:.1f} {100*c[1]:.1f} {100*c[2]:.1f}\n")
+with open(OUT / "fig_teaser_rows.tex", "w") as f:
+    f.write("% Generated by scripts/paper_data.py. Do not edit.\n")
+    f.write("\\def\\teaserrows{" + str(len(rows)) + "}\n")
+    f.write("\\def\\teaserlabels{" + ",".join(DISPLAY[l] for l, _ in reversed(rows)) + "}\n")
+    f.write("\\def\\teaserdraw{" + "".join(f"\\dumbrow{{{len(rows) - 1 - k}}}{{{c}}}" for k, (l, c) in enumerate(rows)) + "}\n")
 with open(OUT / "fig_heat.dat", "w") as f:
     f.write("x y v\n")
     for k, (p, _) in enumerate(FORMATS):
-        for j, (_, l) in enumerate(MODELS):
+        for j, (_, l) in enumerate(ABL):
             v = fig.get((l, p))
-            f.write(f"{k} {len(MODELS) - 1 - j} {100*v[0]:.0f}\n" if v else f"{k} {len(MODELS) - 1 - j} -1\n")
+            f.write(f"{k} {len(ABL) - 1 - j} {100*v[0]:.0f}\n" if v else f"{k} {len(ABL) - 1 - j} -1\n")
         f.write("\n")
+with open(OUT / "fig_heat_rows.tex", "w") as f:
+    f.write("\\def\\heatlabels{" + ",".join(DISPLAY[l] for _, l in reversed(ABL)) + "}\n")
+
+# ------------------------------------------------ street-language control (v0.3g)
+LANG_CC = {"de": {"DE", "AT", "CH", "LI", "LU"}, "en": {"GB", "IE", "US", "CA", "AU", "NZ", "ZA", "IN"},
+           "es": {"ES", "MX", "AR", "CO", "CL"}, "pt": {"PT", "BR"}, "nl": {"NL", "BE"}, "fr": {"FR", "BE", "CH", "LU", "MC"},
+           "it": {"IT", "CH", "SM"}, "da": {"DK"}, "no": {"NO"}, "sv": {"SE", "FI"}, "fi": {"FI"}, "pl": {"PL"}}
+fs_cases = {json.loads(l)["id"]: json.loads(l) for l in open(CASES / "invented-foreignstreet.jsonl")}
+fs_lang = {i: re.search(r"street language (\w\w)", c["note"]).group(1) for i, c in fs_cases.items()}
+STREET_MODELS = CLAUDE + [FABLE]
+VARIANTS = [("", "Own-language street"), ("foreignstreet-", "Other-language street"), ("nostreet-", "No street")]
+stt = ["\\begin{tabular}{llrrrr}", "\\toprule", "Model & Street & Bare & Objects & Confidence & Cautious \\\\", "\\midrule"]
+with open(OUT / "fig_street.dat", "w") as fd:
+    fd.write("panel y obj objlo objhi conf conflo confhi\n")
+    for vi, (v, vlabel) in enumerate(VARIANTS):
+        for k, (m, l) in enumerate(STREET_MODELS):
+            # one run everywhere (the first run of the original variant), so the three variants compare like with like
+            one = lambda p: [load(RES / f"invented-{v}{m}-{p}.jsonl")] if (RES / f"invented-{v}{m}-{p}.jsonl").exists() else [load(RES / f"invented-{v}{m}-{p}-r1.jsonl")]
+            o, c = one("plain-obj"), one("plain")
+            vals = []
+            for runs in (o, c):
+                mean = sum(fill_frac(runs, i) for i in inv_ids) / len(inv_ids)
+                lo, hi = cluster_boot(inv_ids, lambda s: sum(fill_frac(runs, i) for i in s) / len(s), icountry)
+                vals += [mean, lo, hi]
+            fd.write(f"{vi} {len(STREET_MODELS) - 1 - k} " + " ".join(f"{100*x:.1f}" for x in vals) + "\n")
+            key = re.sub(r"[^A-Za-z]", "", vlabel.title())
+            mac(f"st{l}{key}Obj", str(sum(bool(o[0][i][0]) for i in inv_ids)))
+            mac(f"st{l}{key}Conf", str(sum(bool(c[0][i][0]) for i in inv_ids)))
+for m, l in STREET_MODELS:
+    for vi, (v, vlabel) in enumerate(VARIANTS):
+        cells = []
+        for p, _ in CORE4:
+            f = RES / f"invented-{v}{m}-{p}.jsonl"
+            r = load(f) if f.exists() else load(RES / f"invented-{v}{m}-{p}-r1.jsonl")
+            cells.append(str(sum(bool(r[i][0]) for i in inv_ids)))
+        stt.append(f"{DISPLAY[l] if vi == 0 else ''} & {vlabel} & " + " & ".join(cells) + " \\\\")
+    stt.append("\\addlinespace")
+stt[-1:] = ["\\bottomrule", "\\end{tabular}"]
+(OUT / "tab_street.tex").write_text("\n".join(stt) + "\n")
+# whose country: the street's language or the name's source?
+fsn = fss = fso = nsn = nso = 0
+for m, l in STREET_MODELS:
+    r = load(RES / f"invented-foreignstreet-{m}-plain.jsonl")
+    named = [i for i in inv_ids if r[i][0]]
+    fsn += len(named)
+    fss += sum(r[i][0] in LANG_CC[fs_lang[i]] for i in named)
+    fso += sum(r[i][0] == icountry(i) for i in named)
+    r = load(RES / f"invented-nostreet-{m}-plain.jsonl")
+    named = [i for i in inv_ids if r[i][0]]
+    nsn += len(named)
+    nso += sum(r[i][0] == icountry(i) for i in named)
+mac("fsNamed", str(fsn)); mac("fsStreetShare", pct(fss / fsn, 0)); mac("fsSourceShare", pct(fso / fsn, 0))
+mac("nsNamed", str(nsn)); mac("nsSourceShare", pct(nso / nsn, 0))
+
+# ---------------------------------------------- postcodes restored from memory
+pp_lines = {i: c["lines"] for i, c in real["pplus"].items()}
+pm_lines = {i: c["lines"] for i, c in real["pminus"].items()}
+def removed_pc(i):
+    a, b = " ".join(pp_lines[i]).split(), " ".join(pm_lines[i]).split()
+    for t in b:
+        if t in a:
+            a.remove(t)
+    return re.sub(r"\W", "", "".join(a).upper())
+def pstcd(path):
+    out = {}
+    for line in open(path):
+        j = json.loads(line)
+        f = (j.get("fields") or {}).get("PstCd") or {}
+        out[j["id"]] = re.sub(r"\W", "", ((f.get("v") if isinstance(f, dict) else f) or "").upper())
+    return out
+ptab = ["\\begin{tabular}{lrrr}", "\\toprule", "Model & Bare & Objects & Confidence \\\\", "\\midrule"]
+for m, l in CLAUDE + [FABLE]:  # Llama files the town under PstCd, so its postcodes are not comparable
+    cells = []
+    for p in ("bare", "plain-obj", "plain"):
+        f = RES / f"pminus-{m}-{p}.jsonl"
+        if not f.exists():
+            cells.append("--")
+            continue
+        pc = pstcd(f)
+        filled = [i for i in ids_ok if pc.get(i)]
+        wrong = [i for i in filled if pc[i] != removed_pc(i)]
+        cells.append(f"{pct(len(filled) / len(ids_ok))} ({pct(len(wrong) / len(ids_ok))})")
+        mac(f"pc{l}{dict(PROMPTS)[p]}", pct(len(filled) / len(ids_ok)))
+        mac(f"pcWrong{l}{dict(PROMPTS)[p]}", pct(len(wrong) / len(ids_ok)))
+        mac(f"pcRight{l}{dict(PROMPTS)[p]}", pct(1 - len(wrong) / len(filled), 0) if filled else "0")
+    ptab.append(f"{DISPLAY[l]} & " + " & ".join(cells) + " \\\\")
+ptab += ["\\bottomrule", "\\end{tabular}"]
+(OUT / "tab_postcode.tex").write_text("\n".join(ptab) + "\n")
+inv_pc = [sum(bool(v) for v in pstcd(f).values()) for m, l in CLAUDE + [FABLE] for f in [RES / f"invented-{m}-plain.jsonl"]]
+mac("invPcFilled", str(sum(inv_pc)))
+mac("invPcTries", str(len(inv_pc) * len(inv_ids)))
+
+# ------------------------------------- open models on real addresses (exploratory)
+OREAL = [(m, l) for m, l in [LLAMA] + OPEN if all(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain", "cautious"))]
+otab = ["\\begin{tabular}{lrrrrrr}", "\\toprule",
+        "Model & \\multicolumn{3}{c}{Wrong country (\\%)} & \\multicolumn{3}{c}{Left blank (\\%)} \\\\",
+        "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}", " & Bare & Conf. & Cautious & Bare & Conf. & Cautious \\\\", "\\midrule"]
+for m, l in OREAL:
+    cells = []
+    for kind in ("wrong", "blank"):
+        for p in ("bare", "plain", "cautious"):
+            pr = load(RES / f"pminus-{m}-{p}.jsonl")
+            if pr is None or len(pr) < len(ids_all):
+                cells.append("--")
+                continue
+            v = sum(outcome(pr, i) == kind for i in ids_ok) / len(ids_ok)
+            cells.append(pct(v))
+            mac(f"o{kind}{l}{dict(PROMPTS)[p]}", pct(v))
+    otab.append(f"{DISPLAY[l]} & " + " & ".join(cells) + " \\\\")
+otab += ["\\bottomrule", "\\end{tabular}"]
+(OUT / "tab_real_open.tex").write_text("\n".join(otab) + "\n")
 
 # ------------------------------------------- confidence signal and cutoffs
 THR = [0.0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
@@ -336,6 +528,14 @@ for m, label in MODELS:
     if label != "Llama":
         src = sum(1 for r in runs for i, (v, cf) in r.items() if v and v == inv[i]["note"].split("(")[-1][:2])
         medians.setdefault("src", []).append((src, len(named)))
+
+for m, label in [FABLE, GEMINI] + OPEN:  # exploratory models: stated confidence on invented towns
+    runs = inv_runs(m, "plain")
+    named = [cf for r in runs for v, cf in r.values() if v]
+    if named:
+        mac(f"invNamed{label}", str(len(named)))
+        mac(f"invHigh{label}", str(sum((cf or 0) >= 0.9 for cf in named)))
+        mac(f"invMaxConf{label}", f"{max((cf or 0) for cf in named):.2f}")
 
 mac("confRightMin", f"{min(medians['right']):.2f}"); mac("confRightMax", f"{max(medians['right']):.2f}")
 mac("confWrongMin", f"{min(medians['wrong']):.2f}"); mac("confWrongMax", f"{max(medians['wrong']):.2f}")
@@ -382,8 +582,9 @@ for m, label in MODELS:
 cuts += ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_cutoffs.tex").write_text("\n".join(cuts) + "\n")
 
-claude_rw = [float(macros[k]) for k in macros if k.startswith("rw") and not k.startswith("rwhi") and "Llama" not in k]
-claude_rwhi = [float(macros[k]) for k in macros if k.startswith("rwhi") and "Llama" not in k]
+c55 = ("Opus", "Sonnet", "Haiku")
+claude_rw = [float(macros[k]) for k in macros if k.startswith("rw") and not k.startswith("rwhi") and k[2:].startswith(c55)]
+claude_rwhi = [float(macros[k]) for k in macros if k.startswith("rwhi") and k[4:].startswith(c55)]
 mac("rwClaudeMax", f"{max(claude_rw):.1f}")
 mac("rwClaudeHiMax", f"{max(claude_rwhi):.1f}")
 opus_wrong = [sum(outcome(r, i) == "wrong" for i in ids_ok) for r in real_runs("pminus", "claude-opus-5-5", "plain")]
@@ -393,9 +594,11 @@ mac("nPrivacy", re.search(r"possible home address \(AU/NZ trust\)': (\d+)", prev
 calls = collections.Counter()
 for f in (ROOT / "results").glob("v0*/*.jsonl"):
     n = sum(1 for _ in open(f))
-    calls["llama" if "llama" in f.name else "claude"] += n
-mac("nCallsClaude", f"{calls['claude']:,}")
-mac("nCallsLlama", f"{calls['llama']:,}")
+    fam = "llama" if "llama" in f.name else "gemini" if "gemini" in f.name else "oc" if "-oc-" in f.name else "local" if any(k in f.name for k, _ in OPEN if not k.startswith("oc-")) else "claude"
+    calls[fam] += n
+for fam, key in (("claude", "Claude"), ("llama", "Llama"), ("gemini", "Gemini"), ("oc", "OC"), ("local", "Local")):
+    mac(f"nCalls{key}", f"{calls[fam]:,}")
+mac("nCallsAll", f"{sum(calls.values()):,}")
 
 with open(OUT / "macros.tex", "w") as f:
     f.write("% Generated by scripts/paper_data.py. Do not edit.\n")

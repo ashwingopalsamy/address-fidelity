@@ -7,10 +7,10 @@
   \node[af stage=24mm, right=of gleif] (strip) {Remove country\\ render with / without postcode};
   % invented lane
   \node[af data=24mm, below=8mm of gleif] (inv) {\textbf{Invented towns}\\ \nInvented{} names, \nInvCountries{} countries};
-  \node[af stage=24mm, below=8mm of strip] (street) {Generic street\\ no postcode, no country};
+  \node[af stage=24mm, below=8mm of strip] (street) {Street: own language,\\ other language, or none\\ no postcode, no country};
   % shared model stage
   \path (strip.east) -- (street.east) coordinate[midway] (mid);
-  \node[af key=26mm, right=9mm of mid, minimum height=26mm] (model) {\textbf{4 models}\\[1pt] $\times$\\[1pt] \textbf{8 output formats}\\[2pt] {\figtickfont bare $\cdot$ objects $\cdot$ reason\\ confidence $\cdot$ cautious $\cdot$ \dots}};
+  \node[af key=26mm, right=9mm of mid, minimum height=26mm] (model) {\textbf{\nInvModels{} models}\\[1pt] $\times$\\[1pt] \textbf{up to 8 output formats}\\[2pt] {\figtickfont bare $\cdot$ objects $\cdot$ reason\\ confidence $\cdot$ cautious $\cdot$ \dots}};
   % scores
   \node[af stage=26mm, right=9mm of model.east|-strip] (s1) {Score \texttt{Ctry}\\ blank / right / \textcolor{accent}{wrong}};
   \node[af stage=26mm, right=9mm of model.east|-street] (s2) {Score \texttt{Ctry}\\ \textcolor{accent}{country named?}};
@@ -29,6 +29,6 @@
   \node[af tag, anchor=south west] at (l1.north west) {REAL ADDRESSES};
   \node[af tag, anchor=north west] at (l2.south west) {UNPLACEABLE BY CONSTRUCTION};
 \end{tikzpicture}
-\caption{\draft{Lead sentence: what the design isolates.} \draft{Caption body.}}
+\caption{Real addresses test whether the model gets the country right; invented towns, which have no correct country, test whether it names one at all. The same prompts run on both lanes, so a format that helps on the first can be checked for cost on the second.}
 \label{fig:pipeline}
 \end{figure*}
