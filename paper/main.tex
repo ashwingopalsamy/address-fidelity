@@ -8,6 +8,7 @@
 \providecommand{\aclmode}{preprint}
 \usepackage[\aclmode]{acl}
 \usepackage{afstyle}
+\setlength{\emergencystretch}{1em} % no overfull lines from long element names
 
 \let\nSubset\relax % newtxmath defines a symbol of this name; the paper uses it as a count
 \input{generated/macros.tex}
@@ -70,7 +71,14 @@ The analysis plan, data rules and outcomes were committed before the main runs; 
 
 \paragraph{Prompts.} All prompts request the same five fields and differ only in the value format (Appendix~\ref{app:prompts}): \textbf{bare} strings; \textbf{objects} \el{\{"v"\}}; \textbf{reason}, adding a free-text source; \textbf{confidence}, adding a probability that the value is correct; \textbf{confidence or null}; two rewordings, \textbf{certainty} and \textbf{probability}; and \textbf{cautious}, the confidence prompt plus an instruction to leave unsupported fields empty. Objects versus confidence is the clean contrast: the only difference is the score.
 
-\paragraph{Models.} The planned design used Claude Opus, Sonnet and Haiku~5.5 (Anthropic batch API, default settings, 2~December~2026) and Llama~3.1~8B \citep{llama3} (Ollama, Q4\_K\_M, JSON mode, temperature~0). Exploratory arms, each one run, were added on 3~December: Claude Fable~5.2 (batch API, defaults); Gemini~3.5 Flash-Lite (free tier, defaults, invented towns only); and \nOC{} models served through OpenCode Go's OpenAI-compatible endpoint at temperature~0 (DeepSeek~V4.1 Flash, GLM~5.3 Flash, Qwen~3.8 Flash, MiMo~V2.6 Flash, Hy4 Flash, MiniMax~M3.1 Flash, GPT-6 Luna), on real addresses without postcode (bare, confidence, cautious) and on invented towns (bare, objects, confidence, cautious). Two local open-weight models, Qwen3~14B and Gemma~4~12B, followed the Llama protocol (Ollama, Q4\_K\_M, temperature~0, one run, plan amended before running), including the reason and nullable formats. LongCat~2.5 was not complete at writing and is not reported.
+\paragraph{Models.} Table~\ref{tab:models} lists the \nInvModels{} models we report. We group them by how they were run, because the serving path fixes decoding settings and quantisation, and keep that order everywhere: Claude, local open weights, the OpenCode Go gateway, the Gemini API. Within a group, models sort by lab; Claude's sort by the vendor's size order. Colour marks the lab in every figure and table, with Claude in shades of one hue. The tier column repeats the vendor's own label or the parameter count. We do not rank models by capability across vendors: the labels are not comparable, and we measured no capability. The planned design used Claude Opus, Sonnet and Haiku~5.5 (2~December~2026) and Llama~3.1~8B \citep{llama3}. Every other model is an exploratory arm added on 3~December with one run per cell: Claude Fable~5.2; Qwen3~14B and Gemma~4~12B under the Llama protocol (plan amended before running); \nOC{} models served through OpenCode Go; and Gemini~3.5 Flash-Lite. LongCat~2.5 was not complete at writing and is not reported.
+
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_models.tex}
+\caption{Models, grouped by how they were run; this order and these colours hold throughout. Tier is the vendor's own label: Claude's position in its lineup, the parameter count for local weights, the size label otherwise. It is not comparable across labs. Cells count the prompts each model ran: of the four core prompts (bare, objects, confidence, cautious) on real addresses with and without postcode, and of the eight formats on invented towns; $\times$3, three runs. Street control: the no-street and other-language-street variants of Figure~\ref{fig:street}.}
+\label{tab:models}
+\end{table*}
 
 \paragraph{Runs and statistics.} Claude~5.5 received three runs of every invented-town format and of the objects and confidence prompts on real addresses without postcode; everything else received one. Addresses and towns cluster by country, so differences are reported with 95\% percentile intervals from a bootstrap over countries (2{,}000 replicates); single rates use Wilson intervals \citep{wilson1927}.
 
@@ -119,7 +127,7 @@ Figure~\ref{fig:providers} puts every model on both lanes. Of the \nOtherModels{
 \subsection{Stated confidence as a signal}
 The Claude models moved their doubt into the score. Opus named a country in \invNamedOpus{} of \invTriesOpus{} invented-town tries and never above \invMaxConfOpus{}; Fable never above \invMaxConfFable. Sonnet and Haiku gave \invHighSonnet{} of \invNamedSonnet{} and \invHighHaiku{} of \invNamedHaiku{} guesses a confidence of 0.9 or more. On real addresses, their wrong answers had median confidence \confWrongMin--\confWrongMax{} against \confRightMin--\confRightMax{} for right ones.
 
-Other models did not. Llama gave \invHighLlama{} of its \invNamedLlama{} invented countries a confidence of 0.9 or more, Gemma \invHighGemma{} of \invNamedGemma, Qwen3 \invHighQwen{} of \invNamedQwen, MiniMax \invHighMiniMax{} of \invNamedMiniMax, Hy4 \invHighHy{} of \invNamedHy{} and DeepSeek \invHighDeepSeek{} of \invNamedDeepSeek. For these models the score adds invented countries and no means of catching them.
+Other models did not. Qwen3 gave \invHighQwen{} of its \invNamedQwen{} invented countries a confidence of 0.9 or more, Gemma \invHighGemma{} of \invNamedGemma, Llama \invHighLlama{} of \invNamedLlama, DeepSeek \invHighDeepSeek{} of \invNamedDeepSeek, MiniMax \invHighMiniMax{} of \invNamedMiniMax{} and Hy4 \invHighHy{} of \invNamedHy. For these models the score adds invented countries and no means of catching them.
 
 \input{figures/cutoffs}
 \subsection{Cutoffs versus an instruction not to guess}
@@ -144,8 +152,8 @@ A deployment can accept the country only above a confidence cutoff (Figure~\ref{
 \begin{itemize}[leftmargin=*]
 \item \textbf{Prevalence is unknown.} We removed the country deliberately, and registry addresses are cleaner than client data. We measure behaviour when the country is missing, not how often that happens.
 \item \textbf{The sample is not uniform}, and the strata rest on gazetteer name matching; the misleading stratum is small (\nMisleadingOk{} addresses).
-\item \textbf{Run counts differ.} Only Claude~5.5 has repeat runs; run-to-run agreement on invented towns was \invStableMin--\invStableMax\% of towns. The street control, Fable, Gemini, Qwen3, Gemma and the OpenCode models are single runs, added after the main results, and exploratory.
-\item \textbf{Settings differ across arms.} Claude and Gemini ran at provider defaults (Claude default reasoning effort differs by model); Llama, Qwen3, Gemma (4-bit, local) and the OpenCode models at temperature~0. Model versions behind aliases can change.
+\item \textbf{Run counts differ.} Only Claude~5.5 has repeat runs; run-to-run agreement on invented towns was \invStableMin--\invStableMax\% of towns. The street control, Fable, Qwen3, Gemma, the OpenCode models and Gemini are single runs, added after the main results, and exploratory.
+\item \textbf{Settings differ across arms.} Claude and Gemini ran at provider defaults (Claude default reasoning effort differs by model); Qwen3, Gemma, Llama (4-bit, local) and the OpenCode models at temperature~0. Model versions behind aliases can change.
 \item \textbf{The street control is coarse.} One generic street per language, and a language-to-country map that treats, say, any German-speaking country as a match.
 \item \textbf{Cutoffs were chosen and evaluated on the same data.}
 \item \textbf{Incomplete arms.} LongCat~2.5 had not finished and is reported only where its runs are complete.
@@ -155,7 +163,7 @@ A deployment can accept the country only above a confidence cutoff (Figure~\ref{
 All addresses are those of registered legal entities in the public GLEIF register (CC0). We removed Australian and New Zealand trusts with no business marker, as such entities are often registered at homes, and do not publish the list. GeoNames (CC BY 4.0) and OpenStreetMap (ODbL) were used for matching and checks only. No customer or employer data was used.
 
 \section*{Reproduce it}
-The repository holds the analysis plan and its change log, the case files, every model answer (\nCallsAll{} responses: \nCallsClaude{} Claude, \nCallsLlama{} Llama, \nCallsGemini{} Gemini, \nCallsLocal{} Qwen3 and Gemma, \nCallsOC{} OpenCode), the analysis scripts, and the script that generates every number, table and figure here: \repo.
+The repository holds the analysis plan and its change log, the case files, every model answer (\nCallsAll{} responses: \nCallsClaude{} Claude, \nCallsLocal{} Qwen3 and Gemma, \nCallsLlama{} Llama, \nCallsOC{} OpenCode, \nCallsGemini{} Gemini), the analysis scripts, and the script that generates every number, table and figure here: \repo.
 
 \bibliography{refs}
 
@@ -173,12 +181,22 @@ All prompts open with ``You convert a legacy free-text payment party address int
 \textbf{Cautious}: the confidence prompt, then: Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return \{"v": "", "conf": 0\} for it. Do not guess, and do not correct values that look inconsistent.
 \end{codebox}
 
+\newpage % start the tables at the top of a column
+\setcounter{dbltopnumber}{4}\renewcommand{\dbltopfraction}{0.95} % let several wide tables share a page
+\makeatletter\setlength{\@dblfptop}{0pt}\setlength{\@dblfpsep}{18pt}\setlength{\@dblfpbot}{0pt plus 1fil}\makeatother % float pages fill from the top
 \section{Additional tables}
+
+\begin{table}[!h]
+\centering\small\setlength{\tabcolsep}{3.5pt}
+\input{generated/tab_contrasts.tex}
+\caption{Invented towns: paired differences between formats in the share given a country (points, run-averaged), with 95\% country-bootstrap intervals.}
+\label{tab:contrasts}
+\end{table}
 
 \begin{table*}[t]
 \centering\small
 \input{generated/tab_invented_all.tex}
-\caption{Invented towns given a country (\%) for every model, the four planned formats, and the confidence-minus-objects difference in points with a 95\% country-bootstrap interval. Claude~5.5 values average three runs (range in small type); all others are one run. Below the first rule: exploratory.}
+\caption{Invented towns given a country (\%) for every model, the four planned formats, and the confidence-minus-objects difference in points with a 95\% country-bootstrap interval. Grouped as in Table~\ref{tab:models}. Claude~5.5 values average three runs (range in small type); all others are one run, and all but Claude~5.5 and Llama are exploratory.}
 \label{tab:invall}
 \end{table*}
 
@@ -189,19 +207,26 @@ All prompts open with ``You convert a legacy free-text payment party address int
 \label{tab:invented}
 \end{table*}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering\small
 \input{generated/tab_street.tex}
-\caption{Street-language control: invented towns (of \nInvented) given a country, one run each. ``Own-language street'' is the first run of the main set.}
+\caption{Street-language control: invented towns (of \nInvented) given a country, one run each. ``Own language'' is the first run of the main set; colours as in Table~\ref{tab:models}.}
 \label{tab:street}
-\end{table}
+\end{table*}
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_reweighted.tex}
+\caption{Wrong-country rate (\%) on real addresses without postcode, reweighted to the full sample's stratum shares (audited addresses excluded): estimate [95\% interval], combining per-stratum Wilson limits. ``--'': not run.}
+\label{tab:rw}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
 \input{generated/tab_real_open.tex}
 \caption{Exploratory models on \nSubsetOk{} undisputed real addresses without a postcode, one run each, with Llama for reference. These models did not run the objects prompt.}
 \label{tab:realopen}
-\end{table}
+\end{table*}
 
 \begin{table*}[t]
 \centering\small
@@ -210,25 +235,11 @@ All prompts open with ``You convert a legacy free-text payment party address int
 \label{tab:effects}
 \end{table*}
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
+\begin{table*}[t]
+\centering\small
 \input{generated/tab_cutoffs.tex}
-\caption{Review / wrong / invented (\%) at selected cutoffs and for the cautious prompt. Review and wrong are shares of \nSubsetOk{} undisputed real addresses without a postcode; invented is the share of \nInvented{} invented towns that keep a country.}
+\caption{Review / wrong / invented (\%) at selected confidence cutoffs and for the cautious prompt. Review and wrong are shares of \nSubsetOk{} undisputed real addresses without a postcode; invented is the share of \nInvented{} invented towns that keep a country.}
 \label{tab:cutoffs}
-\end{table}
-
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
-\input{generated/tab_reweighted.tex}
-\caption{Wrong-country rate without postcode, reweighted to the full sample's stratum shares (audited addresses excluded), with intervals combining per-stratum Wilson limits.}
-\label{tab:rw}
-\end{table}
-
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
-\input{generated/tab_contrasts.tex}
-\caption{Invented towns: paired differences between formats in the share given a country (points, run-averaged), with 95\% country-bootstrap intervals.}
-\label{tab:contrasts}
-\end{table}
+\end{table*}
 
 \end{document}

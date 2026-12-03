@@ -1,18 +1,21 @@
-\begin{tabular}{lrrrrrr}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Model & \multicolumn{3}{c}{Wrong country (\%)} & \multicolumn{3}{c}{Left blank (\%)} \\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
  & Bare & Conf. & Cautious & Bare & Conf. & Cautious \\
 \midrule
-Llama 3.1 8B & 1.5 & 8.1 & 1.2 & 50.2 & 11.7 & 70.9 \\
-Qwen3 14B & 0.3 & 4.5 & 0.0 & 80.2 & 12.3 & 63.7 \\
-Gemma 4 12B & 8.1 & 9.9 & 2.1 & 8.7 & 3.9 & 28.5 \\
-DeepSeek V4.1 Flash & 3.0 & 3.3 & 0.6 & 1.5 & 0.3 & 33.0 \\
-GLM 5.3 Flash & 2.7 & 3.3 & 1.5 & 6.6 & 1.2 & 14.7 \\
-Qwen 3.8 Flash & 7.2 & 6.9 & 1.2 & 0.3 & 0.9 & 47.1 \\
-MiMo V2.6 Flash & 2.4 & 4.5 & 0.3 & 7.8 & 5.1 & 33.9 \\
-Hy4 Flash & 3.0 & 3.6 & 0.0 & 0.3 & 0.6 & 47.7 \\
-MiniMax M3.1 Flash & 8.1 & 7.8 & 5.7 & 1.8 & 0.3 & 9.9 \\
-GPT-6 Luna & 2.1 & 2.1 & 0.0 & 3.3 & 5.7 & 24.9 \\
+\grouphead{7}{Local open weights}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & 0.3 & 4.5 & 0.0 & 80.2 & 12.3 & 63.7 \\
+\msw{cGoogle}{cGoogle}\,Gemma 4 12B & 8.1 & 9.9 & 2.1 & 8.7 & 3.9 & 28.5 \\
+\msw{cMeta}{cMeta}\,Llama 3.1 8B & 1.5 & 8.1 & 1.2 & 50.2 & 11.7 & 70.9 \\
+\addlinespace[3pt]
+\grouphead{7}{OpenCode Go}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & 7.2 & 6.9 & 1.2 & 0.3 & 0.9 & 47.1 \\
+\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & 3.0 & 3.3 & 0.6 & 1.5 & 0.3 & 33.0 \\
+\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & 8.1 & 7.8 & 5.7 & 1.8 & 0.3 & 9.9 \\
+\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & 2.1 & 2.1 & 0.0 & 3.3 & 5.7 & 24.9 \\
+\msw{cTencent}{cTencent}\,Hy4 Flash & 3.0 & 3.6 & 0.0 & 0.3 & 0.6 & 47.7 \\
+\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & 2.4 & 4.5 & 0.3 & 7.8 & 5.1 & 33.9 \\
+\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & 2.7 & 3.3 & 1.5 & 6.6 & 1.2 & 14.7 \\
 \bottomrule
 \end{tabular}

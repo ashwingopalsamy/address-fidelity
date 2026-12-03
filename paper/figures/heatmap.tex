@@ -1,5 +1,6 @@
 % Heatmap with rounded cells: models x output formats, value printed in each cell.
 % Ink ramp (no brand colour implied); darker = more invented countries. Pure TikZ, read from data.
+% Rows, order and group headers come from generated/fig_heat_rows.tex (the model registry).
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[x=6.9mm, y=6.4mm]
@@ -20,11 +21,13 @@
   \fi
 }
 \input{generated/fig_heat_rows.tex}
-\foreach \lab [count=\r from 0] in \heatlabels
-  \node[anchor=east, font=\figlabelfont, text=ink] at (-0.6,\r) {\lab};
+\foreach \yy/\lab in \heatlabels
+  \node[anchor=east, font=\figlabelfont, text=ink] at (-0.6,\yy) {\lab};
+\foreach \yy/\lab in \heatgroups
+  \node[af tag, anchor=west, inner sep=0pt] at (-0.45,\yy) {\lab};
 \foreach \lab [count=\c from 0] in {Bare,Objects,Reason,{Conf.\ or null},Certainty,Probability,Confidence,Cautious}
   \node[anchor=north east, rotate=35, font=\figtickfont, text=ink, inner sep=1pt] at (\c+0.15,-0.6) {\lab};
 \end{tikzpicture}
-\caption{The confidence request, in any wording, drives the effect; a reason field does not. Invented towns given a country (\%) by output format; Claude~5.5 cells average three runs, the other models ran once. Darker cells mean more invented countries; ``--'' was not run.}
+\caption{The confidence request, in any wording, drives the effect; a reason field does not. Invented towns given a country (\%) by output format; rows are the models that ran the format ablations, grouped as in Table~\ref{tab:models}; Claude~5.5 cells average three runs, the other models ran once. Darker cells mean more invented countries; ``--'' was not run.}
 \label{fig:heatmap}
 \end{figure}

@@ -59,20 +59,24 @@
 \definecolor{cHaiku}{HTML}{F0A97A}
 \definecolor{cHaikuEdge}{HTML}{C2602F}
 \definecolor{cFable}{HTML}{5A220E}     % Fable 5.2: deeper than Opus (exploratory arm)
-% other families
-\definecolor{cLlama}{HTML}{0082FB}
-\definecolor{cQwen}{HTML}{615CED}
-\definecolor{cGemma}{HTML}{446EFF}
-% providers in the cross-provider figure; all from third-party logo files -- verify before print.
-% Row labels and markers carry the information; colour only groups a row with its lab.
+% Other labs: COLOUR = LAB, everywhere in the paper (tables carry the same key via \msw).
+% Values come from the labs' logo files (third-party copies where no official hex exists):
+% verify before print. Several labs use blue; the row label always names the model, so no reading
+% depends on hue. Defined once here; scripts/paper_data.py (REG) assigns them to models.
+\definecolor{cAlibaba}{HTML}{615CED}   % Qwen violet
 \definecolor{cDeepSeek}{HTML}{4D6BFE}  % DeepSeek whale blue
-\definecolor{cGLM}{HTML}{2D2D8F}       % Zhipu / Z.ai deep indigo
-\definecolor{cMiMo}{HTML}{FF6900}      % Xiaomi orange
-\definecolor{cHunyuan}{HTML}{0052D9}   % Tencent blue
+\definecolor{cGoogle}{HTML}{4285F4}    % Google blue (Gemini, Gemma)
+\definecolor{cMeituan}{HTML}{E0A100}   % Meituan yellow, darkened for contrast on white
+\definecolor{cMeta}{HTML}{0668E1}      % Meta blue
 \definecolor{cMiniMax}{HTML}{E5245B}   % MiniMax red-pink
-\definecolor{cOpenAI}{HTML}{0D8A6A}    % OpenAI green (darkened for contrast on white)
-\definecolor{cLongCat}{HTML}{F5A623}   % Meituan yellow (darkened would be better if it ever plots)
-\definecolor{cGemini}{HTML}{1A73E8}    % Google blue
+\definecolor{cOpenAI}{HTML}{0D8A6A}    % OpenAI (ChatGPT) green, darkened for contrast on white
+\definecolor{cTencent}{HTML}{0052D9}   % Tencent blue (Hunyuan)
+\definecolor{cXiaomi}{HTML}{FF6900}    % Xiaomi orange (MiMo)
+\definecolor{cZhipu}{HTML}{2D2D8F}     % Zhipu / Z.ai deep indigo (GLM)
+% model-level names used by the line styles below
+\colorlet{cLlama}{cMeta}
+\colorlet{cQwen}{cAlibaba}
+\colorlet{cGemma}{cGoogle}
 % roles
 \definecolor{focus}{HTML}{0F172A}     % emphasis inside a figure (ink, not a brand colour)
 \definecolor{focuslight}{HTML}{E2E8F0}
@@ -176,5 +180,15 @@
   before skip=8pt,after skip=8pt}
 \newtcolorbox{codebox}{enhanced,breakable,colback=band,colframe=band,boxrule=0pt,frame hidden,arc=4pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small\ttfamily,before skip=5pt,after skip=7pt}
+
+% ----------------------------------------------------------------- model key (tables and figures)
+% \msw{fill}{edge}: the model's colour key, as in the figures. \grouphead{ncols}{name}{note}: a group row
+% in a table. \figgroup{y}{name}: a group header row inside a dot plot (generated rows files).
+\newcommand{\msw}[2]{\tikz[baseline=-0.6ex]\draw[fill=#1,draw=#2,line width=0.5pt] (0,0) circle (2.1pt);}
+% Group header row in tables: \grouphead{ncols}{Group name}{how it was run, or empty}.
+% Plain \newcommand (no optional argument) so it expands straight to \multicolumn.
+\newcommand{\grouphead}[3]{\multicolumn{#1}{@{}l}{\footnotesize{\scshape\color{sub}#2}%
+  \if\relax\detokenize{#3}\relax\else\enspace{\color{sub}\itshape#3}\fi}}
+\newcommand{\figgroup}[2]{\node[af tag, anchor=west, inner sep=0pt] at (axis cs:\pgfkeysvalueof{/pgfplots/xmin},#1) {#2};}
 
 \endinput

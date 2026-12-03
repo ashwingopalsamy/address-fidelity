@@ -40,7 +40,7 @@ Checked 2 December 2026 against the official pages linked below. Dates marked TB
 | Authors | Ashwin Gopalsamy |
 | Primary category | cs.CL |
 | Cross-list | cs.AI |
-| Comments | 11 pages, 5 figures, 10 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
+| Comments | 12 pages, 6 figures, 11 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
 | ACM class | I.2.7 |
 | License | CC BY 4.0 (see below) |
 | Report-no / Journal-ref | leave empty until accepted |

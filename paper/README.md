@@ -34,19 +34,28 @@ The rules this template keeps:
 
 ACL fixes the page, so the design work goes into what ACL leaves open: the figures, diagrams, tables and call-out boxes.
 
-**Figure palette.** Each model family wears its own brand colour. Within a family, models differ by shade and marker. Every series also differs by marker, fill or dash pattern, so nothing relies on colour alone.
+**Models: one registry, one order, one key.** `REG` at the top of `scripts/paper_data.py` is the only place a model is described: id, label, display name, lab, group, vendor tier, fill and edge colour, planned or exploratory. Every table and figure takes its rows from it, so the order, grouping and colours are the same everywhere, and Table 1 (`generated/tab_models.tex`) states them.
 
-| Series | Colour | Line and marker | Source |
+- **Group = how the model was run** (Claude batch API; local open weights in Ollama; the OpenCode Go gateway; the Gemini API), because the serving path fixes decoding settings and quantisation. Groups appear in that order, as header rows in tables and figures.
+- **Order within a group:** by lab; Claude by the vendor's size order (Opus, Sonnet, Haiku), then Fable.
+- **Colour = lab.** Every table row carries the same colour key (`\msw`) as the figures. Claude models are shades of one hue.
+- **Tier = the vendor's own label** (Claude's position in its lineup, parameter count for local weights, the size label otherwise). It is not a capability ranking; we measured none, and the labels are not comparable across labs.
+
+| Lab | Colour | Models | Source |
 |---|---|---|---|
-| Claude Opus 5.5 | `#8C3315` (deep) | solid 1.9 pt, filled circle | Claude brand orange `#D97757`, read from the official claude.ai favicon SVG and Anthropic's published brand guidelines |
-| Claude Sonnet 5.5 | `#D97757` (brand) | long dash 1.5 pt, filled square | as above |
-| Claude Fable 5.2 | `#5A220E` (deepest) | dumbbells only | as above |
-| Claude Haiku 5.5 | `#F0A97A` (light, `#C2602F` edge) | dotted 1.5 pt, filled triangle | as above |
-| Llama | `#0082FB` | dashed, open diamond | Meta logo blue. Meta publishes no hex value, so this is taken from a third-party SVG. Check it before print. |
-| Qwen (reserved) | `#615CED` | dotted, open pentagon | Qwen violet. Only third-party sources exist and they conflict. Check it before use. |
-| Gemma (reserved) | `#446EFF` | dash-dot, star | middle stop of the Gemma logo gradient, from a third-party SVG. Check it before use. |
+| Anthropic | `#8C3315` Opus, `#D97757` Sonnet, `#F0A97A` Haiku (`#C2602F` edge), `#5A220E` Fable | Claude | Claude brand orange `#D97757`, from the claude.ai favicon SVG and Anthropic's brand guidelines; the others are shades of it |
+| Alibaba | `#615CED` | Qwen3 14B, Qwen 3.8 Flash | Qwen violet, third-party sources only |
+| DeepSeek | `#4D6BFE` | DeepSeek V4.1 Flash | logo blue, third-party SVG |
+| Google | `#4285F4` | Gemma 4 12B, Gemini 3.5 Flash-Lite | Google blue |
+| Meituan | `#E0A100` | LongCat 2.5 (pending) | logo yellow, darkened for contrast on white |
+| Meta | `#0668E1` | Llama 3.1 8B | Meta blue, third-party SVG |
+| MiniMax | `#E5245B` | MiniMax M3.1 Flash | logo red-pink, third-party SVG |
+| OpenAI | `#0D8A6A` | GPT-6 Luna | ChatGPT green, darkened for contrast |
+| Tencent | `#0052D9` | Hy4 Flash | Hunyuan blue |
+| Xiaomi | `#FF6900` | MiMo V2.6 Flash | Xiaomi orange |
+| Zhipu | `#2D2D8F` | GLM 5.3 Flash | Z.ai deep indigo |
 
-Other labs in the cross-provider figure (DeepSeek, Zhipu GLM, Xiaomi MiMo, Tencent Hunyuan, MiniMax, OpenAI, Google Gemini, Meituan LongCat) take colours from third-party logo files, listed in `afstyle.sty`; verify before print. Markers carry the prompt, so the figure does not depend on hue.
+Third-party brand values are listed in `afstyle.sty`; verify them before print. Several labs are blue, so colour is only a key: rows are always labelled, markers carry the prompt in the dot plots, and the cutoff lines (Opus, Sonnet, Haiku, Fable, Llama) also differ by dash pattern and marker.
 
 Neutrals are cool slate greys, which stay neutral against every brand colour:
 
@@ -58,9 +67,7 @@ Neutrals are cool slate greys, which stay neutral against every brand colour:
 | `#E2E8F0` | Gridlines |
 | `#F1F5F9` | Bands and box fills |
 
-Heatmaps use a single-hue ink ramp, so no family's colour is implied.
-
-Llama, Qwen and Gemma are all blue or violet, so they are told apart mainly by dash pattern and marker. They never depend on hue alone.
+Heatmaps use a single-hue ink ramp and plain row labels, so no lab's colour is implied.
 
 **Figure type.** Labels are 8 pt, ticks 7.5 pt and panel titles 8.5 pt, all in Times. Figures are drawn at true size and never scaled. The axes are open, with no frame.
 
@@ -68,16 +75,16 @@ Llama, Qwen and Gemma are all blue or violet, so they are told apart mainly by d
 
 | File | What |
 |---|---|
-| `figures/teaser.tex` | Dumbbell chart: objects versus objects with confidence for every model with invented-town results; rows come from `generated/fig_teaser_rows.tex`. Other providers' models are slate. |
+| `figures/teaser.tex` | Dumbbell chart: objects versus objects with confidence for every model with invented-town results; rows, groups and colours come from `generated/fig_teaser_rows.tex` |
 | `figures/pipeline.tex` | Method diagram: two input lanes into one model stage, then the scoring |
-| `figures/heatmap.tex` | Models that ran the format ablations, by output format, with the value printed in each cell |
-| `figures/providers.tex` | Every model on both lanes: invented towns by prompt, and wrong country on real addresses without postcode. Colour = lab, marker = prompt; rows and groups come from `generated/fig_providers_rows.tex` |
-| `figures/street.tex` | Street-language control: three dumbbell panels (own-language street, other-language street, no street) |
+| `figures/heatmap.tex` | Models that ran the format ablations, by output format, with the value printed in each cell; rows and groups from `generated/fig_heat_rows.tex` |
+| `figures/providers.tex` | Every model on both lanes: invented towns by prompt, and wrong country on real addresses without postcode. Colour = lab, marker = prompt; rows and groups come from `generated/fig_prov_rows.tex` |
+| `figures/street.tex` | Street-language control: three dumbbell panels (own-language street, other-language street, no street); rows from `generated/fig_street_rows.tex` |
 | `figures/cutoffs.tex` | Two-panel trade-off between review load and accepted wrong or invented countries |
 
 ## Adding a model
 
-Add its result files under `results/v03/` with the usual names (`invented-<id>-<prompt>.jsonl`, `pminus-<id>-<prompt>.jsonl`), add `(<id>, <Label>, <display name>)` to `LOCAL` or `OC` in `scripts/paper_data.py`, and rerun it. Tables and the teaser pick the model up; prose that names models needs a manual pass.
+Add its result files under `results/v03/` with the usual names (`invented-<id>-<prompt>.jsonl`, `pminus-<id>-<prompt>.jsonl`), add one row to `REG` in `scripts/paper_data.py` (its place in the list is its place in every table and figure), add a lab colour to `afstyle.sty` if the lab is new, and rerun the script. A model appears once its four core invented-town runs are complete; until then it is listed as pending. Prose that names models needs a manual pass.
 
 ## Placeholders
 

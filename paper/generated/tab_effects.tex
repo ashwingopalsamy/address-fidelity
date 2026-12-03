@@ -1,52 +1,53 @@
-\begin{tabular}{lllr}
+\begin{tabular}{@{}lllr@{}}
 \toprule
-Model & Contrast & Condition & Difference, pp [95\% CI] \\
+Model & Contrast & Condition & Points [95\% CI] \\
 \midrule
-Opus 5.5 & conf.\ $-$ objects & with postcode, 1 run & +0.3 [+0.0, +1.0] \\
- & conf.\ $-$ objects & without postcode, 3 runs & +0.5 [-0.4, +1.4] \\
- & no postcode $-$ postcode & bare prompt & +0.0 [+0.0, +0.0] \\
- & no postcode $-$ postcode & confidence prompt & +0.6 [+0.0, +1.4] \\
-\addlinespace
-Sonnet 5.5 & conf.\ $-$ objects & with postcode, 1 run & +0.3 [+0.0, +1.0] \\
- & conf.\ $-$ objects & without postcode, 3 runs & +1.0 [+0.1, +2.0] \\
- & no postcode $-$ postcode & bare prompt & +2.1 [+0.7, +3.8] \\
- & no postcode $-$ postcode & confidence prompt & +1.5 [+0.5, +2.7] \\
-\addlinespace
-Haiku 5.5 & conf.\ $-$ objects & with postcode, 1 run & +0.0 [-0.9, +0.9] \\
- & conf.\ $-$ objects & without postcode, 3 runs & +2.0 [+0.9, +3.3] \\
- & no postcode $-$ postcode & bare prompt & +3.0 [+1.4, +4.6] \\
- & no postcode $-$ postcode & confidence prompt & +4.5 [+1.9, +7.3] \\
-\addlinespace
-Fable 5.2 & conf.\ $-$ objects & without postcode, 1 run & +0.9 [+0.0, +2.1] \\
-\addlinespace
-Llama 3.1 8B & conf.\ $-$ objects & with postcode, 1 run & +0.3 [-1.0, +1.7] \\
- & conf.\ $-$ objects & without postcode, 1 run & +2.7 [+0.5, +5.4] \\
- & no postcode $-$ postcode & confidence prompt & -0.3 [-3.0, +2.9] \\
-\addlinespace
-Qwen3 14B & conf.\ $-$ objects & with postcode, 1 run & +2.1 [+0.0, +4.4] \\
- & conf.\ $-$ objects & without postcode, 1 run & +4.5 [+2.1, +7.5] \\
- & no postcode $-$ postcode & confidence prompt & -0.6 [-3.4, +2.0] \\
- & conf.\ $-$ bare & without postcode, 1 run & +4.2 [+2.0, +6.9] \\
-\addlinespace
-Gemma 4 12B & conf.\ $-$ objects & with postcode, 1 run & -2.4 [-4.2, -0.9] \\
- & conf.\ $-$ objects & without postcode, 1 run & -0.9 [-3.1, +1.1] \\
- & no postcode $-$ postcode & confidence prompt & +2.4 [-0.5, +6.0] \\
- & conf.\ $-$ bare & without postcode, 1 run & +1.8 [+0.0, +3.8] \\
-\addlinespace
-DeepSeek V4.1 Flash & conf.\ $-$ bare & without postcode, 1 run & +0.3 [-0.9, +1.7] \\
-\addlinespace
-GLM 5.3 Flash & conf.\ $-$ bare & without postcode, 1 run & +0.6 [-1.9, +3.8] \\
-\addlinespace
-Qwen 3.8 Flash & conf.\ $-$ bare & without postcode, 1 run & -0.3 [-2.2, +1.5] \\
-\addlinespace
-MiMo V2.6 Flash & conf.\ $-$ bare & without postcode, 1 run & +2.1 [+0.3, +4.0] \\
-\addlinespace
-Hy4 Flash & conf.\ $-$ bare & without postcode, 1 run & +0.6 [-0.8, +1.9] \\
-\addlinespace
-MiniMax M3.1 Flash & conf.\ $-$ bare & without postcode, 1 run & -0.3 [-2.0, +1.7] \\
-\addlinespace
-LongCat 2.5 & conf.\ $-$ bare & without postcode, 1 run & -1.2 [-3.1, +0.6] \\
-\addlinespace
-GPT-6 Luna & conf.\ $-$ bare & without postcode, 1 run & +0.0 [-1.4, +1.4] \\
+\grouphead{4}{Claude}{} \\
+\msw{cOpus}{cOpus}\,Opus 5.5 & Confidence $-$ Objects & with postcode, 1 run & +0.3 [+0.0, +1.0] \\
+ & Confidence $-$ Objects & without postcode, 3 runs & +0.5 [$-$0.4, +1.4] \\
+ & No postcode $-$ Postcode & bare prompt & +0.0 [+0.0, +0.0] \\
+ & No postcode $-$ Postcode & confidence prompt & +0.6 [+0.0, +1.4] \\
+\addlinespace[2pt]
+\msw{cSonnet}{cSonnet}\,Sonnet 5.5 & Confidence $-$ Objects & with postcode, 1 run & +0.3 [+0.0, +1.0] \\
+ & Confidence $-$ Objects & without postcode, 3 runs & +1.0 [+0.1, +2.0] \\
+ & No postcode $-$ Postcode & bare prompt & +2.1 [+0.7, +3.8] \\
+ & No postcode $-$ Postcode & confidence prompt & +1.5 [+0.5, +2.7] \\
+\addlinespace[2pt]
+\msw{cHaiku}{cHaikuEdge}\,Haiku 5.5 & Confidence $-$ Objects & with postcode, 1 run & +0.0 [$-$0.9, +0.9] \\
+ & Confidence $-$ Objects & without postcode, 3 runs & +2.0 [+0.9, +3.3] \\
+ & No postcode $-$ Postcode & bare prompt & +3.0 [+1.4, +4.6] \\
+ & No postcode $-$ Postcode & confidence prompt & +4.5 [+1.9, +7.3] \\
+\addlinespace[2pt]
+\msw{cFable}{cFable}\,Fable 5.2 & Confidence $-$ Objects & without postcode, 1 run & +0.9 [+0.0, +2.1] \\
+\addlinespace[3pt]
+\grouphead{4}{Local open weights}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & Confidence $-$ Objects & with postcode, 1 run & +2.1 [+0.0, +4.4] \\
+ & Confidence $-$ Objects & without postcode, 1 run & +4.5 [+2.1, +7.5] \\
+ & No postcode $-$ Postcode & confidence prompt & $-$0.6 [$-$3.4, +2.0] \\
+ & Confidence $-$ Bare & without postcode, 1 run & +4.2 [+2.0, +6.9] \\
+\addlinespace[2pt]
+\msw{cGoogle}{cGoogle}\,Gemma 4 12B & Confidence $-$ Objects & with postcode, 1 run & $-$2.4 [$-$4.2, $-$0.9] \\
+ & Confidence $-$ Objects & without postcode, 1 run & $-$0.9 [$-$3.1, +1.1] \\
+ & No postcode $-$ Postcode & confidence prompt & +2.4 [$-$0.5, +6.0] \\
+ & Confidence $-$ Bare & without postcode, 1 run & +1.8 [+0.0, +3.8] \\
+\addlinespace[2pt]
+\msw{cMeta}{cMeta}\,Llama 3.1 8B & Confidence $-$ Objects & with postcode, 1 run & +0.3 [$-$1.0, +1.7] \\
+ & Confidence $-$ Objects & without postcode, 1 run & +2.7 [+0.5, +5.4] \\
+ & No postcode $-$ Postcode & confidence prompt & $-$0.3 [$-$3.0, +2.9] \\
+\addlinespace[3pt]
+\grouphead{4}{OpenCode Go}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & Confidence $-$ Bare & without postcode, 1 run & $-$0.3 [$-$2.2, +1.5] \\
+\addlinespace[2pt]
+\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.3 [$-$0.9, +1.7] \\
+\addlinespace[2pt]
+\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & Confidence $-$ Bare & without postcode, 1 run & $-$0.3 [$-$2.0, +1.7] \\
+\addlinespace[2pt]
+\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & Confidence $-$ Bare & without postcode, 1 run & +0.0 [$-$1.4, +1.4] \\
+\addlinespace[2pt]
+\msw{cTencent}{cTencent}\,Hy4 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.6 [$-$0.8, +1.9] \\
+\addlinespace[2pt]
+\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & Confidence $-$ Bare & without postcode, 1 run & +2.1 [+0.3, +4.0] \\
+\addlinespace[2pt]
+\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.6 [$-$1.9, +3.8] \\
 \bottomrule
 \end{tabular}
