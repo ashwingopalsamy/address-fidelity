@@ -5,7 +5,7 @@
 ## Build
 
 ```bash
-python3 -I ../scripts/paper_data.py                                     # regenerate numbers, tables, figure data
+python3 -I ../scripts/paper_data.py && python3 -I ../scripts/paper_extra.py  # regenerate numbers, tables, figure data
 latexmk -pdf main.tex                                                    # preprint (arXiv)
 pdflatex -jobname=review "\def\aclmode{review}\input{main}"; bibtex review   # ACL review copy; run pdflatex twice more
 ```

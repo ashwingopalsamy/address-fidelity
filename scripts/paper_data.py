@@ -415,8 +415,20 @@ mac("oconfMaxDiff", f"{100*_cb[_cbmax]:.1f}")
 mac("oconfMaxName", DISPLAY[_cbmax])
 
 # ------------------------------------------------------ invented towns
-FORMATS = [("bare", "Bare"), ("plain-obj", "Objects"), ("reason", "Reason"), ("conf-null", "Conf.\\ or null"),
-           ("conf-alt1", "Certainty"), ("conf-alt2", "Probability"), ("plain", "Confidence"), ("cautious", "Cautious")]
+# V1: the original eight formats (the headline counts, kappas and the models table refer to these).
+FORMATS_V1 = [("bare", "Bare"), ("plain-obj", "Objects"), ("reason", "Reason"), ("conf-null", "Conf.\\ or null"),
+              ("conf-alt1", "Certainty"), ("conf-alt2", "Probability"), ("plain", "Confidence"), ("cautious", "Cautious")]
+# Later ablations: empty-value permission, numeric length field, and a second, carefully worded base prompt.
+FORMATS_ABL = [("obj-empty", "Objects + empty"), ("conf-empty", "Conf.\\ + empty"), ("num-len", "Length field")]
+FORMATS_V2 = [("v2-obj", "V2 objects"), ("v2-conf", "V2 conf.")]
+_ORDER = ["bare", "plain-obj", "obj-empty", "reason", "conf-null", "conf-alt1", "conf-alt2", "plain", "conf-empty", "num-len", "cautious",
+          "v2-obj", "v2-conf"]
+FORMATS = sorted(FORMATS_V1 + FORMATS_ABL + FORMATS_V2, key=lambda t: _ORDER.index(t[0]))
+V2_KEYS = {p for p, _ in FORMATS_V2}
+# macro label of each format (explicit for the new ones; the old ones keep their letters-only name)
+MACLAB = {"obj-empty": "ObjectsEmpty", "conf-empty": "ConfEmpty", "num-len": "LengthField", "v2-obj": "VtwoObjects", "v2-conf": "VtwoConfidence"}
+maclab = lambda p, plabel: MACLAB.get(p) or re.sub(r"[^A-Za-z]", "", plabel)
+assert len({maclab(p, pl) for p, pl in FORMATS}) == len(FORMATS)
 inv_ids = sorted(inv)
 icountry = lambda i: i.split("-")[1]
 
@@ -446,8 +458,8 @@ for m, label in INV_MODELS:
         lo, hi = cluster_boot(inv_ids, lambda s: sum(fill_frac(runs, i) for i in s) / len(s), icountry)
         fig[(label, p)] = (mean, lo, hi, min(per_run), max(per_run))
         nruns[(label, p)] = len(runs)
-        mac(f"inv{label}{re.sub(r'[^A-Za-z]', '', plabel)}", pct(mean, 0))
-        if len(runs) == 3:
+        mac(f"inv{label}{maclab(p, plabel)}", pct(mean, 0))
+        if len(runs) == 3 and p in dict(FORMATS_V1):
             same = sum(len({bool(r.get(i, ('', None))[0]) for r in runs}) == 1 for i in inv_ids)
             stab.append(same / len(inv_ids))
 if stab:
@@ -460,8 +472,6 @@ def inv_cell(label, p):
     mean, lo, hi, a, b = fig[(label, p)]
     return pct(mean, 0) + (f"\\rng{{{pct(a, 0)}}}{{{pct(b, 0)}}}" if nruns[(label, p)] > 1 else "")
 
-# the models that ran the ablations (heatmap rows)
-ABL = [(m, l) for m, l in INV_MODELS if sum((l, p) in fig for p, _ in FORMATS) >= 6]
 
 # every model, the four planned formats
 CORE4 = [("bare", "Bare"), ("plain-obj", "Objects"), ("plain", "Confidence"), ("cautious", "Cautious")]
@@ -477,7 +487,14 @@ for m, l in INV_ALL:
     if rr:  # reason field minus objects, run-averaged, signed
         mac(f"reasonDiff{l}", sg(100 * sum(fill_frac(rr, i) - fill_frac(ra, i) for i in inv_ids) / len(inv_ids), 0))
     abody.append((l, f"{tname(l)} & " + " & ".join(inv_cell(l, p) for p, _ in FORMATS) + " \\\\"))
-atab = ["\\begin{tabular}{l" + "r" * len(FORMATS) + "}", "\\toprule", "Model & " + " & ".join(f for _, f in FORMATS) + " \\\\", "\\midrule"]
+_hd = {"obj-empty": "Objects\\\\+ empty", "conf-null": "Conf.\\\\or null", "conf-empty": "Conf.\\\\+ empty", "num-len": "Length\\\\field",
+       "v2-obj": "Objects", "v2-conf": "Conf."}
+_head = lambda p, pl: ("\\shortstack[r]{" + _hd[p] + "}") if p in _hd else pl
+_nv1 = len(FORMATS) - len(FORMATS_V2)
+atab = ["\\begin{tabular}{@{}l" + "r" * _nv1 + "@{\\hspace{8pt}}r" + "r" * (len(FORMATS_V2) - 1) + "@{}}", "\\toprule",
+        f" & \\multicolumn{{{_nv1}}}{{c}}{{Original base prompt}} & \\multicolumn{{{len(FORMATS_V2)}}}{{c}}{{\\shortstack{{Second\\\\base prompt}}}} \\\\",
+        f"\\cmidrule(lr){{2-{1 + _nv1}}}\\cmidrule(lr){{{2 + _nv1}-{1 + len(FORMATS)}}}",
+        "Model & " + " & ".join(_head(p, f) for p, f in FORMATS) + " \\\\", "\\midrule"]
 atab += grouped(abody, 1 + len(FORMATS)) + ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_invented_all.tex").write_text("\n".join(atab) + "\n")
 others = [l for _, l in INV_ALL if SERVE[l] != "claude"]
@@ -533,19 +550,25 @@ with open(OUT / "fig_teaser.dat", "w") as f:
     for k, l in enumerate(TEASE):
         o, c = fig[(l, "plain-obj")], fig[(l, "plain")]
         f.write(f"{tys[l]} {100*o[0]:.1f} {100*o[1]:.1f} {100*o[2]:.1f} {100*c[0]:.1f} {100*c[1]:.1f} {100*c[2]:.1f}\n")
-# heatmap: ablation models, registry order, a small gap between groups
+# heatmap: every model, registry order, a small gap between groups; the second base prompt sits right of a gap
+HGAP = 0.55
+hx = {}
+for k, (p, _) in enumerate(FORMATS):
+    hx[p] = k + (HGAP if p in V2_KEYS else 0)
 with open(OUT / "fig_heat.dat", "w") as f, open(OUT / "fig_heat_rows.tex", "w") as g:
-    ys, heads, hrows = layout([l for _, l in ABL])
+    ys, heads, hrows = layout([l for _, l in INV_ALL])
     f.write("x y v\n")
-    for k, (p, _) in enumerate(FORMATS):
-        for _, l in ABL:
+    for p, _ in FORMATS:
+        for _, l in INV_ALL:
             v = fig.get((l, p))
-            f.write(f"{k} {ys[l]} {100*v[0]:.0f}\n" if v else f"{k} {ys[l]} -1\n")
+            f.write(f"{hx[p]:.2f} {ys[l]} {100*v[0]:.0f}\n" if v else f"{hx[p]:.2f} {ys[l]} -1\n")
         f.write("\n")
     g.write("% Generated by scripts/paper_data.py. Do not edit.\n")
-    g.write("\\def\\heatlabels{" + ",".join(f"{ys[l]}/{DISPLAY[l]}" for _, l in ABL) + "}\n")
+    g.write("\\def\\heatlabels{" + ",".join(f"{ys[l]}/{DISPLAY[l]}" for _, l in INV_ALL) + "}\n")
     g.write("\\def\\heatgroups{" + ",".join(f"{y}/{n}" for y, n in heads) + "}\n")
+    g.write("\\def\\heatcols{" + ",".join(f"{hx[p]:.2f}/{{{pl}}}" for p, pl in FORMATS) + "}\n")
     g.write(f"\\def\\heatrows{{{hrows}}}\n")
+    g.write(f"\\def\\heatvtwolo{{{min(hx[p] for p in V2_KEYS):.2f}}}\\def\\heatvtwohi{{{max(hx[p] for p in V2_KEYS):.2f}}}\n")
 
 # ------------------------------------------------ across providers (figure*)
 PROV = INV_ALL
@@ -573,7 +596,7 @@ mbody = []
 for m, l in INV_ALL:
     npp = sum(complete(RES / f"pplus-{m}-{p}.jsonl") for p in ("bare", "plain-obj", "plain", "cautious"))
     npm = sum(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain-obj", "plain", "cautious"))
-    ninv = sum((l, p) in fig for p, _ in FORMATS)
+    ninv = sum((l, p) in fig for p, _ in FORMATS_V1)
     runs = "$\\times$3" if nruns.get((l, "plain"), 1) == 3 else ""
     street = "\\checkmark" if (RES / f"invented-nostreet-{m}-plain.jsonl").exists() else "--"
     mbody.append((l, f"{tname(l)} & {LAB[l]} & {TIER[l]} & {SERVED[SERVE[l]]} & {'planned' if PLANNED[l] else 'exploratory'} & "
@@ -590,12 +613,15 @@ fs_lang = {i: re.search(r"street language (\w\w)", c["note"]).group(1) for i, c 
 # every model that ran both control variants under the four core prompts, in registry order
 STREET_MODELS = [(m, l) for m, l in INCLUDED
                  if all((RES / f"invented-{v}-{m}-{p}.jsonl").exists() for v in ("nostreet", "foreignstreet") for p, _ in CORE4)]
-st_ys, st_heads, st_total = layout([l for _, l in STREET_MODELS])
+# the figure shows every model; those that did not run the control get a "not run" label in their row
+st_ys, st_heads, st_total = layout([l for _, l in INV_ALL])
+ST_RAN = {l for _, l in STREET_MODELS}
 (OUT / "fig_street_rows.tex").write_text("% Generated by scripts/paper_data.py. Do not edit.\n"
     + f"\\def\\streetrows{{{st_total}}}\n"
     + "\\def\\streetlist{" + ",".join(f"{st_ys[l]}/{FILL[l]}/{EDGE[l]}" for _, l in STREET_MODELS) + "}\n"
-    + "\\def\\streetticks{" + ",".join(str(st_ys[l]) for _, l in reversed(STREET_MODELS)) + "}\n"
-    + "\\def\\streetlabels{" + ",".join(DISPLAY[l] for _, l in reversed(STREET_MODELS)) + "}\n"
+    + "\\def\\streetnotrun{" + ",".join(str(st_ys[l]) for _, l in INV_ALL if l not in ST_RAN) + "}\n"
+    + "\\def\\streetticks{" + ",".join(str(st_ys[l]) for _, l in reversed(INV_ALL)) + "}\n"
+    + "\\def\\streetlabels{" + ",".join(DISPLAY[l] for _, l in reversed(INV_ALL)) + "}\n"
     + "\\def\\streetgroups{" + "".join(f"\\figgroup{{{y}}}{{{g}}}" for y, g in st_heads) + "}\n")
 mac("streetNames", andjoin(DISPLAY[l] for _, l in STREET_MODELS))
 mac("nStreetModels", word(len(STREET_MODELS)))
@@ -1050,6 +1076,20 @@ def _csig(m, l, a, b):
     [(l, f"{tname(l)} & " + " & ".join(_csig(m, l, a, b) for a, b in CONTRASTS) + " \\\\") for m, l in INV_ALL],
     1 + len(CONTRASTS)) + ["\\bottomrule", "\\end{tabular}"]) + "\n")
 
+# later ablations, paired per model (only when both files exist); kept out of CONTRASTS so the Holm family above is unchanged
+NEWPAIRS = [("ConfEmpty", "obj-empty", "conf-empty"), ("NumLen", "plain-obj", "num-len"), ("Vtwo", "v2-obj", "v2-conf")]
+for m, l in INV_ALL:
+    for tag, a, b in NEWPAIRS:
+        ra, rb = inv_runs(m, a), inv_runs(m, b)
+        if not ra or not rb:
+            continue
+        dof = lambda i: fill_frac(rb, i) - fill_frac(ra, i)
+        stat = lambda s_: sum(dof(i) for i in s_) / len(s_)
+        lo, hi = cluster_boot(inv_ids, stat, icountry)
+        newmac(f"d{tag}{l}", sg(100 * stat(inv_ids), 0)); newmac(f"d{tag}Lo{l}", sg(100 * lo, 0)); newmac(f"d{tag}Hi{l}", sg(100 * hi, 0))
+        newmac(f"p{tag}{l}", pfmt(cluster_perm_p(inv_ids, dof, icountry)))
+
+
 # -- 4. real addresses (no postcode): confidence minus objects and confidence minus bare, wrong-country rate
 real_obj_p, real_cb_p = {}, {}
 for m, l in REAL_MODELS:
@@ -1209,7 +1249,7 @@ def fleiss_kappa(table):
 
 kappas, kappa_excl, kappas_mid = [], 0, []
 for m, l in INV_MODELS:
-    for p, _ in FORMATS:
+    for p, _ in FORMATS_V1:
         runs = inv_runs(m, p)
         if len(runs) != 3:
             continue
@@ -1280,6 +1320,27 @@ for pref, ls in (("reUnsat", unsat), ("reAll", [l for _, l in INV_ALL]), ("reOth
     for key, name in (("mu", "Est"), ("lo", "Lo"), ("hi", "Hi"), ("hklo", "HkLo"), ("hkhi", "HkHi"), ("pilo", "PiLo"), ("pihi", "PiHi"), ("tau", "Tau")):
         newmac(f"{pref}{name}", sg(100 * r[key], 0) if key != "tau" else f"{100 * r[key]:.0f}")
     newmac(f"{pref}Isq", f"{100 * r['isq']:.0f}"); newmac(f"n{pref[0].upper()}{pref[1:]}", str(len(ls)))
+
+# ------------------------------------------------ second base prompt (appendix table)
+def v2_real(m, p):
+    f = RES / f"pminus-{m}-{p}.jsonl"
+    if not complete(f):
+        return ["--"] * 3
+    pr = load(f)
+    return [pct(sum(outcome(pr, i) == k for i in ids_ok) / len(ids_ok)) for k in ("right", "wrong", "blank")]
+v2t = ["\\begin{tabular}{lrrrrrrrrrr}", "\\toprule",
+       " & \\multicolumn{4}{c}{Invented towns given a country (\\%)} & \\multicolumn{3}{c}{Real, V2 objects (\\%)} & \\multicolumn{3}{c}{Real, V2 conf. (\\%)} \\\\",
+       "\\cmidrule(lr){2-5}\\cmidrule(lr){6-8}\\cmidrule(lr){9-11}",
+       "Model & Objects & Conf. & V2 obj. & V2 conf. & Right & Wrong & Blank & Right & Wrong & Blank \\\\", "\\midrule"]
+V2_ROWS = [(m, l) for m, l in INV_ALL if any((l, p) in fig for p in V2_KEYS)]
+if V2_ROWS:
+    v2t += grouped([(l, f"{tname(l)} & " + " & ".join(inv_cell(l, p) for p in ("plain-obj", "plain", "v2-obj", "v2-conf")) + " & "
+                     + " & ".join(v2_real(m, "v2-obj") + v2_real(m, "v2-conf")) + " \\\\") for m, l in V2_ROWS], 11)
+else:
+    v2t += ["\\multicolumn{11}{@{}l}{\\itshape not yet run} \\\\"]
+v2t += ["\\bottomrule", "\\end{tabular}"]
+(OUT / "tab_v2.tex").write_text("\n".join(v2t) + "\n")
+mac("nVtwoModels", str(len(V2_ROWS)))
 
 # booktabs style: no side padding at the table edges, so every table aligns with its caption
 for f in OUT.glob("tab_*.tex"):
