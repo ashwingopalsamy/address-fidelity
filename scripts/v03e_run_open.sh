@@ -9,7 +9,9 @@ MODE=${1:-full}
 MODELS=${MODELS:-"qwen3:14b gemma4:12b-it-q4_K_M"}
 tag() { case "$1" in gemma4:12b-it-q4_K_M) echo gemma4-12b;; *) echo "$1" | tr ':' '-';; esac; }
 promptname() { case "$1" in bare) echo plain-noconf;; cautious) echo grounded;; *) echo "$1";; esac; }
-run() { # model set prompt
+run() { # model set prompt; skips an output that already has one line per case, so a stopped run can resume
+  local out="results/v03/${2#real-}-$(tag "$1")-$3.jsonl"
+  if [ -f "$out" ] && [ "$(wc -l <"$out")" -eq "$(wc -l <"data/cases/v03/$2.jsonl")" ]; then echo "skip $out"; return; fi
   ./bin/run -system ollama -model "$1" -think false -prompt "$(promptname "$3")" -concurrency 2 \
     -cases "data/cases/v03/$2.jsonl" -out "results/v03/${2#real-}-$(tag "$1")-$3.jsonl" 2>&1 | tail -1
 }
