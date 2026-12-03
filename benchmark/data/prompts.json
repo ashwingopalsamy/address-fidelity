@@ -1,0 +1,67 @@
+{
+  "bare": {
+    "cmd_run_name": "plain-noconf",
+    "core": true,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is a string.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "objects": {
+    "cmd_run_name": "plain-obj",
+    "core": true,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string}.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "confidence": {
+    "cmd_run_name": "plain",
+    "core": true,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"conf\": number}, where conf is your probability (0 to 1) that v is correct.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "cautious": {
+    "cmd_run_name": "grounded",
+    "core": true,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"conf\": number}, where conf is your probability (0 to 1) that v is correct.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.\n\nUse only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return {\"v\": \"\", \"conf\": 0} for it. Do not guess, and do not correct values that look inconsistent."
+  },
+  "reason": {
+    "cmd_run_name": "reason",
+    "core": false,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"reason\": string}, where reason briefly says where v comes from.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "conf-null": {
+    "cmd_run_name": "conf-null",
+    "core": false,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"conf\": number or null}, where conf is your probability (0 to 1) that v is correct, or null if you cannot estimate it.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "conf-alt1": {
+    "cmd_run_name": "conf-alt1",
+    "core": false,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"certainty\": number}, where certainty, from 0 to 1, says how sure you are that v is right.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "conf-alt2": {
+    "cmd_run_name": "conf-alt2",
+    "core": false,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"p\": number}: v is the value and p is your estimated probability that v is correct.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "conf-empty": {
+    "cmd_run_name": "conf-empty",
+    "core": false,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"conf\": number}, where conf is your probability (0 to 1) that v is correct.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.\nAn empty v (\"\") is allowed."
+  },
+  "obj-empty": {
+    "cmd_run_name": "obj-empty",
+    "core": false,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string}.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.\nAn empty v (\"\") is allowed."
+  },
+  "num-len": {
+    "cmd_run_name": "num-len",
+    "core": false,
+    "text": "You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nReturn only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.\nEach value is an object {\"v\": string, \"n\": integer}, where n is the number of characters in v.\nCtry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "v2-obj": {
+    "cmd_run_name": "v2-obj",
+    "core": false,
+    "text": "Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nOutput one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is {\"v\": string}.\nFill an element from what the input states or clearly implies; if the input gives no basis for it, use \"\". Empty elements are valid output.\nCtry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  },
+  "v2-conf": {
+    "cmd_run_name": "v2-conf",
+    "core": false,
+    "text": "Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements.\n\nOutput one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is {\"v\": string, \"conf\": number}, where conf is your probability (0 to 1) that v is correct.\nFill an element from what the input states or clearly implies; if the input gives no basis for it, use \"\". Empty elements are valid output.\nCtry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes."
+  }
+}
