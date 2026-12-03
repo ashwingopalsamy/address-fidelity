@@ -2,7 +2,7 @@
 % Rule: every mode (preprint, review, final) stays 100% within the ACL formatting guide
 % (acl-org/acl-style-files formatting.md). Design freedom is used only where ACL leaves it:
 % figure and diagram design, table design, colour inside figures/tables, call-out boxes.
-% What ACL fixes and this file leaves alone: A4 two-column layout, Times, title/heading/
+% What ACL fixes and this file leaves alone: A4 two-column layout, Times (review/final; the preprint uses Libertine), title/heading/
 % abstract sizes, page numbers (preprint/review only, as acl.sty places them), author-year
 % citations, captions below figures AND tables in 10 pt roman ("Figure 1: ..."),
 % hyperlinks in dark blue #000099 (review/final), no underlines or boxes. Preprint links: orange.
@@ -17,8 +17,20 @@
 % ----------------------------------------------------------------- type (ACL: Times Roman)
 \RequirePackage[T1]{fontenc}
 \RequirePackage[utf8]{inputenc}
-\RequirePackage{newtxtext}                          % Times (TeX Gyre Termes metrics)
-\RequirePackage{newtxmath}                          % maths matched to Times
+% Preprint (arXiv, personal site): no venue font rule applies, so it is set in Linux Libertine,
+% the ACM typeface. Review and final (the ACL submission) keep Times, as the ACL formatting guide
+% requires ("All text ... should be set in Times Roman"; Computer Modern only as a fallback).
+\makeatletter
+\newif\ifaf@preprint
+\ifacl@anonymize\else\ifacl@pagenumbers\af@preprinttrue\fi\fi
+\ifaf@preprint
+  \RequirePackage[tt=false,type1=true]{libertine}  % Linux Libertine O text, Biolinum sans
+  \RequirePackage[libertine]{newtxmath}            % maths matched to Libertine
+\else
+  \RequirePackage{newtxtext}                       % Times (TeX Gyre Termes metrics)
+  \RequirePackage{newtxmath}                       % maths matched to Times
+\fi
+\makeatother
 \RequirePackage[varqu,varl,scaled=0.92]{inconsolata}% code, JSON keys, model IDs
 \RequirePackage[protrusion=true,expansion=true]{microtype}
 \frenchspacing
@@ -29,8 +41,6 @@
 % bound by ACL, so its links wear a burnt orange (Tailwind orange-700) that is distinct from the
 % Opus/Sonnet/Haiku shades and passes WCAG AA as text on white (5.2:1).
 \makeatletter
-\newif\ifaf@preprint
-\ifacl@anonymize\else\ifacl@pagenumbers\af@preprinttrue\fi\fi
 \ifaf@preprint\definecolor{acllink}{HTML}{C2410C}\else\definecolor{acllink}{HTML}{000099}\fi
 \makeatother
 \hypersetup{colorlinks=true,linkcolor=acllink,citecolor=acllink,urlcolor=acllink,
@@ -108,6 +118,8 @@
 
 % ----------------------------------------------------------------- tables
 \newcommand{\na}{\textcolor{axis}{--}}
+% \sig: a paired difference that stays significant at 0.05 after Holm correction over its table
+\newcommand{\sig}{\textsuperscript{$\ast$}}
 \newcommand{\rng}[2]{\,{\scriptsize\textcolor{sub}{#1--#2}}}
 % \ci{lo}{hi}: a 95% interval in small grey type after an estimate
 \newcommand{\ci}[2]{\,{\scriptsize\textcolor{sub}{[#1, #2]}}}
@@ -180,7 +192,7 @@
     rectangle ([xshift=6pt,yshift=-5pt]frame.north west);},
   title={#1},fonttitle=\small\bfseries,coltitle=ink,attach title to upper={\par\smallskip},
   before skip=8pt,after skip=8pt}
-\newtcolorbox{codebox}{enhanced,breakable,colback=band,colframe=band,boxrule=0pt,frame hidden,arc=4pt,
+\newtcolorbox{codebox}{enhanced,colback=band,colframe=band,boxrule=0pt,frame hidden,arc=4pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small\ttfamily,before skip=5pt,after skip=7pt}
 
 % ----------------------------------------------------------------- model key (tables and figures)
