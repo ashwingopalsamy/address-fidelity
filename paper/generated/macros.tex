@@ -48,62 +48,86 @@
 \newcommand{\confWrongOpus}{0.47}
 \newcommand{\confWrongSonnet}{0.35}
 \newcommand{\effConfAbsFableN}{0.9}
+\newcommand{\effConfAbsGemmaN}{-0.9}
+\newcommand{\effConfAbsGemmaP}{-2.4}
 \newcommand{\effConfAbsHaikuN}{2.0}
 \newcommand{\effConfAbsHaikuP}{0.0}
 \newcommand{\effConfAbsLlamaN}{2.7}
 \newcommand{\effConfAbsLlamaP}{0.3}
 \newcommand{\effConfAbsOpusN}{0.5}
 \newcommand{\effConfAbsOpusP}{0.3}
+\newcommand{\effConfAbsQwenN}{4.5}
+\newcommand{\effConfAbsQwenP}{2.1}
 \newcommand{\effConfAbsSonnetN}{1.0}
 \newcommand{\effConfAbsSonnetP}{0.3}
 \newcommand{\effConfFableN}{+0.9}
+\newcommand{\effConfGemmaN}{-0.9}
+\newcommand{\effConfGemmaP}{-2.4}
 \newcommand{\effConfHaikuN}{+2.0}
 \newcommand{\effConfHaikuP}{+0.0}
 \newcommand{\effConfHiFableN}{+2.1}
+\newcommand{\effConfHiGemmaN}{+1.1}
+\newcommand{\effConfHiGemmaP}{-0.9}
 \newcommand{\effConfHiHaikuN}{+3.3}
 \newcommand{\effConfHiHaikuP}{+0.9}
 \newcommand{\effConfHiLlamaN}{+5.4}
 \newcommand{\effConfHiLlamaP}{+1.7}
 \newcommand{\effConfHiOpusN}{+1.4}
 \newcommand{\effConfHiOpusP}{+1.0}
+\newcommand{\effConfHiQwenN}{+7.5}
+\newcommand{\effConfHiQwenP}{+4.4}
 \newcommand{\effConfHiSonnetN}{+2.0}
 \newcommand{\effConfHiSonnetP}{+1.0}
 \newcommand{\effConfLlamaN}{+2.7}
 \newcommand{\effConfLlamaP}{+0.3}
 \newcommand{\effConfLoFableN}{+0.0}
+\newcommand{\effConfLoGemmaN}{-3.1}
+\newcommand{\effConfLoGemmaP}{-4.2}
 \newcommand{\effConfLoHaikuN}{+0.9}
 \newcommand{\effConfLoHaikuP}{-0.9}
 \newcommand{\effConfLoLlamaN}{+0.5}
 \newcommand{\effConfLoLlamaP}{-1.0}
 \newcommand{\effConfLoOpusN}{-0.4}
 \newcommand{\effConfLoOpusP}{+0.0}
+\newcommand{\effConfLoQwenN}{+2.1}
+\newcommand{\effConfLoQwenP}{+0.0}
 \newcommand{\effConfLoSonnetN}{+0.1}
 \newcommand{\effConfLoSonnetP}{+0.0}
 \newcommand{\effConfOpusN}{+0.5}
 \newcommand{\effConfOpusP}{+0.3}
 \newcommand{\effConfPFableN}{0.25}
+\newcommand{\effConfPGemmaN}{0.55}
+\newcommand{\effConfPGemmaP}{0.01}
 \newcommand{\effConfPHaikuN}{0.07, 0.04, 0.03}
 \newcommand{\effConfPHaikuP}{1.00}
 \newcommand{\effConfPLlamaN}{0.06}
 \newcommand{\effConfPLlamaP}{1.00}
 \newcommand{\effConfPOpusN}{1.00, 1.00, 0.25}
 \newcommand{\effConfPOpusP}{1.00}
+\newcommand{\effConfPQwenN}{0.00}
+\newcommand{\effConfPQwenP}{0.04}
 \newcommand{\effConfPSonnetN}{0.38, 0.38, 0.12}
 \newcommand{\effConfPSonnetP}{1.00}
+\newcommand{\effConfQwenN}{+4.5}
+\newcommand{\effConfQwenP}{+2.1}
 \newcommand{\effConfSonnetN}{+1.0}
 \newcommand{\effConfSonnetP}{+0.3}
+\newcommand{\effPcGemmaConfidence}{2.4}
 \newcommand{\effPcHaikuBare}{3.0}
 \newcommand{\effPcHaikuConfidence}{4.5}
 \newcommand{\effPcLlamaConfidence}{-0.3}
+\newcommand{\effPcLoGemmaConfidence}{-0.5}
 \newcommand{\effPcLoHaikuBare}{+1.4}
 \newcommand{\effPcLoHaikuConfidence}{+1.9}
 \newcommand{\effPcLoLlamaConfidence}{-3.0}
 \newcommand{\effPcLoOpusBare}{+0.0}
 \newcommand{\effPcLoOpusConfidence}{+0.0}
+\newcommand{\effPcLoQwenConfidence}{-3.4}
 \newcommand{\effPcLoSonnetBare}{+0.7}
 \newcommand{\effPcLoSonnetConfidence}{+0.5}
 \newcommand{\effPcOpusBare}{0.0}
 \newcommand{\effPcOpusConfidence}{0.6}
+\newcommand{\effPcQwenConfidence}{-0.6}
 \newcommand{\effPcSonnetBare}{2.1}
 \newcommand{\effPcSonnetConfidence}{1.5}
 \newcommand{\fsNamed}{430}
@@ -117,6 +141,7 @@
 \newcommand{\invDiffFable}{79}
 \newcommand{\invDiffGLM}{44}
 \newcommand{\invDiffGemini}{7}
+\newcommand{\invDiffGemma}{-8}
 \newcommand{\invDiffHaiku}{32}
 \newcommand{\invDiffHy}{-1}
 \newcommand{\invDiffLlama}{41}
@@ -124,6 +149,7 @@
 \newcommand{\invDiffMiMo}{23}
 \newcommand{\invDiffMiniMax}{3}
 \newcommand{\invDiffOpus}{84}
+\newcommand{\invDiffQwen}{45}
 \newcommand{\invDiffQwenFlash}{0}
 \newcommand{\invDiffSonnet}{48}
 \newcommand{\invFableBare}{21}
@@ -142,6 +168,12 @@
 \newcommand{\invGeminiCautious}{74}
 \newcommand{\invGeminiConfidence}{92}
 \newcommand{\invGeminiObjects}{84}
+\newcommand{\invGemmaBare}{61}
+\newcommand{\invGemmaCautious}{24}
+\newcommand{\invGemmaConfidence}{82}
+\newcommand{\invGemmaConfornull}{90}
+\newcommand{\invGemmaObjects}{91}
+\newcommand{\invGemmaReason}{66}
 \newcommand{\invHaikuBare}{68}
 \newcommand{\invHaikuCautious}{26}
 \newcommand{\invHaikuCertainty}{89}
@@ -154,6 +186,7 @@
 \newcommand{\invHighFable}{0}
 \newcommand{\invHighGLM}{8}
 \newcommand{\invHighGemini}{27}
+\newcommand{\invHighGemma}{38}
 \newcommand{\invHighHaiku}{14}
 \newcommand{\invHighHy}{45}
 \newcommand{\invHighLlama}{72}
@@ -161,6 +194,7 @@
 \newcommand{\invHighMiMo}{10}
 \newcommand{\invHighMiniMax}{91}
 \newcommand{\invHighOpus}{0}
+\newcommand{\invHighQwen}{38}
 \newcommand{\invHighQwenFlash}{39}
 \newcommand{\invHighSonnet}{8}
 \newcommand{\invHyBare}{96}
@@ -181,6 +215,7 @@
 \newcommand{\invMaxConfFable}{0.85}
 \newcommand{\invMaxConfGLM}{0.90}
 \newcommand{\invMaxConfGemini}{0.95}
+\newcommand{\invMaxConfGemma}{1.00}
 \newcommand{\invMaxConfHaiku}{0.90}
 \newcommand{\invMaxConfHy}{0.99}
 \newcommand{\invMaxConfLlama}{1.00}
@@ -188,6 +223,7 @@
 \newcommand{\invMaxConfMiMo}{0.95}
 \newcommand{\invMaxConfMiniMax}{0.99}
 \newcommand{\invMaxConfOpus}{0.85}
+\newcommand{\invMaxConfQwen}{0.98}
 \newcommand{\invMaxConfQwenFlash}{0.99}
 \newcommand{\invMaxConfSonnet}{0.90}
 \newcommand{\invMiMoBare}{58}
@@ -202,6 +238,7 @@
 \newcommand{\invNamedFable}{107}
 \newcommand{\invNamedGLM}{85}
 \newcommand{\invNamedGemini}{99}
+\newcommand{\invNamedGemma}{89}
 \newcommand{\invNamedHaiku}{293}
 \newcommand{\invNamedHy}{104}
 \newcommand{\invNamedLlama}{73}
@@ -209,6 +246,7 @@
 \newcommand{\invNamedMiMo}{89}
 \newcommand{\invNamedMiniMax}{108}
 \newcommand{\invNamedOpus}{319}
+\newcommand{\invNamedQwen}{49}
 \newcommand{\invNamedQwenFlash}{106}
 \newcommand{\invNamedSonnet}{318}
 \newcommand{\invOpusBare}{19}
@@ -221,10 +259,16 @@
 \newcommand{\invOpusReason}{20}
 \newcommand{\invPcFilled}{1}
 \newcommand{\invPcTries}{432}
+\newcommand{\invQwenBare}{0}
+\newcommand{\invQwenCautious}{0}
+\newcommand{\invQwenConfidence}{45}
+\newcommand{\invQwenConfornull}{84}
 \newcommand{\invQwenFlashBare}{96}
 \newcommand{\invQwenFlashCautious}{17}
 \newcommand{\invQwenFlashConfidence}{98}
 \newcommand{\invQwenFlashObjects}{98}
+\newcommand{\invQwenObjects}{0}
+\newcommand{\invQwenReason}{22}
 \newcommand{\invSonnetBare}{69}
 \newcommand{\invSonnetCautious}{1}
 \newcommand{\invSonnetCertainty}{85}
@@ -247,24 +291,24 @@
 \newcommand{\misOpusConfidence}{9}
 \newcommand{\misSonnetBare}{9}
 \newcommand{\misSonnetConfidence}{9}
-\newcommand{\nCallsAll}{41,872}
+\newcommand{\nCallsAll}{47,200}
 \newcommand{\nCallsClaude}{28,024}
 \newcommand{\nCallsGemini}{432}
 \newcommand{\nCallsLlama}{2,664}
-\newcommand{\nCallsLocal}{0}
+\newcommand{\nCallsLocal}{5,328}
 \newcommand{\nCallsOC}{10,752}
 \newcommand{\nCountries}{28}
 \newcommand{\nDistinct}{4,195}
 \newcommand{\nInvCountries}{27}
-\newcommand{\nInvModels}{13}
+\newcommand{\nInvModels}{15}
 \newcommand{\nInvented}{108}
 \newcommand{\nMisleadingOk}{35}
-\newcommand{\nNewModels}{8}
+\newcommand{\nNewModels}{10}
 \newcommand{\nOC}{7}
-\newcommand{\nOtherModels}{9}
-\newcommand{\nOtherSat}{3}
-\newcommand{\nOtherSig}{5}
-\newcommand{\nOtherUp}{7}
+\newcommand{\nOtherModels}{11}
+\newcommand{\nOtherSat}{4}
+\newcommand{\nOtherSig}{6}
+\newcommand{\nOtherUp}{8}
 \newcommand{\nPrivacy}{54}
 \newcommand{\nRecords}{4,619}
 \newcommand{\nSubset}{336}
@@ -277,6 +321,9 @@
 \newcommand{\oblankGLMBare}{6.6}
 \newcommand{\oblankGLMCautious}{14.7}
 \newcommand{\oblankGLMConfidence}{1.2}
+\newcommand{\oblankGemmaBare}{8.7}
+\newcommand{\oblankGemmaCautious}{28.5}
+\newcommand{\oblankGemmaConfidence}{3.9}
 \newcommand{\oblankHyBare}{0.3}
 \newcommand{\oblankHyCautious}{47.7}
 \newcommand{\oblankHyConfidence}{0.6}
@@ -292,13 +339,16 @@
 \newcommand{\oblankMiniMaxBare}{1.8}
 \newcommand{\oblankMiniMaxCautious}{9.9}
 \newcommand{\oblankMiniMaxConfidence}{0.3}
+\newcommand{\oblankQwenBare}{80.2}
+\newcommand{\oblankQwenCautious}{63.7}
+\newcommand{\oblankQwenConfidence}{12.3}
 \newcommand{\oblankQwenFlashBare}{0.3}
 \newcommand{\oblankQwenFlashCautious}{47.1}
 \newcommand{\oblankQwenFlashConfidence}{0.9}
 \newcommand{\opusWrongRuns}{3, 3, 5}
-\newcommand{\otherSatNames}{Qwen 3.8 Flash, Hy4 Flash, MiniMax M3.1 Flash}
-\newcommand{\otherSigNames}{Llama 3.1 8B, DeepSeek V4.1 Flash, GLM 5.3 Flash, MiMo V2.6 Flash, Gemini 3.5 Flash-Lite}
-\newcommand{\otherUnsatDiffMax}{44}
+\newcommand{\otherSatNames}{Gemma 4 12B, Qwen 3.8 Flash, Hy4 Flash, MiniMax M3.1 Flash}
+\newcommand{\otherSigNames}{Llama 3.1 8B, Qwen3 14B, DeepSeek V4.1 Flash, GLM 5.3 Flash, MiMo V2.6 Flash, Gemini 3.5 Flash-Lite}
+\newcommand{\otherUnsatDiffMax}{45}
 \newcommand{\otherUnsatDiffMin}{6}
 \newcommand{\owrongDeepSeekBare}{3.0}
 \newcommand{\owrongDeepSeekCautious}{0.6}
@@ -306,6 +356,9 @@
 \newcommand{\owrongGLMBare}{2.7}
 \newcommand{\owrongGLMCautious}{1.5}
 \newcommand{\owrongGLMConfidence}{3.3}
+\newcommand{\owrongGemmaBare}{8.1}
+\newcommand{\owrongGemmaCautious}{2.1}
+\newcommand{\owrongGemmaConfidence}{9.9}
 \newcommand{\owrongHyBare}{3.0}
 \newcommand{\owrongHyCautious}{0.0}
 \newcommand{\owrongHyConfidence}{3.6}
@@ -321,6 +374,9 @@
 \newcommand{\owrongMiniMaxBare}{8.1}
 \newcommand{\owrongMiniMaxCautious}{5.7}
 \newcommand{\owrongMiniMaxConfidence}{7.8}
+\newcommand{\owrongQwenBare}{0.3}
+\newcommand{\owrongQwenCautious}{0.0}
+\newcommand{\owrongQwenConfidence}{4.5}
 \newcommand{\owrongQwenFlashBare}{7.2}
 \newcommand{\owrongQwenFlashCautious}{1.2}
 \newcommand{\owrongQwenFlashConfidence}{6.9}
@@ -357,7 +413,7 @@
 \newcommand{\pcWrongSonnetBare}{0.6}
 \newcommand{\pcWrongSonnetConfidence}{1.8}
 \newcommand{\pcWrongSonnetObjects}{0.6}
-\newcommand{\pendingModels}{Qwen3 14B, Gemma 4 12B, LongCat 2.5}
+\newcommand{\pendingModels}{LongCat 2.5}
 \newcommand{\prevAmbiguous}{7.5}
 \newcommand{\prevDominant}{24.4}
 \newcommand{\prevMisleading}{0.9}

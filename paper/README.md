@@ -74,7 +74,7 @@ Llama, Qwen and Gemma are all blue or violet, so they are told apart mainly by d
 
 ## Adding a model
 
-Add its result files under `results/v03/` with the usual names (`invented-<id>-<prompt>.jsonl`, `pminus-<id>-<prompt>.jsonl`), add `(<id>, <Label>, <display name>)` to `LOCAL` or `OC` in `scripts/paper_data.py`, and rerun it. Tables and the teaser pick the model up; prose that names models needs a manual pass. Qwen3 14B and Gemma 4 12B are already registered and appear once their files are committed.
+Add its result files under `results/v03/` with the usual names (`invented-<id>-<prompt>.jsonl`, `pminus-<id>-<prompt>.jsonl`), add `(<id>, <Label>, <display name>)` to `LOCAL` or `OC` in `scripts/paper_data.py`, and rerun it. Tables and the teaser pick the model up; prose that names models needs a manual pass.
 
 ## Placeholders
 
