@@ -6,6 +6,7 @@
 //	oracle   returns the gold values (scorer sanity check)
 //	claude   Anthropic Messages API; credentials from ANTHROPIC_API_KEY or `ant auth login`
 //	ollama   local Ollama /api/chat, temperature 0
+//	openai   OpenAI-compatible /chat/completions (-base-url, key in $-key-env), temperature 0; used for OpenCode free models
 //
 // Usage:
 //
@@ -88,11 +89,13 @@ Use only what the address lines and payment context support. If an element is no
 
 func main() {
 	casesFlag := flag.String("cases", "data/cases/handbuilt.jsonl", "comma-separated case files")
-	system := flag.String("system", "", "abstain | oracle | claude | ollama")
+	system := flag.String("system", "", "abstain | oracle | claude | ollama | openai")
 	model := flag.String("model", "", "model id (claude, ollama)")
 	promptFlag := flag.String("prompt", "grounded", "grounded (asks for abstention) | plain (ablation) | plain-noconf (plain without the confidence field) | plain-obj (objects without confidence)")
 	out := flag.String("out", "", "output prediction file")
 	conc := flag.Int("concurrency", 4, "parallel requests")
+	baseURL := flag.String("base-url", "https://opencode.ai/inference/openai/v1", "openai system: base URL")
+	keyEnv := flag.String("key-env", "OPENCODE_API_KEY", "openai system: env var holding the API key")
 	ollamaURL := flag.String("ollama-url", "http://localhost:11434", "Ollama base URL")
 	repeat := flag.Int("run", 0, "repeat number; appended to the system name as #N so the scorer pools repeats")
 	batch := flag.Bool("batch", false, "claude only: send all cases as one Message Batch (half price, asynchronous)")
@@ -115,7 +118,7 @@ func main() {
 	if *model != "" {
 		name += ":" + *model
 	}
-	if *system == "claude" || *system == "ollama" {
+	if *system == "claude" || *system == "ollama" || *system == "openai" {
 		name += "/" + *promptFlag
 	}
 
@@ -135,6 +138,13 @@ func main() {
 		}
 		call = func(ctx context.Context, c bench.Case) (string, error) {
 			return callOllama(ctx, *ollamaURL, *model, prompt, c)
+		}
+	case "openai":
+		if *model == "" {
+			log.Fatal("-model is required for openai")
+		}
+		call = func(ctx context.Context, c bench.Case) (string, error) {
+			return callOpenAICompat(ctx, *baseURL, *keyEnv, *model, prompt, c)
 		}
 	default:
 		log.Fatalf("unknown -system %q", *system)
@@ -193,7 +203,7 @@ func main() {
 						p.Fields[el] = bench.Field{V: g.V}
 					}
 				}
-			case "claude", "ollama":
+			case "claude", "ollama", "openai":
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				raw, err := call(ctx, c)
 				cancel()
