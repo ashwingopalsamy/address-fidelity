@@ -7,7 +7,7 @@ import ast, math, pathlib, random, collections, bisect, statistics, unittest
 
 SRC = (pathlib.Path(__file__).resolve().parent / "paper_data.py").read_text()
 TREE = ast.parse(SRC)
-WANT = {"wilson", "holm", "auroc", "fleiss_kappa", "cluster_perm_p", "_pct_ci", "dersimonian_laird"}
+WANT = {"wilson", "holm", "auroc", "fleiss_kappa", "cluster_perm_p", "_pct_ci", "dersimonian_laird", "t_ppf975"}
 ns = {"math": math, "random": random, "collections": collections, "bisect": bisect, "statistics": statistics,
       "SEED": 20261202, "B": 2000, "PERM_REPS": 20000}
 try:

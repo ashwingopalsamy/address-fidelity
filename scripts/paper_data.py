@@ -459,6 +459,9 @@ for m, l in INV_ALL:
     lo, hi = cluster_boot(inv_ids, stat, icountry)
     diff_lo[l] = lo
     mac(f"invDiff{l}", f"{100*stat(inv_ids):.0f}")
+    rr = inv_runs(m, "reason")
+    if rr:  # reason field minus objects, run-averaged, signed
+        mac(f"reasonDiff{l}", sg(100 * sum(fill_frac(rr, i) - fill_frac(ra, i) for i in inv_ids) / len(inv_ids), 0))
     abody.append((l, f"{tname(l)} & " + " & ".join(inv_cell(l, p) for p, _ in FORMATS) + " \\\\"))
 atab = ["\\begin{tabular}{l" + "r" * len(FORMATS) + "}", "\\toprule", "Model & " + " & ".join(f for _, f in FORMATS) + " \\\\", "\\midrule"]
 atab += grouped(abody, 1 + len(FORMATS)) + ["\\bottomrule", "\\end{tabular}"]
@@ -1059,6 +1062,9 @@ for m, l in STREET_MODELS:
     lo, hi = cluster_boot(inv_ids, stat, icountry)
     newmac(f"nsDiff{l}", sg(100 * stat(inv_ids), 0)); newmac(f"nsDiffLo{l}", sg(100 * lo, 0)); newmac(f"nsDiffHi{l}", sg(100 * hi, 0))
     newmac(f"nsP{l}", pfmt(cluster_perm_p(inv_ids, lambda i: fill_frac(c, i) - fill_frac(o, i), icountry)))
+    # same-run comparison: the street control ran once, so compare with the FIRST run of the main set
+    o1, c1 = _one("", m, "plain-obj"), _one("", m, "plain")
+    newmac(f"wsDiffRone{l}", sg(100 * sum(fill_frac(c1, i) - fill_frac(o1, i) for i in inv_ids) / len(inv_ids), 0))
 _cl = [(m, l) for m, l in STREET_MODELS if SERVE[l] == "claude"]
 _fsn, _fss, _fso, _nsn, _nso = whose(_cl)
 _, a_, b_ = wilson(_fss, _fsn); newmac("fsStreetShareLo", pct(a_, 0)); newmac("fsStreetShareHi", pct(b_, 0))
@@ -1211,6 +1217,21 @@ newmac("nKappaMid", str(len(kappas_mid)))
 newmac("nKappa", str(len(kappas))); newmac("nKappaExcluded", str(kappa_excl))
 
 # -- 8. DerSimonian-Laird random-effects pooling of the confidence-minus-objects difference on invented towns
+def t_ppf975(df):
+    """97.5th percentile of Student's t (no scipy): bisection on the CDF, which is
+    integrated with Simpson's rule on the density. Accurate to ~1e-6 for df >= 1."""
+    import math
+    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))
+    f = lambda x: c * (1 + x * x / df) ** (-(df + 1) / 2)
+    def cdf(x, n=2000):
+        h = x / n
+        return 0.5 + h / 3 * (f(0) + f(x) + sum((4 if j % 2 else 2) * f(j * h) for j in range(1, n)))
+    lo, hi = 0.0, 50.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if cdf(mid) < 0.975 else (lo, mid)
+    return (lo + hi) / 2
+
 def dersimonian_laird(est, se):
     """DerSimonian-Laird random effects. Returns mu, DL 95% CI, Hartung-Knapp 95% CI, 95% prediction
     interval, I^2 and tau. HK and the prediction interval use t quantiles with k-1 and k-2 df."""
@@ -1227,11 +1248,7 @@ def dersimonian_laird(est, se):
     mu = sum(wi * e for wi, e in zip(ws, est)) / sum(ws)
     sm = math.sqrt(1 / sum(ws))
     isq = max(0.0, (Q - df) / Q) if Q > 0 and df > 0 else 0.0
-    try:
-        from scipy.stats import t as _t
-        t1, t2 = _t.ppf(0.975, k - 1), _t.ppf(0.975, max(k - 2, 1))
-    except Exception:  # fallback: table values are not needed for the normal parts
-        t1 = t2 = NormalDist().inv_cdf(0.975)
+    t1, t2 = t_ppf975(k - 1), t_ppf975(max(k - 2, 1))
     q_hk = sum(wi * (e - mu) ** 2 for wi, e in zip(ws, est)) / (k - 1)
     se_hk = math.sqrt(q_hk / sum(ws))
     se_pi = math.sqrt(tau2 + sm ** 2)
