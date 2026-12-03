@@ -33,17 +33,30 @@ The rules this template keeps:
 
 ACL fixes the page, so the design work goes into what ACL leaves open: the figures, diagrams, tables and call-out boxes.
 
-**Figure palette.** This is free to change in `afstyle.sty`.
-- Data colours: indigo `#3B5BDB`, coral `#E4572E` (the condition that matters), teal `#0F9D8A`, and grey for Llama, which also has a dashed line.
-- Neutrals:
+**Figure palette.** Each model family wears its own brand colour. Within a family, models differ by shade and marker. Every series also differs by marker, fill or dash pattern, so nothing relies on colour alone.
+
+| Series | Colour | Line and marker | Source |
+|---|---|---|---|
+| Claude Opus 5.5 | `#A9492A` (deep) | solid, filled circle | Claude brand orange `#D97757`, read from the official claude.ai favicon SVG and Anthropic's published brand guidelines |
+| Claude Sonnet 5.5 | `#D97757` (brand) | solid, filled square | as above |
+| Claude Haiku 5.5 | `#E9A985` (light) | solid, filled triangle | as above |
+| Llama | `#0082FB` | dashed, open diamond | Meta logo blue. Meta publishes no hex value, so this is taken from a third-party SVG. Check it before print. |
+| Qwen (reserved) | `#615CED` | dotted, open pentagon | Qwen violet. Only third-party sources exist and they conflict. Check it before use. |
+| Gemma (reserved) | `#446EFF` | dash-dot, star | middle stop of the Gemma logo gradient, from a third-party SVG. Check it before use. |
+
+Neutrals are Anthropic's warm greys, so the whole page reads as one system:
 
 | Colour | Use |
 |---|---|
-| `#111827` | Text |
-| `#4B5563` | Secondary text |
-| `#9CA3AF` | Axes |
-| `#E5E7EB` | Gridlines |
-| `#F3F4F6` | Bands |
+| `#141413` | Text and emphasis |
+| `#5E5D59` | Secondary text |
+| `#B0AEA5` | Axes |
+| `#E8E6DC` | Gridlines |
+| `#F4F3EE` | Bands and box fills |
+
+Heatmaps use a single-hue ink ramp, so no family's colour is implied.
+
+Llama, Qwen and Gemma are all blue or violet, so they are told apart mainly by dash pattern and marker. They never depend on hue alone.
 
 **Figure type.** Labels are 8 pt, ticks 7.5 pt and panel titles 8.5 pt, all in Times. Figures are drawn at true size and never scaled. The axes are open, with no frame.
 
