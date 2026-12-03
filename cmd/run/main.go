@@ -6,6 +6,7 @@
 //	oracle   returns the gold values (scorer sanity check)
 //	claude   Anthropic Messages API; credentials from ANTHROPIC_API_KEY or `ant auth login`
 //	ollama   local Ollama /api/chat, temperature 0
+//	gemini   Gemini API generateContent at defaults; key from GEMINI_API_KEY
 //
 // Usage:
 //
@@ -24,6 +25,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -88,7 +90,7 @@ Use only what the address lines and payment context support. If an element is no
 
 func main() {
 	casesFlag := flag.String("cases", "data/cases/handbuilt.jsonl", "comma-separated case files")
-	system := flag.String("system", "", "abstain | oracle | claude | ollama")
+	system := flag.String("system", "", "abstain | oracle | claude | ollama | gemini")
 	model := flag.String("model", "", "model id (claude, ollama)")
 	promptFlag := flag.String("prompt", "grounded", "grounded (asks for abstention) | plain (ablation) | plain-noconf (plain without the confidence field) | plain-obj (objects without confidence)")
 	out := flag.String("out", "", "output prediction file")
@@ -97,6 +99,8 @@ func main() {
 	repeat := flag.Int("run", 0, "repeat number; appended to the system name as #N so the scorer pools repeats")
 	batch := flag.Bool("batch", false, "claude only: send all cases as one Message Batch (half price, asynchronous)")
 	resumeBatch := flag.String("resume-batch", "", "claude only: collect results of an already submitted batch id")
+	skipDone := flag.Bool("skip-done", false, "keep error-free predictions already in -out and only call the rest (resume after a quota stop)")
+	interval := flag.Duration("interval", 0, "minimum time between request starts (free-tier rate limits), e.g. 7s")
 	flag.Parse()
 
 	if *out == "" {
@@ -115,7 +119,7 @@ func main() {
 	if *model != "" {
 		name += ":" + *model
 	}
-	if *system == "claude" || *system == "ollama" {
+	if *system == "claude" || *system == "ollama" || *system == "gemini" {
 		name += "/" + *promptFlag
 	}
 
@@ -128,7 +132,9 @@ func main() {
 			name = "claude:" + *model + "/" + *promptFlag
 		}
 		client := anthropic.NewClient()
-		call = func(ctx context.Context, c bench.Case) (string, error) { return callClaude(ctx, client, *model, prompt, c) }
+		call = func(ctx context.Context, c bench.Case) (string, error) {
+			return callClaude(ctx, client, *model, prompt, c)
+		}
 	case "ollama":
 		if *model == "" {
 			log.Fatal("-model is required for ollama")
@@ -136,6 +142,11 @@ func main() {
 		call = func(ctx context.Context, c bench.Case) (string, error) {
 			return callOllama(ctx, *ollamaURL, *model, prompt, c)
 		}
+	case "gemini":
+		if *model == "" {
+			log.Fatal("-model is required for gemini")
+		}
+		call = func(ctx context.Context, c bench.Case) (string, error) { return callGemini(ctx, *model, prompt, c) }
 	default:
 		log.Fatalf("unknown -system %q", *system)
 	}
@@ -175,11 +186,35 @@ func main() {
 	}
 
 	preds := make([]bench.Prediction, len(cases))
+	doneBefore := map[string]bench.Prediction{}
+	if *skipDone {
+		doneBefore = loadDone(*out)
+		log.Printf("-skip-done: %d of %d cases already done", len(doneBefore), len(cases))
+	}
+	var quotaHit atomic.Bool
+	var pace <-chan time.Time
+	if *interval > 0 {
+		t := time.NewTicker(*interval)
+		defer t.Stop()
+		pace = t.C
+	}
 	sem := make(chan struct{}, max(*conc, 1))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	done := 0
 	for i, c := range cases {
+		if p, ok := doneBefore[c.ID]; ok {
+			p.System = name
+			preds[i] = p
+			continue
+		}
+		if quotaHit.Load() {
+			preds[i] = bench.Prediction{ID: c.ID, System: name, Fields: map[string]bench.Field{}, Error: "not run: daily quota"}
+			continue
+		}
+		if pace != nil {
+			<-pace
+		}
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
@@ -193,11 +228,14 @@ func main() {
 						p.Fields[el] = bench.Field{V: g.V}
 					}
 				}
-			case "claude", "ollama":
+			case "claude", "ollama", "gemini":
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				raw, err := call(ctx, c)
 				cancel()
 				p.Raw = raw
+				if errors.Is(err, errDailyQuota) {
+					quotaHit.Store(true)
+				}
 				if err != nil {
 					p.Error = err.Error()
 				} else if err := parseFields(raw, p.Fields); err != nil {
