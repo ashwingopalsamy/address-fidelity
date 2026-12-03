@@ -246,40 +246,54 @@ def strat_wilson(pred, ids):
     hi = sum(W[s] * wilson(sum(v), len(v))[2] for s, v in by.items() if v)
     return lo, hi
 
-tab = ["\\begin{tabular}{llrrrr}", "\\toprule",
-       "Model & Prompt & \\multicolumn{2}{c}{Wrong country (\\%)} & \\multicolumn{2}{c}{Left blank (\\%)} \\\\",
-       "\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}", " & & with postcode & without & with postcode & without \\\\", "\\midrule"]
-rw_cells, body = {}, []
-for m, label in [x for x in REAL_MODELS if x in CLAUDE + [FABLE, LLAMA]]:
-    first = True
+# Real addresses: every model that ran them, one row per model, the four core prompts across.
+# Rates use all 336 addresses (first run); the three disputed ones leave only intervals and contrasts.
+rw_cells, real_cells = {}, {}
+for m, label in REAL_MODELS:
     for p, plabel in PROMPTS:
-        cells = []
-        preds = {c: load(RES / f"{c}-{m}-{p}.jsonl") for c in ("pplus", "pminus")}
-        if preds["pminus"] is None:
-            continue
-        for kind in ("wrong", "blank"):
-            for c in ("pplus", "pminus"):
-                if preds[c] is None:
-                    cells.append("--")
-                    continue
-                k = sum(outcome(preds[c], i) == kind for i in ids_all)
-                cells.append(pct(k / len(ids_all)))
-        body.append((label, f"{tname(label) if first else ''} & {plabel} & " + " & ".join(cells) + " \\\\"))
-        rwp = reweighted(preds["pminus"], ids_ok)
-        lo, hi = strat_wilson(preds["pminus"], ids_ok)
-        rw_cells[(label, plabel)] = f"{pct(rwp, 2)} [{pct(lo, 2)}, {pct(hi, 2)}]"
-        first = False
-        mac(f"rw{label}{plabel}", pct(rwp, 2))
-        mac(f"rwhi{label}{plabel}", pct(hi, 2))
-        for kind in ("wrong", "blank"):
-            for c, cl in (("pplus", "P"), ("pminus", "N")):
-                if preds[c] is not None:
-                    mac(f"{kind}{label}{plabel}{cl}", pct(sum(outcome(preds[c], i) == kind for i in ids_all) / len(ids_all)))
-tab += grouped(body, 6) + ["\\bottomrule", "\\end{tabular}"]
-(OUT / "tab_real.tex").write_text("\n".join(tab) + "\n")
+        for c, cl in (("pplus", "P"), ("pminus", "N")):
+            pr = load(RES / f"{c}-{m}-{p}.jsonl")
+            if pr is None or len(pr) < len(ids_all):
+                continue
+            for kind in ("wrong", "blank"):
+                v = pct(sum(outcome(pr, i) == kind for i in ids_all) / len(ids_all))
+                real_cells[(label, c, kind, plabel)] = v
+                mac(f"{kind}{label}{plabel}{cl}", v)
+            if c == "pminus":
+                rwp = reweighted(pr, ids_ok)
+                lo, hi = strat_wilson(pr, ids_ok)
+                rw_cells[(label, plabel)] = f"{pct(rwp, 2)} [{pct(lo, 2)}, {pct(hi, 2)}]"
+                mac(f"rw{label}{plabel}", pct(rwp, 2))
+                mac(f"rwhi{label}{plabel}", pct(hi, 2))
+
+
+def real_table(c):
+    hdr = ["\\begin{tabular}{l" + "r" * 8 + "}", "\\toprule",
+           "Model & \\multicolumn{4}{c}{Wrong country (\\%)} & \\multicolumn{4}{c}{Left blank (\\%)} \\\\",
+           "\\cmidrule(lr){2-5}\\cmidrule(lr){6-9}", " & " + " & ".join([pl for _, pl in PROMPTS] * 2) + " \\\\", "\\midrule"]
+    rows = [(l, f"{tname(l)} & " + " & ".join(real_cells.get((l, c, k, pl), "--") for k in ("wrong", "blank") for _, pl in PROMPTS) + " \\\\")
+            for _, l in REAL_MODELS if any((l, c, "wrong", pl) in real_cells for _, pl in PROMPTS)]
+    return "\n".join(hdr + grouped(rows, 9) + ["\\bottomrule", "\\end{tabular}"]) + "\n"
+
+
+(OUT / "tab_real.tex").write_text(real_table("pminus"))     # main text: without postcode, every model
+(OUT / "tab_real_pc.tex").write_text(real_table("pplus"))   # appendix: with postcode, the models that ran it
+# extremes quoted in the text, so the prose never hard-codes which model is lowest or highest
+_bare = {l: float(real_cells[(l, "pminus", "wrong", "Bare")]) for _, l in REAL_MODELS
+         if not PLANNED[l] and (l, "pminus", "wrong", "Bare") in real_cells}
+_lo, _hi = min(_bare.values()), max(_bare.values())
+mac("xBareMin", f"{_lo:.1f}"); mac("xBareMax", f"{_hi:.1f}")
+mac("xBareMinNames", " and ".join(DISPLAY[l] for l, v in _bare.items() if v == _lo))
+mac("xBareMaxNames", " and ".join(DISPLAY[l] for l, v in _bare.items() if v == _hi))
+_nc = {l: {pl: float(real_cells[(l, "pminus", "wrong", pl)]) for pl in ("Bare", "Confidence", "Cautious")}
+       for _, l in REAL_MODELS if SERVE[l] != "claude" and all((l, "pminus", "wrong", pl) in real_cells for pl in ("Bare", "Confidence", "Cautious"))}
+mac("oconfMaxDiff", f"{max(v['Confidence'] - v['Bare'] for v in _nc.values()):.1f}")
+_ct = sorted(_nc, key=lambda l: -_nc[l]["Cautious"])
+mac("oCautWorstName", DISPLAY[_ct[0]]); mac("oCautWorst", f"{_nc[_ct[0]]['Cautious']:.1f}")
+mac("ocautMaxWrong", f"{_nc[_ct[1]]['Cautious']:.1f}")
 # reweighted rates: one row per model, prompts across (estimate [95% interval])
 rw_rows = [(l, f"{tname(l)} & " + " & ".join(rw_cells.get((l, pl), "--") for _, pl in PROMPTS) + " \\\\")
-           for _, l in [x for x in REAL_MODELS if x in CLAUDE + [FABLE, LLAMA]]]
+           for _, l in REAL_MODELS]
 (OUT / "tab_reweighted.tex").write_text("\n".join(["\\begin{tabular}{l" + "r" * len(PROMPTS) + "}", "\\toprule",
     "Model & " + " & ".join(pl for _, pl in PROMPTS) + " \\\\", "\\midrule"] + grouped(rw_rows, 1 + len(PROMPTS)) + ["\\bottomrule", "\\end{tabular}"]) + "\n")
 
@@ -605,30 +619,6 @@ ptab += grouped(pbody, 4) + ["\\bottomrule", "\\end{tabular}"]
 inv_pc = [sum(bool(v) for v in pstcd(f).values()) for m, l in CLAUDE + [FABLE] for f in [RES / f"invented-{m}-plain.jsonl"]]
 mac("invPcFilled", str(sum(inv_pc)))
 mac("invPcTries", str(len(inv_pc) * len(inv_ids)))
-
-# ------------------------------------- open models on real addresses (exploratory)
-obody = []
-OREAL = [(m, l) for m, l in REAL_MODELS if SERVE[l] != "claude" and all(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain", "cautious"))]
-otab = ["\\begin{tabular}{lrrrrrr}", "\\toprule",
-        "Model & \\multicolumn{3}{c}{Wrong country (\\%)} & \\multicolumn{3}{c}{Left blank (\\%)} \\\\",
-        "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}", " & Bare & Conf. & Cautious & Bare & Conf. & Cautious \\\\", "\\midrule"]
-for m, l in OREAL:
-    cells = []
-    for kind in ("wrong", "blank"):
-        for p in ("bare", "plain", "cautious"):
-            pr = load(RES / f"pminus-{m}-{p}.jsonl")
-            if pr is None or len(pr) < len(ids_all):
-                cells.append("--")
-                continue
-            v = sum(outcome(pr, i) == kind for i in ids_ok) / len(ids_ok)
-            cells.append(pct(v))
-            mac(f"o{kind}{l}{dict(PROMPTS)[p]}", pct(v))
-    obody.append((l, f"{tname(l)} & " + " & ".join(cells) + " \\\\"))
-otab += grouped(obody, 7) + ["\\bottomrule", "\\end{tabular}"]
-(OUT / "tab_real_open.tex").write_text("\n".join(otab) + "\n")
-_w = {l: {p: float(macros[f"owrong{l}{dict(PROMPTS)[p]}"]) for p in ("bare", "plain", "cautious")} for _, l in OREAL}
-mac("oconfMaxDiff", f"{max(v['plain'] - v['bare'] for v in _w.values()):.1f}")
-mac("ocautMaxWrong", f"{max(v['cautious'] for l, v in _w.items() if l != 'MiniMax'):.1f}")
 
 # ------------------------------------------- confidence signal and cutoffs
 THR = [0.0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
