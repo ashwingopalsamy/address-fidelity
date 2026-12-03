@@ -4,15 +4,17 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 
 **Finding (2 December 2026):** Claude Sonnet 5.5 and Haiku 5.5, given a bare extraction prompt, named a country for 63 and 62 of 69 invented-town tries; Opus 5.5 for 31. Asking for a per-field confidence raised all three to 66–69. Accuracy cannot see it, because those fields have no gold value. A short instruction to leave unsupported fields empty removes it for Opus and Sonnet (along with their correct inferences), not for Haiku. Full write-up: [docs/notes/2026-12-02-signal-test.md](docs/notes/2026-12-02-signal-test.md).
 
+**All findings, corrected claims, decisions, costs and open items in one place: [docs/FINDINGS.md](docs/FINDINGS.md).**
+
 **Paper (3 December 2026):** [paper/main.pdf](paper/main.pdf), ACL format, target FinNLP 2027 and arXiv (cs.CL). Every number in it is generated from the committed answers by `scripts/paper_data.py`.
 
 - **Real addresses are mostly safe.** 4,619 GLEIF records (4,195 distinct addresses, 28 countries); a 336-address model subset with the country removed. Claude 5.5 names a wrong country for 0.6–6.2% of this deliberately hard subset, at most 1.4% reweighted to the full sample. Errors concentrate on towns GeoNames lists only under another country (Tottenham in Melbourne answered GB).
-- **A confidence field licenses guessing.** On 108 invented towns, adding a per-field confidence to value-only objects takes Claude Opus/Sonnet/Haiku 5.5 from 15/51/59% to 98/98/90% naming a country (three runs), Fable 5.2 from 20% to 99%, Llama 3.1 8B from 27% to 68%. Certainty and probability wordings do the same; a free-text reason field does not; a nullable score does not stop it.
+- **A confidence field licenses guessing.** On 108 invented towns, adding a per-field confidence to value-only objects takes Claude Opus/Sonnet/Haiku 5.5 from 15/51/59% to 98/98/90% naming a country (three runs), Fable 5.2 from 20% to 99%, Llama 3.1 8B from 27% to 68%, Qwen3 14B from 0% to 45%. Certainty and probability wordings do the same; a free-text reason field does not; a nullable score does not stop it.
 - **The guess follows whatever cue is left.** Street-language control (Claude, one run): with a street in another language, 96% of named countries are the street's; with no street, objects name almost none and confidence still names 24–52 of 108, mostly the country the name parts came from. The effect survives without a street at about half size.
-- **Not only the country.** With the postcode removed, the confidence prompt makes Claude fill `PstCd` for 11–26% of real addresses (objects: under 10%), mostly the true postcode recalled from memory; Haiku's are wrong for 11% of addresses.
-- **Other providers (one run each).** Of 11 non-Claude models (Llama 3.1 8B, local Qwen3 14B and Gemma 4 12B, Gemini 3.5 Flash-Lite, seven via OpenCode Go), the confidence effect is clear for 6. Qwen3 14B goes from 0% to 45%. Four already name a country for 90% or more of invented towns without it (for Gemma 4 12B the score lowers it, 91% to 82%), and GPT-6 Luna barely moves.
-- **The score is a signal only for some models.** Claude gives its invented countries low confidence (Opus and Fable never above 0.85); Llama, Gemma, MiniMax, Hy4 and DeepSeek often give them 0.9+. No confidence cutoff beats a plain "do not guess" instruction on both real and invented addresses; that instruction costs 30–36% manual review without a postcode for Opus and Sonnet.
-- **Pending:** LongCat 2.5 (incomplete); `scripts/paper_data.py` adds its rows once its files are complete.
+- **Not only the country.** With the postcode removed, the confidence prompt makes Claude fill `PstCd` for 11–26% of real addresses (objects: under 10%), mostly the true postcode recalled from memory; Haiku's are wrong for 11% of addresses. MiniMax M3.1 Flash gives 34 of 108 invented towns a postcode.
+- **Other providers (one run each, exploratory).** Of 12 non-Claude models with both formats, the confidence-minus-objects interval excludes zero for 7. Four already name a country for 90% or more of invented towns without it (for Gemma 4 12B the score lowers it, 91% to 82%), and GPT-6 Luna barely moves.
+- **The score is a signal only for some models.** Claude gives its invented countries low confidence (Opus and Fable never above 0.85), as do Muse Spark 1.3, GLM 5.3 Flash and MiMo V2.6 Flash; Llama, MiniMax and Qwen3 14B give most of them 0.9+. Only for MiMo V2.6 Flash does a confidence cutoff beat a plain "do not guess" instruction on review, wrong and invented countries at once; that instruction costs 30–36% manual review without a postcode for Opus and Sonnet.
+- **Pending:** LongCat 2.5 (incomplete) and the street control on Qwen3 14B and Gemma 4 12B; see [docs/FINDINGS.md](docs/FINDINGS.md#5-pending-placeholders).
 
 Plan and change log: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs, with every later amendment. Earlier write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
 
@@ -20,6 +22,7 @@ Plan and change log: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the ru
 
 | Path | What |
 |---|---|
+| `docs/FINDINGS.md` | Every finding, corrected claim, decision, cost and open item |
 | `docs/SPEC.md` | Scoring rules: source labels, policies, outcomes, cost model |
 | `data/cases/handbuilt.jsonl` | 112 test addresses (generated by `scripts/handbuilt.py`, the source of truth) |
 | `cmd/run` | Sends cases to a model (Anthropic API, Gemini API, OpenAI-compatible endpoints such as OpenCode Go, Ollama) and writes predictions; `-batch` for half-price Anthropic batch jobs |
