@@ -1,28 +1,35 @@
-% Two-panel trade-off. Series in registry order (scripts/paper_data.py): Claude, then local open weights.
+% Cutoff trade-off, every model in the registry (scripts/paper_data.py), three columns = closed / open / local.
+% Plot commands, styles and legend entries come from generated/fig_cutoff_rows.tex.
+\input{generated/fig_cutoff_rows.tex}
+\newcommand{\cutlegbox}[1]{\begin{minipage}[t]{0.325\textwidth}\vspace{0pt}\centering\pgfplotslegendfromname{#1}\end{minipage}}
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}
-\begin{groupplot}[af, group style={group size=2 by 1, horizontal sep=2.0cm},
-  width=0.42\textwidth, height=4.6cm, ymajorgrids, xmajorgrids, clip=false]
-\nextgroupplot[title={Real addresses, no postcode}, xlabel={Sent to manual review (\%)}, ylabel={Wrong country accepted (\%)},
-  xmin=0, xmax=100, ymin=0, ymax=10,
-  legend to name=cutlegend, legend columns=5]
-\addplot[mOpus] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{0:0}]{generated/fig_cutoff_real.dat};
-\addplot[mSonnet] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{1:1}]{generated/fig_cutoff_real.dat};
-\addplot[mHaiku] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{2:2}]{generated/fig_cutoff_real.dat};
-\addplot[mFable] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{4:4}]{generated/fig_cutoff_real.dat};
-\addplot[mLlama] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{3:3}]{generated/fig_cutoff_real.dat};
-\legend{Opus 5.5,Sonnet 5.5,Haiku 5.5,Fable 5.2,Llama 3.1 8B}
-\nextgroupplot[title={Invented towns}, xlabel={Confidence cutoff}, ylabel={Invented country accepted (\%)}, ymin=0, ymax=105,
+\begin{groupplot}[af, title style={text height=1.8ex, text depth=0.5ex}, group style={group size=3 by 2, horizontal sep=0.85cm, vertical sep=1.55cm,
+    yticklabels at=edge left, ylabels at=edge left, xticklabels at=all, x descriptions at=all},
+  width=0.255\textwidth, height=3.6cm, scale only axis, xticklabel style={font=\fontsize{6.5}{7}\selectfont}, ymajorgrids, xmajorgrids, clip=false,
+  legend style={draw=none,fill=none,font=\fontsize{7}{8}\selectfont,text=ink,row sep=-1pt,legend columns=1,legend cell align=left}]
+\nextgroupplot[title={Closed-weight models}, xlabel={Sent to manual review (\%)}, ylabel={Wrong country accepted (\%)},
+  xmin=0, xmax=100, ymin=0, ymax=\cutrealmax, legend to name=cutlegclosed]
+\cutrealclosed
+\nextgroupplot[title={Open-weight models}, xlabel={Sent to manual review (\%)},
+  xmin=0, xmax=100, ymin=0, ymax=\cutrealmax, legend to name=cutlegopen]
+\cutrealopen
+\nextgroupplot[title={Local models}, xlabel={Sent to manual review (\%)},
+  xmin=0, xmax=100, ymin=0, ymax=\cutrealmax, legend to name=cutleglocal]
+\cutreallocal
+\nextgroupplot[xlabel={Confidence cutoff}, ylabel={Invented country accepted (\%)}, ymin=0, ymax=105, ytick={0,25,50,75,100},
   xmin=0, xmax=7, xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
-\addplot[mOpus] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{0:0}]{generated/fig_cutoff_inv.dat};
-\addplot[mSonnet] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{1:1}]{generated/fig_cutoff_inv.dat};
-\addplot[mHaiku] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{2:2}]{generated/fig_cutoff_inv.dat};
-\addplot[mFable] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{4:4}]{generated/fig_cutoff_inv.dat};
-\addplot[mLlama] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{3:3}]{generated/fig_cutoff_inv.dat};
+\cutinvclosed
+\nextgroupplot[xlabel={Confidence cutoff}, ymin=0, ymax=105, ytick={0,25,50,75,100},
+  xmin=0, xmax=7, xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
+\cutinvopen
+\nextgroupplot[xlabel={Confidence cutoff}, ymin=0, ymax=105, ytick={0,25,50,75,100},
+  xmin=0, xmax=7, xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
+\cutinvlocal
 \end{groupplot}
-\end{tikzpicture}\\[1pt]
-\pgfplotslegendfromname{cutlegend}
-\caption{A confidence cutoff trades review load against accepted errors. Confidence prompt, accepting the country only at or above the cutoff. Left: each point is a cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95), left to right, on \nSubsetOk{} undisputed real addresses without a postcode. Right: invented-town countries that pass each cutoff. Colours as in Table~\ref{tab:models}. Lines show the planned models and Fable~5.2 (one run; no cautious prompt on real addresses); Appendix Table~\ref{tab:cutoffs} has every model. Near the origin the Opus, Sonnet and Fable points overlap. Cutoffs are evenly spaced on the right axis, not to scale. The comparison with the cautious prompt is in Appendix Table~\ref{tab:cutoffs}. Cutoffs were evaluated on the same data; read them as a curve to re-estimate, not settings to copy.}
+\end{tikzpicture}\\[3pt]
+\cutlegbox{cutlegclosed}\hfill\cutlegbox{cutlegopen}\hfill\cutlegbox{cutleglocal}
+\caption{A confidence cutoff trades review load against accepted errors, for every model (columns: closed-weight, open-weight and local, as in Table~\ref{tab:models}; colour is the lab). Confidence prompt, accepting the country only at or above the cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95; left to right). Top: \nSubsetOk{} undisputed real addresses without a postcode; hollow rings mark the cautious prompt. Bottom: invented-town countries that pass each cutoff; cutoffs are evenly spaced on this axis, not to scale. Models with a dagger have no real-address confidence run and appear only in the bottom row. Points near the origin overlap. Claude~5.5 values average three runs, the others one. Cutoffs were evaluated on the same data; read them as curves to re-estimate, not settings to copy. Appendix Table~\ref{tab:cutoffs} has the numbers and the cautious comparison.}
 \label{fig:cutoffs}
 \end{figure*}
