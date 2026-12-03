@@ -1,6 +1,5 @@
 % Heatmap with rounded cells: models x output formats, value printed in each cell.
-% "mako" sequential ramp (soft mint -> deep indigo; perceptually uniform, greyscale-safe). Pure TikZ, read from data.
-\def\mkcircle{circle}\def\mksquare{square}\def\mktriangle{triangle}\def\mkdiamond{diamond}
+% Ink ramp (no brand colour implied); darker = more invented countries. Pure TikZ, read from data.
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[x=6.9mm, y=6.4mm]
@@ -14,21 +13,14 @@
     \node[draw=gridc, dash pattern=on 1pt off 1pt, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
       font=\figtickfont, text=axis] at (\hx,\hy) {--};
   \else
-    \makoset{\hv}%
-    \ifnum\hv>58 \def\htext{white}\else\def\htext{ink}\fi
-    \node[fill=makoc, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
+    \pgfmathtruncatemacro\hshade{6+\hv*0.8}
+    \ifnum\hv>55 \def\htext{white}\else\def\htext{ink}\fi
+    \node[fill=ink!\hshade!white, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
       font=\figtickfont\bfseries, text=\htext] at (\hx,\hy) {\hv};
   \fi
 }
-% row labels carry each model's brand colour and marker (same as the line charts);
-% the cells keep one value ramp so every cell is comparable across rows
-\foreach \lab/\col/\mk [count=\r from 0] in {Llama/cLlama/diamond, Haiku/cHaiku/triangle, Sonnet/cSonnet/square, Opus/cOpus/circle}{
-  \node[anchor=east, font=\figlabelfont, text=ink] (rl\r) at (-0.85,\r) {\lab};
-  \ifx\mk\mkcircle \fill[\col] (-0.68,\r) circle (2.1pt);\fi
-  \ifx\mk\mksquare \fill[\col] ($(-0.68,\r)+(-1.9pt,-1.9pt)$) rectangle ++(3.8pt,3.8pt);\fi
-  \ifx\mk\mktriangle \filldraw[fill=\col, draw=cHaikuEdge, line width=0.5pt] ($(-0.68,\r)+(0,2.4pt)$) -- ++(-2.2pt,-3.9pt) -- ++(4.4pt,0) -- cycle;\fi
-  \ifx\mk\mkdiamond \filldraw[fill=white, draw=\col, line width=0.9pt] ($(-0.68,\r)+(0,2.6pt)$) -- ++(2.2pt,-2.6pt) -- ++(-2.2pt,-2.6pt) -- ++(-2.2pt,2.6pt) -- cycle;\fi
-}
+\foreach \lab [count=\r from 0] in {Llama,Haiku,Sonnet,Opus}
+  \node[anchor=east, font=\figlabelfont, text=ink] at (-0.6,\r) {\lab};
 \foreach \lab [count=\c from 0] in {Bare,Objects,Reason,{Conf.\ or null},Certainty,Probability,Confidence,Cautious}
   \node[anchor=north east, rotate=35, font=\figtickfont, text=ink, inner sep=1pt] at (\c+0.15,-0.6) {\lab};
 \end{tikzpicture}

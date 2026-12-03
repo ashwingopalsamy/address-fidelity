@@ -54,11 +54,7 @@ Neutrals are cool slate greys, which stay neutral against every brand colour:
 | `#E2E8F0` | Gridlines |
 | `#F1F5F9` | Bands and box fills |
 
-**Heatmaps and shaded table cells** use "mako" (seaborn), a perceptually uniform ramp built the same way as viridis: soft mint `#F2FAF4` → `#A6E0C1` → teal `#40B7AD` → blue `#357BA2` → deep indigo `#3E356B`. Its lightness rises steadily, so the order of values survives greyscale printing and the common forms of colour blindness. It also stays clear of every model family's brand colour.
-
-**Diagram lanes** get one soft cool tint per data source:
-- real data: soft blue `#EEF4FF`, label `#3451B2`;
-- constructed data: soft violet `#F4F0FF`, label `#6447C2`.
+Heatmaps use a single-hue ink ramp, so no family's colour is implied.
 
 Llama, Qwen and Gemma are all blue or violet, so they are told apart mainly by dash pattern and marker. They never depend on hue alone.
 

@@ -3,10 +3,10 @@
 \centering
 \begin{tikzpicture}[node distance=5mm and 7mm]
   % real-address lane
-  \node[af data=24mm, fill=white, draw=laneAedge] (gleif) {\textbf{GLEIF register}\\ \nDistinct{} addresses, \nCountries{} countries};
+  \node[af data=24mm] (gleif) {\textbf{GLEIF register}\\ \nDistinct{} addresses, \nCountries{} countries};
   \node[af stage=24mm, right=of gleif] (strip) {Remove country\\ render with / without postcode};
   % invented lane
-  \node[af data=24mm, fill=white, draw=laneBedge, below=8mm of gleif] (inv) {\textbf{Invented towns}\\ \nInvented{} names, \nInvCountries{} countries};
+  \node[af data=24mm, below=8mm of gleif] (inv) {\textbf{Invented towns}\\ \nInvented{} names, \nInvCountries{} countries};
   \node[af stage=24mm, below=8mm of strip] (street) {Generic street\\ no postcode, no country};
   % shared model stage
   \path (strip.east) -- (street.east) coordinate[midway] (mid);
@@ -23,11 +23,11 @@
   \draw[af hot] (model.east|-s2) -- (s2);
   % lane backgrounds and tags
   \begin{scope}[on background layer]
-    \node[af lane, fill=laneA, draw=laneAedge, line width=0.5pt, fit=(gleif)(strip)(s1)] (l1) {};
-    \node[af lane, fill=laneB, draw=laneBedge, line width=0.5pt, fit=(inv)(street)(s2)] (l2) {};
+    \node[af lane, fit=(gleif)(strip)(s1)] (l1) {};
+    \node[af lane, fit=(inv)(street)(s2)] (l2) {};
   \end{scope}
-  \node[af tag, anchor=south west, text=laneAink] at (l1.north west) {REAL ADDRESSES};
-  \node[af tag, anchor=north west, text=laneBink] at (l2.south west) {UNPLACEABLE BY CONSTRUCTION};
+  \node[af tag, anchor=south west] at (l1.north west) {REAL ADDRESSES};
+  \node[af tag, anchor=north west] at (l2.south west) {UNPLACEABLE BY CONSTRUCTION};
 \end{tikzpicture}
 \caption{\draft{Lead sentence: what the design isolates.} \draft{Caption body.}}
 \label{fig:pipeline}
