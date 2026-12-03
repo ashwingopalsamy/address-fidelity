@@ -1,27 +1,29 @@
-% Heatmap: share of invented towns given a country, models x output formats, values in cells.
-% White -> coral: the darker the cell, the more often a model named a country for a town that does not exist.
+% Heatmap with rounded cells: models x output formats, value printed in each cell.
+% Ink ramp (no brand colour implied); darker = more invented countries. Pure TikZ, read from data.
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}
-\begin{axis}[af, width=\linewidth-1.4cm, height=3.2cm, scale only axis,
-  colormap name=inkramp, point meta min=0, point meta max=100,
-  enlargelimits=false, axis line style={draw=none},
-  xmin=-0.5, xmax=7.5, ymin=-0.5, ymax=3.5,
-  xtick={0,...,7}, xticklabels={Bare,Objects,Reason,{Conf.\ or null},Certainty,Probability,Confidence,Cautious},
-  ytick={0,1,2,3}, yticklabels={Llama,Haiku,Sonnet,Opus},
-  xticklabel style={rotate=35, anchor=north east, font=\figtickfont, color=ink, inner sep=1pt},
-  yticklabel style={font=\figlabelfont, color=ink},
-  xtick pos=bottom, ytick pos=left, axis on top, clip=false,
-  visualization depends on={\thisrow{v} \as \rawv},
-  nodes near coords={%
-    \pgfmathtruncatemacro\cellv{\rawv}%
-    \ifnum\cellv<0 \textcolor{axis}{--}%
-    \else\ifnum\cellv>60 \textcolor{white}{\cellv}\else\textcolor{ink}{\cellv}\fi\fi},
-  nodes near coords style={font=\figtickfont\bfseries, anchor=center}]
-\addplot[matrix plot*, mesh/cols=4, mesh/rows=8, point meta=explicit, draw=white, line width=1.5pt]
-  table[x=x, y=y, meta=v]{../generated/fig_heat.dat};
-\end{axis}
+\begin{tikzpicture}[x=6.9mm, y=6.4mm]
+\pgfplotstableread{../generated/fig_heat.dat}\heattab
+\pgfplotstablegetrowsof{\heattab}\pgfmathtruncatemacro\nheat{\pgfplotsretval-1}
+\foreach \i in {0,...,\nheat}{
+  \pgfplotstablegetelem{\i}{x}\of{\heattab}\let\hx\pgfplotsretval
+  \pgfplotstablegetelem{\i}{y}\of{\heattab}\let\hy\pgfplotsretval
+  \pgfplotstablegetelem{\i}{v}\of{\heattab}\pgfmathtruncatemacro\hv{\pgfplotsretval}
+  \ifnum\hv<0
+    \node[draw=gridc, dash pattern=on 1pt off 1pt, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
+      font=\figtickfont, text=axis] at (\hx,\hy) {--};
+  \else
+    \pgfmathtruncatemacro\hshade{6+\hv*0.8}
+    \ifnum\hv>55 \def\htext{white}\else\def\htext{ink}\fi
+    \node[fill=ink!\hshade!white, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
+      font=\figtickfont\bfseries, text=\htext] at (\hx,\hy) {\hv};
+  \fi
+}
+\foreach \lab [count=\r from 0] in {Llama,Haiku,Sonnet,Opus}
+  \node[anchor=east, font=\figlabelfont, text=ink] at (-0.6,\r) {\lab};
+\foreach \lab [count=\c from 0] in {Bare,Objects,Reason,{Conf.\ or null},Certainty,Probability,Confidence,Cautious}
+  \node[anchor=north east, rotate=35, font=\figtickfont, text=ink, inner sep=1pt] at (\c+0.15,-0.6) {\lab};
 \end{tikzpicture}
-\caption{\draft{Lead sentence.} \draft{Caption body: darker cells mean more invented countries; "--" was not run.}}
+\caption{\draft{Lead sentence.} \draft{Caption body: darker cells mean more invented countries; ``--'' was not run.}}
 \label{fig:heatmap}
 \end{figure}
