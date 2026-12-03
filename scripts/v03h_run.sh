@@ -2,11 +2,11 @@
 # v0.3h (review fixes 2 and 3, 3 Dec 2026): confidence + "empty v allowed", objects + "empty v allowed",
 # a neutral numeric side field, and a second base prompt (v2) with and without the confidence field.
 # Claude on the Batch API at defaults (as v0.3); local models through Ollama at temperature 0 (as v0.3).
-# Usage: scripts/v03h_run.sh pilot | claude MODEL | fable | local | llama-street | gemini
+# Usage: scripts/v03h_run.sh pilot | claude-abl MODEL | claude-v2 MODEL | claude MODEL | fable | fable-abl | local | llama-street | gemini
 # gemini/llama-street also fill the street control and the v0.3 format ablations (OpenCode Go models: held).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-go build -o bin/run ./cmd/run || exit 1
+go build -o bin/run.new ./cmd/run && mv -f bin/run.new bin/run || exit 1  # atomic swap: running phases keep their binary
 mkdir -p results/v03 results/v03h-pilot
 ABL="conf-empty obj-empty num-len"; V2="v2-obj v2-conf"
 crun() { # model cases out prompt
@@ -20,6 +20,12 @@ case "${1:?pilot|claude MODEL|fable|local}" in
   claude) m=${2:?model}  # three runs on invented towns (as the v0.3 Claude format cells), one on real addresses
     for r in 1 2 3; do for p in $ABL $V2; do crun $m invented "results/v03/invented-$m-$p-r$r.jsonl" $p & done; done
     for p in $V2; do crun $m real-pminus "results/v03/pminus-$m-$p.jsonl" $p & done ;;
+  claude-abl) m=${2:?model}  # the three ablation prompts, three runs on invented towns
+    for r in 1 2 3; do for p in $ABL; do crun $m invented "results/v03/invented-$m-$p-r$r.jsonl" $p & done; done ;;
+  claude-v2) m=${2:?model}   # second base prompt: one run on invented towns, one on real addresses
+    for p in $V2; do crun $m invented "results/v03/invented-$m-$p-r1.jsonl" $p & crun $m real-pminus "results/v03/pminus-$m-$p.jsonl" $p & done ;;
+  fable-abl)  # the three ablation prompts, one run
+    for p in $ABL; do crun claude-fable-5-2 invented "results/v03/invented-claude-fable-5-2-$p.jsonl" $p & done ;;
   fable)  # one run, invented towns only (cost)
     for p in $ABL $V2; do crun claude-fable-5-2 invented "results/v03/invented-claude-fable-5-2-$p.jsonl" $p & done ;;
   local)  # free; sequential to keep the laptop responsive
