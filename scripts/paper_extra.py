@@ -34,7 +34,7 @@ exec(compile(SRC, "paper_data_prefix", "exec"), ns)
 REG, INCLUDED, GROUP, DISPLAY, CATNAME = ns["REG"], ns["INCLUDED"], ns["GROUP"], ns["DISPLAY"], ns["CATNAME"]
 RES, CASES = ns["RES"], ns["CASES"]
 ids_ok, rc, load, inv_ids, inv_runs, real_runs = (ns[k] for k in ("ids_ok", "rc", "load", "inv_ids", "inv_runs", "real_runs"))
-grouped, tname, word, andjoin, pct, inv = (ns[k] for k in ("grouped", "tname", "word", "andjoin", "pct", "inv"))
+grouped, tname, word, andjoin, pct, inv, outcome = (ns[k] for k in ("grouped", "tname", "word", "andjoin", "pct", "inv", "outcome"))
 
 macros = {}
 def mac(name, value):
