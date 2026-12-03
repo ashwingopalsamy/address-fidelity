@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# v0.3e: two more open models through a local Ollama server, mirroring the Llama 3.1 8B arm
+# v0.3e-local: two more open models through a local Ollama server, mirroring the Llama 3.1 8B arm
 # (Q4_K_M, JSON mode, temperature 0, one run per prompt), with thinking explicitly off.
 # Usage: scripts/v03e_run_open.sh pilot | full
 set -uo pipefail
@@ -30,4 +30,4 @@ for m in $MODELS; do
   for p in bare plain-obj plain cautious; do run "$m" real-pminus "$p"; done
   for p in plain-obj plain; do run "$m" real-pplus "$p"; done
 done
-echo "v0.3e runs done"
+echo "v0.3e-local runs done"
