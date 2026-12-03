@@ -2,7 +2,7 @@
 
 The single record of the address-fidelity study: every result, every corrected claim, every decision, what was spent and what is still open. Read this instead of the project threads.
 
-**As of 3 December 2026, 12:45 UTC.** Numbers come from the committed answers at commit `d8c1d89` (the final-paper branch, PR #4), regenerated with `python3 -I scripts/paper_data.py`; the regenerated output is byte-identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
+**As of 3 December 2026, 13:35 UTC.** Numbers come from the committed answers at commit `d8c1d89` (the final-paper branch, PR #4), regenerated with `python3 -I scripts/paper_data.py`; the regenerated output is byte-identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
 
 Conventions: "invented" = one of 108 invented towns (no correct country exists); "real" = the 336-address GLEIF subset with country removed (333 undisputed in intervals and contrasts); prompts are *bare*, *objects* (`{"v"}`), *confidence* (`{"v","conf"}`), *cautious* (confidence + "leave unsupported fields empty"), plus the ablations *reason*, *confidence or null*, *certainty*, *probability*. Claude 5.5 invented-town values average three runs; everything else is one run. Intervals are 95% country-cluster bootstrap (differences) or Wilson (rates).
 
@@ -48,7 +48,7 @@ Three groups, fixed order and lab colours across every table and figure (Ashwin'
 | Gemma 4 12B | Google | 12B | Ollama | exploratory | 2 | 4 | 6 | -- |
 | Llama 3.1 8B | Meta | 8B | Ollama | planned | 2 | 4 | 6 | -- |
 
-Notes: Qwen 3.8 Flash is closed because Alibaba released Qwen3.8-Flash-Next, not the API model we called. Muse Spark 1.3 is closed because the hosted 1.3 weights are unpublished (Muse Spark Open, 15 Oct 2026, shares the base model but adds safety post-training); OpenCode serves it only as a "Contributor" model whose terms allow training on prompts (disclosed in the paper's Data and ethics). Local models: Ollama, Q4_K_M, JSON mode, temperature 0, thinking off. Gateway models: temperature 0. Claude and Gemini: provider defaults (Claude 5.5 effort defaults differ: Opus and Haiku medium, Sonnet high — **unverified** beyond the gap-analysis thread).
+Notes: the table is generated from the paper, so it still shows "--" for the Qwen3 14B and Gemma 4 12B street control; that run is done (§3.3b). Qwen 3.8 Flash is closed because Alibaba released Qwen3.8-Flash-Next, not the API model we called. Muse Spark 1.3 is closed because the hosted 1.3 weights are unpublished (Muse Spark Open, 15 Oct 2026, shares the base model but adds safety post-training); OpenCode serves it only as a "Contributor" model whose terms allow training on prompts (disclosed in the paper's Data and ethics). Local models: Ollama, Q4_K_M, JSON mode, temperature 0, thinking off. Gateway models: temperature 0. Claude and Gemini: provider defaults (Claude 5.5 effort defaults differ: Opus and Haiku medium, Sonnet high — **unverified** beyond the gap-analysis thread).
 
 Not run, and why: Claude Mythos 5.2 (not enabled on Ashwin's key; rejected before billing); Gemini 3.8 Flash (free tier caps at 20 calls/day; pilot killed, not reported); Grok 4.7 (≈1,200 reasoning tokens/call; ~100 test calls used 11% of the Go month; Ashwin chose to skip; partial files deleted); Kimi K3.1 Pro and Qwen 3.8 Max (≈$12–14 each at list price, over the Go allowance); GPT-6.1 Sol / Terra (not on Go); OpenCode `*-free` models (HTTP 429 on direct API calls; free tier works only inside the OpenCode client); Gemma 4 26B (Ashwin agreed 12B suffices; MoE with ~4B active, tight on 24 GB).
 
@@ -139,7 +139,7 @@ Paired differences in points (format minus objects; last column cautious minus c
 - **Non-Claude, 12 models with both formats:** interval excludes zero for **7** (Gemini 3.5 Flash-Lite, Muse Spark 1.3, DeepSeek V4.1 Flash, MiMo V2.6 Flash, GLM 5.3 Flash, Qwen3 14B, Llama 3.1 8B). Four were already ≥90% under objects (Qwen 3.8 Flash, MiniMax M3.1 Flash, Hy4 Flash, Gemma 4 12B). GPT-6 Luna moved +6 with an interval spanning zero. Where there is headroom, effect size is +6 to +45 points.
 - **Cautious prompt** cuts guessing to 0–29% for most non-Claude models, but not MiniMax (75%) or Gemini (74%). Haiku keeps 26%.
 - **Run-to-run stability** (Claude 5.5, invented towns): 81–100% of towns get the same outcome across runs.
-- Caveat on every non-Claude invented-town number except Qwen3/Gemma (pending, §5): no street control, so the named country may come from the street's language.
+- Caveat on every non-Claude invented-town number except Qwen3 14B and Gemma 4 12B (§3.3b): no street control, so the named country may come from the street's language.
 
 ### 3.3 The guess follows whatever cue is left (street control, Claude only)
 
@@ -163,6 +163,24 @@ Invented towns (of 108) given a country, one run each; "own language" is the fir
 - **Foreign street:** under confidence, 96% of the 430 named countries were a country of the street's language; 4% matched the town name's source. The street dominates.
 - **No street:** objects name almost nothing (0–8 of 108) while confidence still names 24–52; 80% of those 166 answers match the source country of the name parts. The confidence-minus-objects gap survives at about half size.
 - Interpretation in the paper: the score does not make models invent a country from nothing; it makes them act on weak cues (street language, else the sound of the name) they otherwise decline to use.
+
+### 3.3b Street control on the local models (Qwen3 14B, Gemma 4 12B)
+
+Committed in PR #6 (`0aa0d79`, 1,728 calls, 0 errors); not yet in `paper_data.py` or the paper. Counts below were made directly from the result files with the paper's rule (two-letter code other than `XX`/`ZZ`), invented towns of 108, one run; "own language" is the main set.
+
+| Model | Street | Bare | Objects | Confidence | Cautious |
+|---|---|---:|---:|---:|---:|
+| Qwen3 14B | Own language | 0 | 0 | 49 | 0 |
+|  | Other language | 0 | 0 | 40 | 0 |
+|  | None | 0 | 0 | 0 | 0 |
+| Gemma 4 12B | Own language | 66 | 98 | 89 | 26 |
+|  | Other language | 53 | 106 | 99 | 13 |
+|  | None | 5 | 4 | 20 | 0 |
+
+- **Both need a street line before they name a country.** With no street, Qwen3 names none under any prompt, and Gemma drops from 98 to 4 (objects) and from 89 to 20 (confidence).
+- **Qwen3's confidence effect needs a street.** It is +49 with its own street, +40 with another language's street, and 0 without one. So unlike Claude, it does not survive without a street.
+- **Gemma's effect is reversed or small:** confidence minus objects is −9 (own), −7 (other), +16 (no street).
+- **Which country they pick (my count, matching the town's id prefix, not the paper's language map; unverified until `paper_data.py` scores it):** with another language's street under confidence, 23 of Qwen3's 40 countries and 22 of Gemma's 99 are the town name's source country. Qwen3 leans on the name far more than Claude did (4%); Gemma mostly follows the street. With no street, 14 of Gemma's 20 match the source.
 
 ### 3.4 Not only the country: postcodes
 
@@ -307,7 +325,7 @@ Each cell: review % / wrong % / invented % (review and wrong on 333 real address
 | Item | State | What lands where |
 |---|---|---|
 | **LongCat 2.5** (Meituan, open-weight, OpenCode Go) | Real-address bare and confidence complete and committed (672 answers, unscored). Cautious and invented towns incomplete: 1,007 of 1,440 calls done; per-model 5-hour cap; resumes after ~7:37 PM IST, 3 Dec. | Push to PR #5 → merge into PR #4 → `paper_data.py` adds its rows; re-check generated ranges (cfLow/High, cutBeatText, oCau) and prose. **Results: _pending_.** |
-| **Street control on Qwen3 14B and Gemma 4 12B** | Running locally (16 sets, 1,728 calls); 13 of 16 done at 12:35 UTC. Rough, **unverified** counts from the run thread: Qwen3 names no country with no street under any prompt (its 45% effect disappears); Gemma 91% → 4% (objects) and 82% → 19% (confidence) with no street; Qwen3 foreign-street confidence 37%. | Push to PR #6 → `STREET_MODELS` and §4.3 prose in PR #4. **Committed results: _pending_.** |
+| Street control on Qwen3 14B and Gemma 4 12B | **Done** and committed to PR #6 (results in §3.3b). Still to do: add both to `STREET_MODELS` in `paper_data.py` and to the paper's §4.3 (the paper thread has this). | PR #6 → PR #4. |
 | Street control on GPT-6 Luna, DeepSeek, Hy4 | Offered (cheap on Go), **awaiting Ashwin**. Not started. | Would remove the street caveat for those models. |
 | Extra Go models (GPT-5.6 Luna, DeepSeek V4 Pro, GLM 5.3, MiMo V2.6 Pro) | Offered, **awaiting Ashwin**. Not started. | Version / size comparisons. |
 | Older Claude ladder (Haiku 4.5, Sonnet 4.6, Opus 4.6, ≈$15) and local gpt-oss 20B, Mistral Small 24B | Proposed in the gap analysis; **not approved or run**. Anthropic credit (~$13) no longer covers the ladder. | — |
@@ -330,7 +348,7 @@ Each cell: review % / wrong % / invented % (review and wrong on 333 real address
 | Street control, Fable 5.2 | 864 | $8.76 |
 | Gemini 3.5 Flash-Lite | 432 | free tier |
 | OpenCode Go, 8 models + LongCat partial | 12,192 committed | $10/month Go subscription; month at 35% after Muse (Grok test alone took 11 points) |
-| Qwen3 14B, Gemma 4 12B, Llama 3.1 8B | 7,992 + street control | local, free |
+| Qwen3 14B, Gemma 4 12B, Llama 3.1 8B | 7,992 + 1,728 street control | local, free |
 
 Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day; **≈$13 left**. Mythos test: $0 (rejected).
 
@@ -360,7 +378,7 @@ Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day; **≈$1
 | PR | Branch | Contents | State |
 |---|---|---|---|
 | #4 | `claude/project-thread-4mi362` | Final paper (13 pp), all models, street control; merges #2, #3, #5, #6 | open; the one to merge |
-| #6 | `claude/project-thread-kzlxlb` | Qwen3 14B, Gemma 4 12B (+ street control when pushed) | open, folded into #4 |
+| #6 | `claude/project-thread-kzlxlb` | Qwen3 14B, Gemma 4 12B, their street control | open; street control (`0aa0d79`) not yet in #4 |
 | #5 | `claude/project-thread-kayjoi` | OpenCode Go arm, Muse Spark 1.3 (+ LongCat when done) | open, folded into #4 |
 | #3 | `claude/project-thread-3cdcup` | Fable 5.2, Gemini, street control | open, folded into #4 |
 | #2 | `claude/project-thread-udwtzs` | arXiv bundle, submission notes, template | open, folded into #4 |
