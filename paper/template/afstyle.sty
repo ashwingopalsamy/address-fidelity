@@ -5,7 +5,7 @@
 % What ACL fixes and this file leaves alone: A4 two-column layout, Times, title/heading/
 % abstract sizes, page numbers (preprint/review only, as acl.sty places them), author-year
 % citations, captions below figures AND tables in 10 pt roman ("Figure 1: ..."),
-% hyperlinks in dark blue #000099, no underlines or boxes.
+% hyperlinks in dark blue #000099 (review/final), no underlines or boxes. Preprint links: orange.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{afstyle}[2026/12/03 address-fidelity paper design, ACL-compliant]
 
@@ -25,7 +25,14 @@
 
 % ----------------------------------------------------------------- hyperlinks (ACL: #000099, not boxed)
 \RequirePackage{xcolor}
-\definecolor{acllink}{HTML}{000099}
+% Review and final (the ACL submission modes) keep ACL's dark blue. The arXiv preprint is not
+% bound by ACL, so its links wear a burnt orange (Tailwind orange-700) that is distinct from the
+% Opus/Sonnet/Haiku shades and passes WCAG AA as text on white (5.2:1).
+\makeatletter
+\newif\ifaf@preprint
+\ifacl@anonymize\else\ifacl@pagenumbers\af@preprinttrue\fi\fi
+\ifaf@preprint\definecolor{acllink}{HTML}{C2410C}\else\definecolor{acllink}{HTML}{000099}\fi
+\makeatother
 \hypersetup{colorlinks=true,linkcolor=acllink,citecolor=acllink,urlcolor=acllink,
   pdflang={en-GB},pdfdisplaydoctitle=true}
 \RequirePackage{xurl}
