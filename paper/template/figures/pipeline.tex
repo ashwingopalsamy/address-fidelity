@@ -12,8 +12,8 @@
   \path (strip.east) -- (street.east) coordinate[midway] (mid);
   \node[af key=26mm, right=9mm of mid, minimum height=26mm] (model) {\textbf{4 models}\\[1pt] $\times$\\[1pt] \textbf{8 output formats}\\[2pt] {\figtickfont bare $\cdot$ objects $\cdot$ reason\\ confidence $\cdot$ cautious $\cdot$ \dots}};
   % scores
-  \node[af stage=26mm, right=9mm of model.east|-strip] (s1) {Score \texttt{Ctry}\\ \textcolor{sub}{blank} / \textcolor{ink}{right} / \textbf{wrong}};
-  \node[af stage=26mm, right=9mm of model.east|-street] (s2) {Score \texttt{Ctry}\\ \textbf{country named?}};
+  \node[af stage=26mm, right=9mm of model.east|-strip] (s1) {Score \texttt{Ctry}\\ blank / right / \textcolor{accent}{wrong}};
+  \node[af stage=26mm, right=9mm of model.east|-street] (s2) {Score \texttt{Ctry}\\ \textcolor{accent}{country named?}};
   % flows
   \draw[af flow] (gleif) -- (strip);
   \draw[af flow] (inv) -- (street);

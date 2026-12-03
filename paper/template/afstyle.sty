@@ -66,6 +66,9 @@
 \definecolor{focus}{HTML}{0F172A}     % emphasis inside a figure (ink, not a brand colour)
 \definecolor{focuslight}{HTML}{E2E8F0}
 \definecolor{base}{HTML}{94A3B8}
+% accent: one warm cue per diagram (the outcome that matters). Brighter and redder than the
+% Claude shades, so it never reads as a model.
+\definecolor{accent}{HTML}{DC5426}
 
 % ----------------------------------------------------------------- structure
 \RequirePackage{amsmath}
@@ -144,7 +147,7 @@
   af key/.style={af stage=#1,draw=ink,line width=0.8pt},
   af key/.default=18mm,
   af flow/.style={-{Stealth[length=4pt,width=4pt]},draw=axis,line width=0.7pt},
-  af hot/.style={-{Stealth[length=4.5pt,width=4.5pt]},draw=ink,line width=1.1pt},
+  af hot/.style={-{Stealth[length=4.5pt,width=4.5pt]},draw=accent,line width=0.9pt},
   af lane/.style={fill=band!55,rounded corners=5pt,inner sep=5pt},
   af tag/.style={font=\figtickfont\scshape,text=sub},
 }
