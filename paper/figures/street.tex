@@ -1,26 +1,28 @@
 % Street-language control: three panels (own-language street, other-language street, no street),
-% each a dumbbell objects -> confidence for every model that ran the control, grouped as in Table 1. One run per cell. Rows and
+% each a dumbbell objects -> confidence for every model (a row reads ``not run'' where the control was not run), grouped as in Table 1. One run per cell. Rows and
 % colours come from generated/fig_street_rows.tex (the model registry in scripts/paper_data.py).
 \input{generated/fig_street_rows.tex}
 \newcommand{\streetpanel}[3]{% #1 = panel index, #2 = title, #3 = extra axis options
 \nextgroupplot[title={#2},#3]
 \foreach \yy/\cf/\ce in \streetlist{
+  \pgfmathtruncatemacro\dom{#1*100+\yy}
   \edef\tmp{\noexpand\addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
     error bar style={\cf!25!white, line width=3.0pt}, error mark=none]
     table[x=conf, y=y, x error minus expr=\noexpand\thisrow{conf}-\noexpand\thisrow{obj},
-    restrict expr to domain={\noexpand\thisrow{panel}*10+\noexpand\thisrow{y}}{#1\yy:#1\yy}]{\noexpand\street};
+    restrict expr to domain={\noexpand\thisrow{panel}*100+\noexpand\thisrow{y}}{\dom:\dom}]{\noexpand\street};
   \noexpand\addplot[forget plot, only marks, mark=*, mark size=2.0pt, mark options={fill=white, draw=\ce, line width=0.9pt}]
-    table[x=obj, y=y, restrict expr to domain={\noexpand\thisrow{panel}*10+\noexpand\thisrow{y}}{#1\yy:#1\yy}]{\noexpand\street};
+    table[x=obj, y=y, restrict expr to domain={\noexpand\thisrow{panel}*100+\noexpand\thisrow{y}}{\dom:\dom}]{\noexpand\street};
   \noexpand\addplot[forget plot, only marks, mark=*, mark size=2.3pt, mark options={fill=\cf, draw=\ce, line width=0.5pt}]
-    table[x=conf, y=y, restrict expr to domain={\noexpand\thisrow{panel}*10+\noexpand\thisrow{y}}{#1\yy:#1\yy}]{\noexpand\street};}
+    table[x=conf, y=y, restrict expr to domain={\noexpand\thisrow{panel}*100+\noexpand\thisrow{y}}{\dom:\dom}]{\noexpand\street};}
   \tmp}
+\ifx\streetnotrun\empty\else\foreach \yy in \streetnotrun{\edef\tmp{\noexpand\node[font=\noexpand\figtickfont\noexpand\itshape, text=sub, fill=white, fill opacity=1, inner sep=1.5pt] at (axis cs:50,\yy) {not run};}\tmp}\fi
 }
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}
 \pgfplotstableread{generated/fig_street.dat}\street
 \begin{groupplot}[af, group style={group size=3 by 1, horizontal sep=9mm, yticklabels at=edge left},
-  width=0.246\textwidth, height=\streetrows*0.42cm, scale only axis,
+  width=0.228\textwidth, height=\streetrows*0.32cm, scale only axis,
   xmin=0, xmax=100, ymin=-0.6, ymax=\streetrows-0.4, xtick={0,50,100}, xmajorgrids,
   xticklabel={\pgfmathprintnumber{\tick}\%},
   ytick/.expand once=\streetticks, yticklabels/.expand once=\streetlabels,
@@ -32,6 +34,6 @@
 \streetpanel{2}{No street}{xlabel={Invented towns given a country}}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Without a street, objects name almost no country, while the confidence prompt still names one for every model but Qwen3~14B. The same \nInvented{} invented towns with a generic street in the town's own language (as in the main set), a street in a different language, and no street at all. Open circle, objects; filled circle, objects with confidence. One run each; groups and colours as in Table~\ref{tab:models}. For the Claude models a foreign street draws the street's country (\fsStreetShare\% of \fsNamed{} confidence answers); for Qwen3~14B and Gemma~4~12B less often (\fsStreetShareQwen\% and \fsStreetShareGemma\%).}
+\caption{Without a street, objects name almost no country, while the confidence prompt still names one for every model but Qwen3~14B. The same \nInvented{} invented towns with a generic street in the town's own language (as in the main set), a street in a different language, and no street at all. Open circle, objects; filled circle, objects with confidence. One run each; ``not run'' marks models that did not run the control; groups and colours as in Table~\ref{tab:models}. For the Claude models a foreign street draws the street's country (\fsStreetShare\% of \fsNamed{} confidence answers); for Qwen3~14B and Gemma~4~12B less often (\fsStreetShareQwen\% and \fsStreetShareGemma\%).}
 \label{fig:street}
 \end{figure*}

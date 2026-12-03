@@ -1,0 +1,28 @@
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Model & \multicolumn{4}{c}{Tune on A, test on B} & \multicolumn{4}{c}{Tune on B, test on A} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+ & cutoff & test: cutoff & cautious & holds & cutoff & test: cutoff & cautious & holds \\
+\midrule
+\grouphead{9}{Closed-weight models}{} \\
+\msw{cOpus}{cOpus}\,Opus 5.5 & none & -- & -- & -- & none & -- & -- & -- \\
+\msw{cSonnet}{cSonnet}\,Sonnet 5.5 & none & -- & -- & -- & 0.9 & 27 / 0.0 / 5 & 31 / 0.0 / 2 & no \\
+\msw{cHaiku}{cHaikuEdge}\,Haiku 5.5 & none & -- & -- & -- & none & -- & -- & -- \\
+\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & none & -- & -- & -- & none & -- & -- & -- \\
+\msw{cMeta}{cMeta}\,Muse Spark 1.3 & none & -- & -- & -- & 0.95 & 51 / 0.0 / 2 & 95 / 0.0 / 0 & no \\
+\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & none & -- & -- & -- & none & -- & -- & -- \\
+\addlinespace[3pt]
+\grouphead{9}{Open-weight models}{} \\
+\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & none & -- & -- & -- & none & -- & -- & -- \\
+\msw{cMeituan}{cMeituan}\,LongCat 2.5 & none & -- & -- & -- & 0.9 & 18 / 0.7 / 36 & 10 / 2.0 / 41 & no \\
+\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & none & -- & -- & -- & 0.95 & 18 / 2.7 / 80 & 8 / 5.4 / 80 & no \\
+\msw{cTencent}{cTencent}\,Hy4 Flash & none & -- & -- & -- & none & -- & -- & -- \\
+\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & 0.8 & 30 / 0.0 / 17 & 34 / 0.0 / 15 & no & none & -- & -- & -- \\
+\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & none & -- & -- & -- & none & -- & -- & -- \\
+\addlinespace[3pt]
+\grouphead{9}{Local models}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & none & -- & -- & -- & none & -- & -- & -- \\
+\msw{cGoogle}{cGoogle}\,Gemma 4 12B & none & -- & -- & -- & none & -- & -- & -- \\
+\msw{cMeta}{cMeta}\,Llama 3.1 8B & none & -- & -- & -- & none & -- & -- & -- \\
+\bottomrule
+\end{tabular}
