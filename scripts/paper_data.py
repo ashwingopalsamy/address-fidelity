@@ -327,6 +327,20 @@ for m, label in MODELS:
         _mis[label].append(100 * k / len(ids))
 mac("misHaikuMin", f"{min(_mis['Haiku']):.0f}"); mac("misHaikuMax", f"{max(_mis['Haiku']):.0f}")
 mac("misOpusSonnetMax", f"{max(_mis['Opus'] + _mis['Sonnet']):.0f}")
+# unlisted real towns (no exact GeoNames match): the realistic "unplaceable" case. First run; counts of n.
+_unk = [i for i in ids_ok if stratum[i] == "unknown"]
+mac("nUnknownOk", str(len(_unk)))
+_unk_right = []
+for m, label in MODELS + [FABLE]:
+    for p, plabel in PROMPTS:
+        pr = load(RES / f"pminus-{m}-{p}.jsonl")
+        if pr is None:
+            continue
+        mac(f"unkWrong{label}{plabel}", str(sum(outcome(pr, i) == "wrong" for i in _unk)))
+        mac(f"unkRight{label}{plabel}", str(sum(outcome(pr, i) == "right" for i in _unk)))
+        if label in ("Opus", "Sonnet", "Haiku", "Fable") and p == "plain":
+            _unk_right.append(100 * sum(outcome(pr, i) == "right" for i in _unk) / len(_unk))
+mac("unkRightClaudeConfMin", f"{min(_unk_right):.0f}")
 
 def real_runs(cond, m, p):
     runs = [load(RES / f"{cond}-{m}-{p}.jsonl")]
