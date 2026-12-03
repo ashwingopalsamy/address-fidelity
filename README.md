@@ -14,7 +14,7 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 - **Not only the country.** With the postcode removed, the confidence prompt makes Claude fill `PstCd` for 11–26% of real addresses (objects: under 10%), mostly the true postcode recalled from memory; Haiku's are wrong for 11% of addresses. MiniMax M3.1 Flash gives 34 of 108 invented towns a postcode.
 - **Other providers (one run each, exploratory).** Of 12 non-Claude models with both formats, the confidence-minus-objects interval excludes zero for 7. Four already name a country for 90% or more of invented towns without it (for Gemma 4 12B the score lowers it, 91% to 82%), and GPT-6 Luna barely moves.
 - **The score is a signal only for some models.** Claude gives its invented countries low confidence (Opus and Fable never above 0.85), as do Muse Spark 1.3, GLM 5.3 Flash and MiMo V2.6 Flash; Llama, MiniMax and Qwen3 14B give most of them 0.9+. Only for MiMo V2.6 Flash does a confidence cutoff beat a plain "do not guess" instruction on review, wrong and invented countries at once; that instruction costs 30–36% manual review without a postcode for Opus and Sonnet.
-- **Pending:** LongCat 2.5 (incomplete); the Qwen3 14B and Gemma 4 12B street control is committed (PR #6) but not yet in the paper; see [docs/FINDINGS.md](docs/FINDINGS.md#5-pending-placeholders).
+- **Pending:** LongCat 2.5 (incomplete); see [docs/FINDINGS.md](docs/FINDINGS.md#5-pending-placeholders).
 
 Plan and change log: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs, with every later amendment. Earlier write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
 
