@@ -7,7 +7,7 @@ import collections, json, math, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "results/v03"
-MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "llama3.1-8b"]
+MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "llama3.1-8b", "qwen3-14b", "gemma4-12b"]
 PLACEHOLDERS = {"XX", "ZZ"}  # user-assigned codes; any value that is not a two-letter code also counts as empty
 STRATA = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
 

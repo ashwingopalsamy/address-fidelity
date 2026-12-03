@@ -99,6 +99,7 @@ func main() {
 	baseURL := flag.String("base-url", "https://opencode.ai/inference/go/v1", "openai system: base URL")
 	keyEnv := flag.String("key-env", "OPENCODE_API_KEY", "openai system: env var holding the API key")
 	ollamaURL := flag.String("ollama-url", "http://localhost:11434", "Ollama base URL")
+	think := flag.String("think", "", "ollama only: true | false sends Ollama's think field explicitly; empty leaves the model default")
 	repeat := flag.Int("run", 0, "repeat number; appended to the system name as #N so the scorer pools repeats")
 	batch := flag.Bool("batch", false, "claude only: send all cases as one Message Batch (half price, asynchronous)")
 	resumeBatch := flag.String("resume-batch", "", "claude only: collect results of an already submitted batch id")
@@ -143,8 +144,11 @@ func main() {
 		if *model == "" {
 			log.Fatal("-model is required for ollama")
 		}
+		if *think != "" && *think != "true" && *think != "false" {
+			log.Fatalf("-think must be true or false, got %q", *think)
+		}
 		call = func(ctx context.Context, c bench.Case) (string, error) {
-			return callOllama(ctx, *ollamaURL, *model, prompt, c)
+			return callOllama(ctx, *ollamaURL, *model, prompt, *think, c)
 		}
 	case "gemini":
 		if *model == "" {
@@ -390,8 +394,8 @@ func runClaudeBatch(ctx context.Context, client anthropic.Client, model, prompt 
 	return raws, errs, stream.Err()
 }
 
-func callOllama(ctx context.Context, base, model, prompt string, c bench.Case) (string, error) {
-	body, _ := json.Marshal(map[string]any{
+func callOllama(ctx context.Context, base, model, prompt, think string, c bench.Case) (string, error) {
+	req := map[string]any{
 		"model":  model,
 		"stream": false,
 		"format": "json",
@@ -400,13 +404,17 @@ func callOllama(ctx context.Context, base, model, prompt string, c bench.Case) (
 			{"role": "user", "content": c.Input()},
 		},
 		"options": map[string]any{"temperature": 0},
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/api/chat", bytes.NewReader(body))
+	}
+	if think != "" {
+		req["think"] = think == "true"
+	}
+	body, _ := json.Marshal(req)
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/api/chat", bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	httpReq.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(httpReq)
 	if err != nil {
 		return "", err
 	}
