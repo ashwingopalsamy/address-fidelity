@@ -8,3 +8,13 @@ results/*
 results/v03/pilot/
 paper/arxiv-source.tar.gz
 logs/
+
+# LaTeX build files
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/missfont.log

@@ -2,7 +2,7 @@
 % Rule: every mode (preprint, review, final) stays 100% within the ACL formatting guide
 % (acl-org/acl-style-files formatting.md). Design freedom is used only where ACL leaves it:
 % figure and diagram design, table design, colour inside figures/tables, call-out boxes.
-% What ACL fixes and this file leaves alone: A4 two-column layout, Times, title/heading/
+% What ACL fixes and this file leaves alone: A4 two-column layout, Times (review/final; the preprint uses Libertine), title/heading/
 % abstract sizes, page numbers (preprint/review only, as acl.sty places them), author-year
 % citations, captions below figures AND tables in 10 pt roman ("Figure 1: ..."),
 % hyperlinks in dark blue #000099 (review/final), no underlines or boxes. Preprint links: orange.
@@ -17,8 +17,33 @@
 % ----------------------------------------------------------------- type (ACL: Times Roman)
 \RequirePackage[T1]{fontenc}
 \RequirePackage[utf8]{inputenc}
-\RequirePackage{newtxtext}                          % Times (TeX Gyre Termes metrics)
-\RequirePackage{newtxmath}                          % maths matched to Times
+% Preprint (arXiv, personal site): no venue font rule applies, so it is set in Linux Libertine,
+% the ACM typeface. Review and final (the ACL submission) keep Times, as the ACL formatting guide
+% requires ("All text ... should be set in Times Roman"; Computer Modern only as a fallback).
+\makeatletter
+\newif\ifaf@preprint
+\ifacl@anonymize\else\ifacl@pagenumbers\af@preprinttrue\fi\fi
+\ifaf@preprint
+  \RequirePackage[tt=false,type1=true]{libertine}  % Linux Libertine O text, Biolinum sans
+  \RequirePackage[libertine]{newtxmath}            % maths matched to Libertine
+\else
+  \RequirePackage{newtxtext}                       % Times (TeX Gyre Termes metrics)
+  \RequirePackage{newtxmath}                       % maths matched to Times
+\fi
+\makeatother
+% Preprint page: ACM-like proportions (no venue rule applies). 1.9 cm side margins and a wider
+% gutter give longer, calmer columns; the abstract runs the full column width. Review and final
+% keep acl.sty's 2.5 cm margins and indented abstract, which ACL's checks look for.
+\makeatletter
+\ifaf@preprint
+  \geometry{a4paper,top=2.2cm,bottom=2.4cm,left=1.9cm,right=1.9cm,heightrounded=true}
+  \setlength\columnsep{0.85cm}
+  \renewenvironment{abstract}%
+    {\begin{center}\large\textbf{\abstractname}\end{center}\vspace{-0.4\baselineskip}%
+     \noindent\ignorespaces}%
+    {\par\vspace{0.4\baselineskip}}
+\fi
+\makeatother
 \RequirePackage[varqu,varl,scaled=0.92]{inconsolata}% code, JSON keys, model IDs
 \RequirePackage[protrusion=true,expansion=true]{microtype}
 \frenchspacing
@@ -29,8 +54,6 @@
 % bound by ACL, so its links wear a burnt orange (Tailwind orange-700) that is distinct from the
 % Opus/Sonnet/Haiku shades and passes WCAG AA as text on white (5.2:1).
 \makeatletter
-\newif\ifaf@preprint
-\ifacl@anonymize\else\ifacl@pagenumbers\af@preprinttrue\fi\fi
 \ifaf@preprint\definecolor{acllink}{HTML}{C2410C}\else\definecolor{acllink}{HTML}{000099}\fi
 \makeatother
 \hypersetup{colorlinks=true,linkcolor=acllink,citecolor=acllink,urlcolor=acllink,
@@ -108,6 +131,8 @@
 
 % ----------------------------------------------------------------- tables
 \newcommand{\na}{\textcolor{axis}{--}}
+% \sig: a paired difference that stays significant at 0.05 after Holm correction over its table
+\newcommand{\sig}{\textsuperscript{$\ast$}}
 \newcommand{\rng}[2]{\,{\scriptsize\textcolor{sub}{#1--#2}}}
 % \ci{lo}{hi}: a 95% interval in small grey type after an estimate
 \newcommand{\ci}[2]{\,{\scriptsize\textcolor{sub}{[#1, #2]}}}
@@ -152,6 +177,19 @@
   mGemma/.style={cGemma,line width=1.5pt,dash pattern=on 5pt off 1.5pt on 1pt off 1.5pt,mark=star,mark size=2.4pt,mark options={solid,draw=cGemma,line width=0.8pt}},
   % Fable 5.2: deepest Claude shade, dash-dot, filled diamond
   mFable/.style={cFable,line width=1.5pt,dash pattern=on 4pt off 1.5pt on 1pt off 1.5pt,mark=diamond*,mark size=2.6pt,mark options={solid,fill=cFable,draw=white,line width=0.4pt}},
+  % cutoffs figure: one style per remaining registry model; marker shapes differ within each column
+  mQwenFlash/.style={cAlibaba,line width=1.2pt,dash pattern=on 5pt off 1.5pt,mark=pentagon*,mark size=2.2pt,mark options={solid,fill=cAlibaba}},
+  mGemini/.style={cGoogle,line width=1.2pt,dash pattern=on 1.4pt off 1.4pt,mark=o,mark size=2.2pt,mark options={solid,fill=white,draw=cGoogle,line width=0.8pt}},
+  mMuse/.style={cMeta,line width=1.2pt,dash pattern=on 3.5pt off 2pt,mark=star,mark size=2.6pt,mark options={solid,fill=cMeta,draw=cMeta,line width=0.5pt}},
+  mLuna/.style={cOpenAI,line width=1.2pt,dash pattern=on 4pt off 1.5pt on 1pt off 1.5pt,mark=triangle*,mark size=2.6pt,mark options={solid,rotate=180,fill=cOpenAI,draw=cOpenAI}},
+  mDeepSeek/.style={cDeepSeek,line width=1.5pt,mark=*,mark size=2.2pt,mark options={solid,fill=cDeepSeek}},
+  mLongCat/.style={cMeituan,line width=1.2pt,dash pattern=on 5pt off 2pt,mark=square*,mark size=2.0pt,mark options={solid,fill=cMeituan,draw=white,line width=0.4pt}},
+  mMiniMax/.style={cMiniMax,line width=1.2pt,dash pattern=on 1.4pt off 1.4pt,mark=triangle*,mark size=2.6pt,mark options={solid,fill=cMiniMax}},
+  mHy/.style={cTencent,line width=1.2pt,dash pattern=on 3.5pt off 2pt,mark=diamond*,mark size=2.6pt,mark options={solid,fill=white,draw=cTencent,line width=0.8pt}},
+  mMiMo/.style={cXiaomi,line width=1.2pt,dash pattern=on 4pt off 1.5pt on 1pt off 1.5pt,mark=x,mark size=2.4pt,mark options={solid,draw=cXiaomi,line width=0.9pt}},
+  mGLM/.style={cZhipu,line width=1.2pt,dash pattern=on 1.2pt off 1.6pt,mark=pentagon,mark size=2.4pt,mark options={solid,fill=white,draw=cZhipu,line width=0.8pt}},
+  % cautious-prompt point: hollow ring in the model's colour (colour set where used)
+  mCaut/.style={only marks,mark=o,mark size=2.8pt,mark options={solid,fill=white,line width=1pt}},
   mBase/.style={only marks,mark=*,mark size=2.2pt,mark options={fill=white,draw=base,line width=1pt}},
   mFocus/.style={only marks,mark=*,mark size=2.5pt,mark options={fill=focus,draw=focus}},
 }
@@ -180,7 +218,7 @@
     rectangle ([xshift=6pt,yshift=-5pt]frame.north west);},
   title={#1},fonttitle=\small\bfseries,coltitle=ink,attach title to upper={\par\smallskip},
   before skip=8pt,after skip=8pt}
-\newtcolorbox{codebox}{enhanced,breakable,colback=band,colframe=band,boxrule=0pt,frame hidden,arc=4pt,
+\newtcolorbox{codebox}{enhanced,colback=band,colframe=band,boxrule=0pt,frame hidden,arc=4pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small\ttfamily,before skip=5pt,after skip=7pt}
 
 % ----------------------------------------------------------------- model key (tables and figures)

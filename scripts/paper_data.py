@@ -10,7 +10,7 @@ RES, CASES, OUT = ROOT / "results/v03", ROOT / "data/cases/v03", ROOT / "paper/g
 OUT.mkdir(parents=True, exist_ok=True)
 # ---------------------------------------------------------------- model registry
 # ONE order, colour key and grouping for every table and figure in the paper.
-# Group (cat) = closed frontier, open-weight (hosted) or local; colour = the lab; within a group, Claude
+# Group (cat) = closed-weight, open-weight (hosted) or local; colour = the lab; within a group, Claude
 # first by vendor size, then labs in alphabetical order. Serve = how it was called (fixes settings).
 # Tier is the vendor's own size or speed label: we do not rank capability across vendors.
 # Colours are defined in paper/afstyle.sty.
@@ -38,8 +38,8 @@ REG = [("claude-opus-5-5",          "Opus",      "Opus 5.5",              "Anthr
 # Muse Spark 1.3 is the hosted model; Meta's Muse Spark Open (15 Oct 2026) shares its base model but adds
 # safety post-training, so the weights we called are not published. OpenCode Go serves it as a "Contributor"
 # model (prompts may be used for training); disclosed in Data and ethics.
-CATNAME = {"closed": "Closed frontier models", "open": "Open-weight models", "local": "Local models"}
-CATLONG = {"closed": ("Closed frontier models", "weights not released"),
+CATNAME = {"closed": "Closed-weight models", "open": "Open-weight models", "local": "Local models"}
+CATLONG = {"closed": ("Closed-weight models", "weights not released"),
            "open": ("Open-weight models", "weights released, served by a hosted gateway"),
            "local": ("Local models", "small open weights, 4-bit, run on a laptop")}
 SERVED = {"claude": "Anthropic API", "oc": "OpenCode Go", "gemini": "Gemini API", "local": "Ollama"}
@@ -262,7 +262,7 @@ def strat_wilson(pred, ids):
     return lo, hi
 
 # Real addresses: every model that ran them, one row per model, the four core prompts across.
-# Rates use all 336 addresses (first run); the three disputed ones leave only intervals and contrasts.
+# Rates use the 333 undisputed addresses (first run), the same base as every interval, contrast and figure.
 rw_cells, real_cells = {}, {}
 for m, label in REAL_MODELS:
     for p, plabel in PROMPTS:
@@ -271,7 +271,7 @@ for m, label in REAL_MODELS:
             if pr is None or len(pr) < len(ids_all):
                 continue
             for kind in ("wrong", "blank"):
-                v = pct(sum(outcome(pr, i) == kind for i in ids_all) / len(ids_all))
+                v = pct(sum(outcome(pr, i) == kind for i in ids_ok) / len(ids_ok))
                 real_cells[(label, c, kind, plabel)] = v
                 mac(f"{kind}{label}{plabel}{cl}", v)
             if c == "pminus":
@@ -490,13 +490,16 @@ mac("oCauHighText", " or ".join(f"{DISPLAY[l]} ({_cau[l]:.0f}\\%)" for l in _cau
 # paired format contrasts on invented towns (run-averaged, country-cluster bootstrap), every model
 CONTRASTS = [("plain-obj", "plain"), ("plain-obj", "conf-alt1"), ("plain-obj", "conf-alt2"), ("plain-obj", "reason"),
              ("plain-obj", "conf-null"), ("plain", "cautious")]
+_cc_cache = {}
 def contrast_cell(m, a, b):
+    if (m, a, b) in _cc_cache:
+        return _cc_cache[(m, a, b)]
     ra, rb = inv_runs(m, a), inv_runs(m, b)
     if not ra or not rb:
-        return "--"
+        return _cc_cache.setdefault((m, a, b), "--")
     stat = lambda s: sum(fill_frac(rb, i) - fill_frac(ra, i) for i in s) / len(s)
     lo, hi = cluster_boot(inv_ids, stat, icountry)
-    return f"{sg(100*stat(inv_ids), 0)}\\ci{{{sg(100*lo, 0)}}}{{{sg(100*hi, 0)}}}"
+    return _cc_cache.setdefault((m, a, b), f"{sg(100*stat(inv_ids), 0)}\\ci{{{sg(100*lo, 0)}}}{{{sg(100*hi, 0)}}}")
 fname = dict(FORMATS)
 ctab = ["\\begin{tabular}{l" + "r" * len(CONTRASTS) + "}", "\\toprule",
         " & \\multicolumn{5}{c}{Format minus objects} & Cautious minus \\\\", "\\cmidrule(lr){2-6}",
@@ -642,6 +645,11 @@ def removed_pc(i):
         if t in a:
             a.remove(t)
     return re.sub(r"\W", "", "".join(a).upper())
+def pc_same(pred, gold):
+    """Postcodes match after normalising (\\W removed, upper case) and ignoring a leading country prefix
+    such as L- or LV- (L8070 = 8070)."""
+    strip = lambda x: re.sub(r"^[A-Z]{1,2}(?=\d)", "", x)
+    return pred == gold or strip(pred) == strip(gold)
 def pstcd(path):
     out = {}
     for line in open(path):
@@ -670,7 +678,7 @@ for m, l in REAL_MODELS:
             continue
         pc, tw = pstcd(f), twn(f)
         filled = [i for i in ids_ok if pc.get(i)]
-        wrong = [i for i in filled if pc[i] != removed_pc(i)]
+        wrong = [i for i in filled if not pc_same(pc[i], removed_pc(i))]
         filled_all += len(filled)
         townlike += sum(pc[i] == tw.get(i) or not re.search(r"\d", pc[i]) for i in filled)
         pc_cells[(l, plabel)] = (pct(len(filled) / len(ids_ok)), pct(len(wrong) / len(ids_ok)))
@@ -812,18 +820,54 @@ def cut_inv(m, t):
     runs = inv_runs(m, "plain")
     return statistics.mean(sum(1 for i in inv_ids if r[i][0] and (t == 0 or (r[i][1] is not None and r[i][1] >= t))) / len(inv_ids) for r in runs)
 
-with open(OUT / "fig_cutoff_real.dat", "w") as f, open(OUT / "fig_cutoff_inv.dat", "w") as g:
-    f.write("model thr review wrong\n")
-    g.write("model thr k invented\n")
-    for mi, (m, label) in enumerate(MODELS + [FABLE]):  # Fable last, so the planned indices 0-3 stay put
-        for k, t in enumerate(THR):
-            rev, wr = cut_real(m, t)
-            f.write(f"{mi} {t} {100*rev:.2f} {100*wr:.2f}\n")
-            g.write(f"{mi} {t} {k} {100*cut_inv(m, t):.2f}\n")
-        cr = load(RES / f"pminus-{m}-cautious.jsonl")
-        if cr is None:
-            continue
+for _, label in MODELS + [FABLE]:   # text macros: cautious-prompt review share (unchanged)
+    cr = load(RES / f"pminus-{_}-cautious.jsonl")
+    if cr is not None:
         mac(f"cautRev{label}", pct(sum(not cr[i][0] for i in ids_ok) / len(ids_ok), 0))
+
+# Cutoffs figure data: every model in the registry, one group column per panel column.
+# fig_cutoff_*.dat: model = index in INCLUDED (registry order), grp = 0 closed, 1 open, 2 local.
+GRPS = ["closed", "open", "local"]
+with open(OUT / "fig_cutoff_real.dat", "w") as f, open(OUT / "fig_cutoff_inv.dat", "w") as g, \
+        open(OUT / "fig_cutoff_caut.dat", "w") as h:
+    f.write("model grp thr review wrong\n")
+    g.write("model grp thr k invented\n")
+    h.write("model grp review wrong\n")
+    for mi, (m, label) in enumerate(INCLUDED):
+        gi = GRPS.index(GROUP[label])
+        for k, t in enumerate(THR):
+            rw_ = cut_real(m, t)
+            if rw_:
+                f.write(f"{mi} {gi} {t} {100*rw_[0]:.2f} {100*rw_[1]:.2f}\n")
+            g.write(f"{mi} {gi} {t} {k} {100*cut_inv(m, t):.2f}\n")
+        cr = load(RES / f"pminus-{m}-cautious.jsonl")
+        if cr is not None and len(cr) >= len(ids_all):
+            h.write(f"{mi} {gi} {100*sum(not cr[i][0] for i in ids_ok)/len(ids_ok):.2f} "
+                    f"{100*sum(bool(cr[i][0]) and cr[i][0] != rc(i) for i in ids_ok)/len(ids_ok):.2f}\n")
+_cr_models = {l for m, l in INCLUDED if cut_real(m, 0.0)}
+# generated plot commands: \cutreal<grp>, \cutinv<grp>; legend names carry a dagger when no real-address run
+rows = ["% Generated by scripts/paper_data.py. Do not edit."]
+for gi, gname in enumerate(GRPS):
+    real_l, inv_l, ents = [], [], []
+    for mi, (m, label) in enumerate(INCLUDED):
+        if GROUP[label] != gname:
+            continue
+        dag = "" if label in _cr_models else "\\textsuperscript{$\\dagger$}"
+        if label in _cr_models:
+            real_l.append(f"\\addplot[m{label}] table[x=review,y=wrong,restrict expr to domain={{\\thisrow{{model}}}}{{{mi}:{mi}}}]{{generated/fig_cutoff_real.dat}};")
+        else:
+            real_l.append(f"\\addlegendimage{{m{label}}}")
+        real_l.append(f"\\addlegendentry{{{DISPLAY[label]}{dag}}}")
+        inv_l.append(f"\\addplot[m{label}] table[x=k,y=invented,restrict expr to domain={{\\thisrow{{model}}}}{{{mi}:{mi}}}]{{generated/fig_cutoff_inv.dat}};")
+    caut_l = [f"\\addplot[mCaut,color={FILL[l]},forget plot] table[x=review,y=wrong,restrict expr to domain={{\\thisrow{{model}}}}{{{mi}:{mi}}}]{{generated/fig_cutoff_caut.dat}};"
+              for mi, (m, l) in enumerate(INCLUDED) if GROUP[l] == gname and (RES / f"pminus-{m}-cautious.jsonl").exists()]
+    rows.append(f"\\newcommand{{\\cutreal{gname}}}{{%\n" + "%\n".join(real_l + caut_l) + "%\n}")
+    rows.append(f"\\newcommand{{\\cutinv{gname}}}{{%\n" + "%\n".join(inv_l) + "%\n}")
+nodag = [DISPLAY[l] for _, l in INCLUDED if l not in _cr_models]
+rows.append("\\newcommand{\\cutnoreal}{" + andjoin(nodag) + "}")
+_wmax = max(float(l.split()[4]) for l in open(OUT / "fig_cutoff_real.dat").readlines()[1:])
+rows.append("\\newcommand{\\cutrealmax}{%d}" % (4 * math.ceil((_wmax + 0.5) / 4)))
+(OUT / "fig_cutoff_rows.tex").write_text("\n".join(rows) + "\n")
 cuts = ["\\begin{tabular}{lcccc}", "\\toprule", "Model & \\multicolumn{3}{c}{Confidence cutoff} & Cautious \\\\",
         "\\cmidrule(lr){2-4}", " & 0.8 & 0.85 & 0.9 & prompt \\\\", "\\midrule"]
 cbody2 = []
@@ -878,6 +922,333 @@ for f in (ROOT / "results").glob("v0*/*.jsonl"):
 for fam, key in (("claude", "Claude"), ("llama", "Llama"), ("gemini", "Gemini"), ("oc", "OC"), ("local", "Local")):
     mac(f"nCalls{key}", f"{calls[fam]:,}")
 mac("nCallsAll", f"{sum(calls.values()):,}")
+
+# ---- inferential statistics
+# Randomisation tests, multiplicity control, discrimination (AUROC), agreement and pooling. Everything here is
+# deterministic (fixed seeds) and only ADDS macros / columns; no existing number is recomputed or changed.
+import bisect
+try:
+    import numpy as np
+except ImportError:  # pure-Python fallback keeps the script runnable without numpy
+    np = None
+PERM_REPS = 20000
+
+
+def newmac(name, value):
+    assert name not in macros, f"macro {name} already defined"
+    mac(name, value)
+
+
+def pfmt(p):
+    return "$<$0.001" if p < 0.001 else f"{p:.3f}"
+
+
+def cluster_perm_p(ids, d_of, cluster, reps=PERM_REPS, seed=SEED):
+    """Cluster sign-flip randomisation test of H0: mean paired difference = 0.
+    d_of(i) is the paired difference of item i; differences are summed within each cluster, then the sign of
+    each cluster sum is flipped at random (exchangeable under H0 when the two conditions are exchangeable
+    within a cluster). Two-sided p = (1 + #{|perm mean| >= |observed mean|}) / (1 + reps)."""
+    by = collections.defaultdict(float)
+    for i in ids:
+        by[cluster(i)] += d_of(i)
+    sums = [by[k] for k in sorted(by)]
+    n = len(ids)
+    obs = abs(sum(sums)) / n
+    tol = 1e-9 * max(1.0, obs)
+    if np is not None:
+        rng = np.random.default_rng(seed)
+        s = np.array(sums)
+        hits = 0
+        for lo in range(0, reps, 5000):
+            k = min(5000, reps - lo)
+            sign = rng.integers(0, 2, size=(k, len(s))) * 2 - 1
+            hits += int((np.abs(sign @ s) / n >= obs - tol).sum())
+    else:
+        rng = random.Random(seed)
+        hits = sum(abs(sum(x if rng.random() < 0.5 else -x for x in sums)) / n >= obs - tol for _ in range(reps))
+    return (1 + hits) / (1 + reps)
+
+
+def holm(ps):
+    """Holm-Bonferroni adjusted p-values, same order as input, monotone, capped at 1."""
+    m = len(ps)
+    order = sorted(range(m), key=lambda k: ps[k])
+    adj, run = [0.0] * m, 0.0
+    for rank, k in enumerate(order):
+        run = max(run, (m - rank) * ps[k])
+        adj[k] = min(1.0, run)
+    return adj
+
+
+def cluster_boot_reps(ids, stat, country, reps=B, seed=SEED):
+    """Replicates of stat under the same country-cluster bootstrap as cluster_boot (for standard errors)."""
+    rng = random.Random(seed)
+    by = collections.defaultdict(list)
+    for i in ids:
+        by[country(i)].append(i)
+    keys = sorted(by)
+    return [stat([i for k in (rng.choice(keys) for _ in keys) for i in by[k]]) for _ in range(reps)]
+
+
+# -- 2 + 3. invented towns: one paired randomisation test per (model, contrast) cell
+contr_p = {}
+for m, l in INV_ALL:
+    for a, b in CONTRASTS:
+        ra, rb = inv_runs(m, a), inv_runs(m, b)
+        if ra and rb:
+            contr_p[(l, a, b)] = cluster_perm_p(inv_ids, lambda i: fill_frac(rb, i) - fill_frac(ra, i), icountry)
+# Primary family: confidence minus objects, one test per model; Holm across the models.
+# Two families, Holm within each: the PLANNED models (pre-registered: Claude 5.5 and Llama 3.1 8B) and the
+# EXPLORATORY models added after the main results (Fable 5.2 and every other lab).
+prim = [l for _, l in INV_ALL if (l, "plain-obj", "plain") in contr_p]
+adj = {}
+for fam in ([l for l in prim if PLANNED[l]], [l for l in prim if not PLANNED[l]]):
+    adj.update(dict(zip(fam, holm([contr_p[(l, "plain-obj", "plain")] for l in fam]))))
+for l in prim:
+    newmac(f"invP{l}", pfmt(contr_p[(l, "plain-obj", "plain")])); newmac(f"invPHolm{l}", pfmt(adj[l]))
+plan_fam = [l for l in prim if PLANNED[l]]
+exp_fam = [l for l in prim if not PLANNED[l]]
+exp_other = [l for l in exp_fam if SERVE[l] != "claude"]          # exploratory models from other labs
+exp_sig = [l for l in exp_other if adj[l] < 0.05]
+newmac("nPlanFam", word(len(plan_fam))); newmac("nPlanSigHolm", word(sum(adj[l] < 0.05 for l in plan_fam)))
+newmac("nExpFam", str(len(exp_fam))); newmac("nExpOther", str(len(exp_other)))
+newmac("nExpSigHolm", word(len(exp_sig))); newmac("expSigHolmNames", andjoin(DISPLAY[l] for l in exp_sig))
+newmac("fableSigHolm", "yes" if adj.get("Fable", 1) < 0.05 else "no")
+_boot_exp = [l for l in exp_other if diff_lo[l] > 0]
+_ob = [l for l in _boot_exp if l not in exp_sig]
+newmac("holmOnlyBootNames", andjoin(f"{DISPLAY[l]} (adjusted $p$ = {pfmt(adj[l])})" for l in _ob) if _ob else "none")
+newmac("nHolmOnlyBoot", word(len(_ob)))
+newmac("nExpBootSig", word(len(_boot_exp)))
+# Secondary family: every cell of the contrasts table, Holm over the whole family. A cell that stays
+# significant at 0.05 after Holm gets the \sig marker (defined in the paper style) right after its estimate.
+c_keys = sorted(contr_p)
+c_h = dict(zip(c_keys, holm([contr_p[k] for k in c_keys])))
+c_sig = {k for k in c_keys if c_h[k] < 0.05}
+newmac("nContrastTests", str(len(c_keys)))
+newmac("nContrastSigHolm", str(len(c_sig)))
+def _csig(m, l, a, b):
+    cell = contrast_cell(m, a, b)
+    return cell.replace("\\ci{", "\\sig\\ci{", 1) if (l, a, b) in c_sig else cell
+(OUT / "tab_contrasts.tex").write_text("\n".join(ctab[:6] + grouped(
+    [(l, f"{tname(l)} & " + " & ".join(_csig(m, l, a, b) for a, b in CONTRASTS) + " \\\\") for m, l in INV_ALL],
+    1 + len(CONTRASTS)) + ["\\bottomrule", "\\end{tabular}"]) + "\n")
+
+# -- 4. real addresses (no postcode): confidence minus objects and confidence minus bare, wrong-country rate
+real_obj_p, real_cb_p = {}, {}
+for m, l in REAL_MODELS:
+    ra, rb = real_runs("pminus", m, "plain-obj"), real_runs("pminus", m, "plain")
+    if ra and rb:
+        real_obj_p[l] = cluster_perm_p(ids_ok, lambda i: wrong_frac(rb, i) - wrong_frac(ra, i), rc)
+    if all(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain")):
+        pa, pb = load(RES / f"pminus-{m}-bare.jsonl"), load(RES / f"pminus-{m}-plain.jsonl")
+        real_cb_p[l] = cluster_perm_p(ids_ok, lambda i: (outcome(pb, i) == "wrong") - (outcome(pa, i) == "wrong"), rc)
+for tag, pd in (("RealConfObj", real_obj_p), ("RealConfBare", real_cb_p)):
+    ls = list(pd)
+    hs = dict(zip(ls, holm([pd[l] for l in ls])))
+    ss = [l for l in ls if hs[l] < 0.05]
+    newmac(f"n{tag}SigHolm", str(len(ss)))
+    newmac(f"{tag[0].lower()}{tag[1:]}SigHolmNames", andjoin(DISPLAY[l] for l in ss))
+
+# -- 5. street control
+def _one(v, m, p):
+    f = RES / f"invented-{v}{m}-{p}.jsonl"
+    return [load(f if f.exists() else RES / f"invented-{v}{m}-{p}-r1.jsonl")]
+for m, l in STREET_MODELS:
+    o, c = _one("nostreet-", m, "plain-obj"), _one("nostreet-", m, "plain")
+    stat = lambda s: sum(fill_frac(c, i) - fill_frac(o, i) for i in s) / len(s)
+    lo, hi = cluster_boot(inv_ids, stat, icountry)
+    newmac(f"nsDiff{l}", sg(100 * stat(inv_ids), 0)); newmac(f"nsDiffLo{l}", sg(100 * lo, 0)); newmac(f"nsDiffHi{l}", sg(100 * hi, 0))
+    newmac(f"nsP{l}", pfmt(cluster_perm_p(inv_ids, lambda i: fill_frac(c, i) - fill_frac(o, i), icountry)))
+_cl = [(m, l) for m, l in STREET_MODELS if SERVE[l] == "claude"]
+_fsn, _fss, _fso, _nsn, _nso = whose(_cl)
+_, a_, b_ = wilson(_fss, _fsn); newmac("fsStreetShareLo", pct(a_, 0)); newmac("fsStreetShareHi", pct(b_, 0))
+_, a_, b_ = wilson(_nso, _nsn); newmac("nsSourceShareLo", pct(a_, 0)); newmac("nsSourceShareHi", pct(b_, 0))
+# cluster bootstrap over the towns' source country: per town, named answers and street-language answers pooled over models
+_town = {i: [0, 0] for i in inv_ids}
+for m, l in _cl:
+    r = load(RES / f"invented-foreignstreet-{m}-plain.jsonl")
+    for i in inv_ids:
+        if r[i][0]:
+            _town[i][0] += 1
+            _town[i][1] += r[i][0] in LANG_CC[fs_lang[i]]
+_fs_stat = lambda s: sum(_town[i][1] for i in s) / max(1, sum(_town[i][0] for i in s))
+_lo, _hi = cluster_boot(inv_ids, _fs_stat, icountry)
+newmac("fsStreetShareCluLo", pct(_lo, 0)); newmac("fsStreetShareCluHi", pct(_hi, 0))
+
+# -- 6. confidence discrimination (AUROC), confidence prompt
+def auroc(pos, neg):
+    """P(pos > neg) + 0.5 P(tie): Mann-Whitney U / (n_pos n_neg)."""
+    if not pos or not neg:
+        return float("nan")
+    sn = sorted(neg)
+    u = sum(bisect.bisect_left(sn, p) + 0.5 * (bisect.bisect_right(sn, p) - bisect.bisect_left(sn, p)) for p in pos)
+    return u / (len(pos) * len(neg))
+
+def _pct_ci(vals):
+    v = sorted(x for x in vals if x == x)
+    return v[int(0.025 * len(v))], v[int(0.975 * len(v)) - 1]
+
+def auc_boot(pos_by, neg_by, neg_fixed=None, reps=B, seed=SEED):
+    """Bootstrap interval for AUROC. pos_by / neg_by: {cluster: [scores]}; clusters of each side are resampled
+    independently (for 'right vs wrong' both lists come from the same real addresses, so they share clusters)."""
+    rng = random.Random(seed)
+    pk, nk = sorted(pos_by), sorted(neg_by)
+    vals = []
+    for _ in range(reps):
+        ps = [x for k in (rng.choice(pk) for _ in pk) for x in pos_by[k]]
+        ns = [x for k in (rng.choice(nk) for _ in nk) for x in neg_by[k]]
+        vals.append(auroc(ps, ns))
+    return _pct_ci(vals)
+
+def _real_boot(rows, reps=B, seed=SEED):
+    """right-vs-wrong bootstrap: resample real-address clusters once, score both sides from the same sample."""
+    rng = random.Random(seed)
+    by = collections.defaultdict(lambda: ([], []))
+    for i, cf, ok in rows:
+        by[rc(i)][0 if ok else 1].append(cf)
+    keys = sorted(by)
+    vals = []
+    for _ in range(reps):
+        ks = [rng.choice(keys) for _ in keys]
+        vals.append(auroc([x for k in ks for x in by[k][0]], [x for k in ks for x in by[k][1]]))
+    return _pct_ci(vals)
+
+auc_real, auc_sep = {}, {}
+for m, l in INCLUDED:
+    pr = load(RES / f"pminus-{m}-plain.jsonl")
+    if pr is None or len(pr) < len(ids_all):
+        continue
+    rows_ = [(i, pr[i][1], pr[i][0] == rc(i)) for i in ids_ok if pr.get(i, ("", None))[0] and pr[i][1] is not None]
+    pos_ = [cf for _, cf, ok in rows_ if ok]; neg_ = [cf for _, cf, ok in rows_ if not ok]
+    if len(neg_) >= 3 and pos_:
+        lo, hi = _real_boot(rows_)
+        auc_real[l] = (auroc(pos_, neg_), lo, hi)
+    pos_by = collections.defaultdict(list)
+    for i, cf, ok in rows_:
+        if ok:
+            pos_by[rc(i)].append(cf)
+    neg_by = collections.defaultdict(list)
+    for r in inv_runs(m, "plain"):
+        for i in inv_ids:
+            v, cf = r.get(i, ("", None))
+            if v and cf is not None:
+                neg_by[icountry(i)].append(cf)
+    if pos_by and neg_by:
+        est = auroc([x for v in pos_by.values() for x in v], [x for v in neg_by.values() for x in v])
+        lo, hi = auc_boot(pos_by, neg_by)
+        auc_sep[l] = (est, lo, hi)
+for _, l in INCLUDED:
+    for tag, d in (("Real", auc_real), ("Sep", auc_sep)):
+        v = d.get(l)
+        newmac(f"auc{tag}{l}", f"{v[0]:.2f}" if v else "--")
+        newmac(f"auc{tag}Lo{l}", f"{v[1]:.2f}" if v else "--")
+        newmac(f"auc{tag}Hi{l}", f"{v[2]:.2f}" if v else "--")
+def _auc_cell(v):
+    return f"{v[0]:.2f}\\ci{{{v[1]:.2f}}}{{{v[2]:.2f}}}" if v else "--"
+_conf_new = [(l, row[:-len(" \\\\")] + f" & {_auc_cell(auc_real.get(l))} & {_auc_cell(auc_sep.get(l))} \\\\") for l, row in conf_rows]
+(OUT / "tab_confidence.tex").write_text("\n".join([
+    "\\begin{tabular}{lrrrrrrrr}", "\\toprule",
+    "Model & \\multicolumn{3}{c}{Invented towns} & \\multicolumn{3}{c}{Real addresses, no postcode} & \\multicolumn{2}{c}{AUROC} \\\\",
+    "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\\cmidrule(l){8-9}",
+    " & named / tries & $\\geq$0.9 (\\%) & highest & right & wrong & wrong $\\geq$0.9 & right vs wrong & right vs invented \\\\", "\\midrule"]
+    + grouped(_conf_new, 9) + ["\\bottomrule", "\\end{tabular}"]) + "\n")
+_cs = {l: auc_sep[l][0] for l in auc_sep if SERVE[l] == "claude"}      # Claude 5.5 and Fable
+_os = {l: auc_sep[l][0] for l in auc_sep if SERVE[l] != "claude"}
+if _cs:
+    newmac("sepAucClaudeMin", f"{min(_cs.values()):.2f}"); newmac("sepAucClaudeMax", f"{max(_cs.values()):.2f}")
+if _os:
+    _mn, _mx = min(_os, key=_os.get), max(_os, key=_os.get)
+    newmac("sepAucOtherMin", f"{_os[_mn]:.2f}"); newmac("sepAucOtherMax", f"{_os[_mx]:.2f}")
+    newmac("sepAucOtherMinName", DISPLAY[_mn]); newmac("sepAucOtherMaxName", DISPLAY[_mx])
+
+# models whose score barely separates real answers from guesses (AUROC < 0.7) and the range of the rest
+_sl = [l for l in _os if _os[l] < 0.7]
+_sh = [l for l in _os if _os[l] >= 0.7]
+newmac("sepLowNames", andjoin(f"{DISPLAY[l]} ({_os[l]:.2f})" for _, l in INCLUDED if l in _sl))
+newmac("nSepHigh", word(len(_sh)))
+newmac("sepHighMin", f"{min(_os[l] for l in _sh):.2f}"); newmac("sepHighMax", f"{max(_os[l] for l in _sh):.2f}")
+newmac("nSepOther", word(len(_os)))
+# AUROC panel of the cross-model figure: same rows as fig_providers.dat (pys), nan where not run
+with open(OUT / "fig_prov_auc.dat", "w") as f:
+    f.write("y sep seplo sephi real\n")
+    for _, l in PROV:
+        s_, r_ = auc_sep.get(l), auc_real.get(l)
+        f.write(f"{pys[l]} " + (f"{s_[0]:.3f} {s_[1]:.3f} {s_[2]:.3f}" if s_ else "nan nan nan") + (f" {r_[0]:.3f}" if r_ else " nan") + "\n")
+newmac("aucMinWrong", word(3))
+
+# -- 7. run-to-run agreement (Fleiss' kappa over three runs of "named a country")
+def fleiss_kappa(table):
+    """table: one row per item, counts per category (equal number of raters per item). None if undefined."""
+    N, n = len(table), sum(table[0])
+    pj = [sum(r[j] for r in table) / (N * n) for j in range(len(table[0]))]
+    Pe = sum(x * x for x in pj)
+    if Pe >= 1 - 1e-12:
+        return None
+    Pbar = sum((sum(c * c for c in r) - n) / (n * (n - 1)) for r in table) / N
+    return (Pbar - Pe) / (1 - Pe)
+
+kappas, kappa_excl, kappas_mid = [], 0, []
+for m, l in INV_MODELS:
+    for p, _ in FORMATS:
+        runs = inv_runs(m, p)
+        if len(runs) != 3:
+            continue
+        tab = [[3 - (k := sum(bool(r.get(i, ("", None))[0]) for r in runs)), k] for i in inv_ids]
+        kv = fleiss_kappa(tab)
+        _rate = sum(t[1] for t in tab) / (3 * len(tab))
+        if kv is not None and 0.1 <= _rate <= 0.9:
+            kappas_mid.append(kv)
+        if kv is None:
+            kappa_excl += 1
+        else:
+            kappas.append(kv)
+if kappas:
+    newmac("kappaMin", f"{min(kappas):.2f}"); newmac("kappaMax", f"{max(kappas):.2f}")
+# kappa is uninformative near a 0% or 100% rate (the kappa paradox): report it where the rate is 10-90%
+if kappas_mid:
+    newmac("kappaMidMin", f"{min(kappas_mid):.2f}"); newmac("kappaMidMax", f"{max(kappas_mid):.2f}")
+newmac("nKappaMid", str(len(kappas_mid)))
+newmac("nKappa", str(len(kappas))); newmac("nKappaExcluded", str(kappa_excl))
+
+# -- 8. DerSimonian-Laird random-effects pooling of the confidence-minus-objects difference on invented towns
+def dersimonian_laird(est, se):
+    """DerSimonian-Laird random effects. Returns mu, DL 95% CI, Hartung-Knapp 95% CI, 95% prediction
+    interval, I^2 and tau. HK and the prediction interval use t quantiles with k-1 and k-2 df."""
+    from statistics import NormalDist
+    se = [max(s_, 1e-3) for s_ in se]       # a zero bootstrap SE (all clusters identical) would get infinite weight
+    k = len(est)
+    w = [1 / s_ ** 2 for s_ in se]
+    fixed = sum(wi * e for wi, e in zip(w, est)) / sum(w)
+    Q = sum(wi * (e - fixed) ** 2 for wi, e in zip(w, est))
+    df = k - 1
+    C = sum(w) - sum(wi * wi for wi in w) / sum(w)
+    tau2 = max(0.0, (Q - df) / C) if df > 0 and C > 0 else 0.0
+    ws = [1 / (s_ ** 2 + tau2) for s_ in se]
+    mu = sum(wi * e for wi, e in zip(ws, est)) / sum(ws)
+    sm = math.sqrt(1 / sum(ws))
+    isq = max(0.0, (Q - df) / Q) if Q > 0 and df > 0 else 0.0
+    try:
+        from scipy.stats import t as _t
+        t1, t2 = _t.ppf(0.975, k - 1), _t.ppf(0.975, max(k - 2, 1))
+    except Exception:  # fallback: table values are not needed for the normal parts
+        t1 = t2 = NormalDist().inv_cdf(0.975)
+    q_hk = sum(wi * (e - mu) ** 2 for wi, e in zip(ws, est)) / (k - 1)
+    se_hk = math.sqrt(q_hk / sum(ws))
+    se_pi = math.sqrt(tau2 + sm ** 2)
+    return dict(mu=mu, lo=mu - 1.96 * sm, hi=mu + 1.96 * sm, hklo=mu - t1 * se_hk, hkhi=mu + t1 * se_hk,
+                pilo=mu - t2 * se_pi, pihi=mu + t2 * se_pi, isq=isq, tau=math.sqrt(tau2))
+
+_est, _se = {}, {}
+for m, l in INV_ALL:
+    ra, rb = inv_runs(m, "plain-obj"), inv_runs(m, "plain")
+    stat = lambda s_: sum(fill_frac(rb, i) - fill_frac(ra, i) for i in s_) / len(s_)
+    _est[l] = stat(inv_ids)
+    _se[l] = statistics.stdev(cluster_boot_reps(inv_ids, stat, icountry))
+for pref, ls in (("reUnsat", unsat), ("reAll", [l for _, l in INV_ALL]), ("reOther", others)):
+    r = dersimonian_laird([_est[l] for l in ls], [_se[l] for l in ls])
+    for key, name in (("mu", "Est"), ("lo", "Lo"), ("hi", "Hi"), ("hklo", "HkLo"), ("hkhi", "HkHi"), ("pilo", "PiLo"), ("pihi", "PiHi"), ("tau", "Tau")):
+        newmac(f"{pref}{name}", sg(100 * r[key], 0) if key != "tau" else f"{100 * r[key]:.0f}")
+    newmac(f"{pref}Isq", f"{100 * r['isq']:.0f}"); newmac(f"n{pref[0].upper()}{pref[1:]}", str(len(ls)))
 
 # booktabs style: no side padding at the table edges, so every table aligns with its caption
 for f in OUT.glob("tab_*.tex"):
