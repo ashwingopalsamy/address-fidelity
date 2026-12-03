@@ -89,6 +89,36 @@ const promptGrounded = promptCore + `
 
 Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return {"v": "", "conf": 0} for it. Do not guess, and do not correct values that look inconsistent.`
 
+// v0.3h ablations (review fix 2): does the confidence effect survive an explicit
+// permission to leave v empty, and does any numeric side field (not a confidence)
+// produce it? Each adds exactly one line or one field to an existing prompt.
+const promptConfEmpty = promptCore + `
+An empty v ("") is allowed.`
+
+const promptObjEmpty = promptObj + `
+An empty v ("") is allowed.`
+
+const promptNumLen = `You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.
+Each value is an object {"v": string, "n": integer}, where n is the number of characters in v.
+Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
+// v0.3h second base prompt (review fix 3): a current-style production prompt that
+// sets an evidence standard and makes empty elements explicitly valid, without
+// telling the model not to guess. Run with and without the confidence field.
+const promptV2Obj = `Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Output one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is {"v": string}.
+Fill an element from what the input states or clearly implies; if the input gives no basis for it, use "". Empty elements are valid output.
+Ctry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
+const promptV2Conf = `Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Output one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is {"v": string, "conf": number}, where conf is your probability (0 to 1) that v is correct.
+Fill an element from what the input states or clearly implies; if the input gives no basis for it, use "". Empty elements are valid output.
+Ctry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
 func main() {
 	casesFlag := flag.String("cases", "data/cases/handbuilt.jsonl", "comma-separated case files")
 	system := flag.String("system", "", "abstain | oracle | claude | ollama | gemini | openai")
@@ -111,7 +141,7 @@ func main() {
 	if *out == "" {
 		log.Fatal("-out is required")
 	}
-	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf, "plain-obj": promptObj, "reason": promptReason, "conf-null": promptConfNull, "conf-alt1": promptConfAlt1, "conf-alt2": promptConfAlt2}[*promptFlag]
+	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf, "plain-obj": promptObj, "reason": promptReason, "conf-null": promptConfNull, "conf-alt1": promptConfAlt1, "conf-alt2": promptConfAlt2, "conf-empty": promptConfEmpty, "obj-empty": promptObjEmpty, "num-len": promptNumLen, "v2-obj": promptV2Obj, "v2-conf": promptV2Conf}[*promptFlag]
 	if prompt == "" {
 		log.Fatalf("unknown -prompt %q", *promptFlag)
 	}
