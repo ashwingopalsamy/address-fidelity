@@ -1,0 +1,40 @@
+% Dumbbell: per model, objects (open marker) -> objects + confidence (filled marker), in the
+% model family's brand colour, with 95% bootstrap intervals as thin whiskers.
+\newcommand{\dumbrow}[2]{% #1 = row y, #2 = colour
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
+    error bar style={#2!22!white, line width=3.4pt}, error mark=none]
+    table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{obj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
+    error bar style={#2, line width=0.5pt}, error mark=none]
+    table[x=obj, y=y, x error minus expr=\thisrow{obj}-\thisrow{objlo}, x error plus expr=\thisrow{objhi}-\thisrow{obj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
+    error bar style={#2, line width=0.5pt}, error mark=none]
+    table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{conflo}, x error plus expr=\thisrow{confhi}-\thisrow{conf}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[forget plot, only marks, mark=*, mark size=2.2pt, mark options={fill=white, draw=#2, line width=1pt}]
+    table[x=obj, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[forget plot, only marks, mark=*, mark size=2.5pt, mark options={fill=#2, draw=#2}]
+    table[x=conf, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\pgfplotstableread{../generated/fig_teaser.dat}\teaser
+\begin{axis}[af, width=\linewidth-2.3cm, height=3.0cm, scale only axis,
+  xmin=0, xmax=100, ymin=-0.55, ymax=3.75, xtick={0,25,50,75,100}, xmajorgrids,
+  xticklabel={\pgfmathprintnumber{\tick}\%},
+  ytick={0,1,2,3}, yticklabels={Llama 3.1 8B,Haiku 5.5,Sonnet 5.5,Opus 5.5},
+  yticklabel style={font=\figlabelfont,color=ink},
+  axis x line*=bottom, y axis line style={draw=none}, clip=false,
+  xlabel={Invented towns given a country}]
+\dumbrow{3}{cOpus}
+\dumbrow{2}{cSonnet}
+\dumbrow{1}{cHaiku}
+\dumbrow{0}{cLlama}
+% legend for the two conditions, in ink
+\node[af tag, anchor=south] at (axis cs:\invOpusObjects,3.3) {$\circ$ objects};
+\node[af tag, anchor=south east, text=ink] at (axis cs:102,3.3) {$\bullet$ + confidence};
+\end{axis}
+\end{tikzpicture}
+\caption{\draft{Lead sentence: the headline result.} \draft{Caption body: what the points and bars are.}}
+\label{fig:teaser}
+\end{figure}

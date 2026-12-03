@@ -294,6 +294,20 @@ with open(OUT / "fig_invented.dat", "w") as f:
             vals += [f"{100*mean:.1f}", f"{100*(mean-lo):.1f}", f"{100*(hi-mean):.1f}"]
         f.write(f"{k} " + " ".join(vals) + "\n")
 
+# design template data (additive): teaser dumbbell and format heatmap
+with open(OUT / "fig_teaser.dat", "w") as f:
+    f.write("y obj objlo objhi conf conflo confhi\n")
+    for k, (_, l) in enumerate(MODELS):
+        o, c = fig[(l, "plain-obj")], fig[(l, "plain")]
+        f.write(f"{len(MODELS) - 1 - k} {100*o[0]:.1f} {100*o[1]:.1f} {100*o[2]:.1f} {100*c[0]:.1f} {100*c[1]:.1f} {100*c[2]:.1f}\n")
+with open(OUT / "fig_heat.dat", "w") as f:
+    f.write("x y v\n")
+    for k, (p, _) in enumerate(FORMATS):
+        for j, (_, l) in enumerate(MODELS):
+            v = fig.get((l, p))
+            f.write(f"{k} {len(MODELS) - 1 - j} {100*v[0]:.0f}\n" if v else f"{k} {len(MODELS) - 1 - j} -1\n")
+        f.write("\n")
+
 # ------------------------------------------- confidence signal and cutoffs
 THR = [0.0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
 medians = {}

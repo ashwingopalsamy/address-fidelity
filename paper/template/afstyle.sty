@@ -1,0 +1,167 @@
+% afstyle.sty -- design layer for the address-fidelity paper, on top of the unmodified acl.sty.
+% Rule: every mode (preprint, review, final) stays 100% within the ACL formatting guide
+% (acl-org/acl-style-files formatting.md). Design freedom is used only where ACL leaves it:
+% figure and diagram design, table design, colour inside figures/tables, call-out boxes.
+% What ACL fixes and this file leaves alone: A4 two-column layout, Times, title/heading/
+% abstract sizes, page numbers (preprint/review only, as acl.sty places them), author-year
+% citations, captions below figures AND tables in 10 pt roman ("Figure 1: ..."),
+% hyperlinks in dark blue #000099 (review/final), no underlines or boxes. Preprint links: orange.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{afstyle}[2026/12/03 address-fidelity paper design, ACL-compliant]
+
+\makeatletter
+\newif\ifaf@anon \ifacl@anonymize\af@anontrue\fi
+\newcommand{\IfAnon}[2]{\ifaf@anon#1\else#2\fi}
+\makeatother
+
+% ----------------------------------------------------------------- type (ACL: Times Roman)
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{newtxtext}                          % Times (TeX Gyre Termes metrics)
+\RequirePackage{newtxmath}                          % maths matched to Times
+\RequirePackage[varqu,varl,scaled=0.92]{inconsolata}% code, JSON keys, model IDs
+\RequirePackage[protrusion=true,expansion=true]{microtype}
+\frenchspacing
+
+% ----------------------------------------------------------------- hyperlinks (ACL: #000099, not boxed)
+\RequirePackage{xcolor}
+% Review and final (the ACL submission modes) keep ACL's dark blue. The arXiv preprint is not
+% bound by ACL, so its links wear a burnt orange (Tailwind orange-700) that is distinct from the
+% Opus/Sonnet/Haiku shades and passes WCAG AA as text on white (5.2:1).
+\makeatletter
+\newif\ifaf@preprint
+\ifacl@anonymize\else\ifacl@pagenumbers\af@preprinttrue\fi\fi
+\ifaf@preprint\definecolor{acllink}{HTML}{C2410C}\else\definecolor{acllink}{HTML}{000099}\fi
+\makeatother
+\hypersetup{colorlinks=true,linkcolor=acllink,citecolor=acllink,urlcolor=acllink,
+  pdflang={en-GB},pdfdisplaydoctitle=true}
+\RequirePackage{xurl}
+\RequirePackage{fontawesome5}
+
+% ----------------------------------------------------------------- figure palette
+% Model families wear their own brand colour, so a reader can tell family at a glance;
+% within a family, models differ by shade AND marker, and every series also differs by
+% marker/fill/dash (ACL: never rely on colour alone).
+%   Claude  #D97757  official: claude.ai favicon.svg spark fill; Anthropic brand guidelines
+%   Llama   #0082FB  Meta logo blue (third-party SVG; Meta publishes no hex) -- verify before print
+%   Qwen    #615CED  violet (third-party only; sources conflict)            -- verify before use
+%   Gemma   #446EFF  Gemma logo gradient mid-stop (third-party SVG)          -- verify before use
+% Neutrals are cool slate greys: serious, quiet, and neutral to every brand colour.
+\definecolor{ink}{HTML}{0F172A}       % figure text (slate 900)
+\definecolor{sub}{HTML}{475569}       % secondary text, tick labels
+\definecolor{axis}{HTML}{94A3B8}      % axes, faint marks (slate 400)
+\definecolor{gridc}{HTML}{E2E8F0}     % gridlines, separators (slate 200)
+\definecolor{band}{HTML}{F1F5F9}      % bands, box fills (slate 100)
+% Claude family: one hue, three depths (Opus darkest -> Haiku lightest)
+\definecolor{cClaude}{HTML}{D97757}
+\definecolor{cOpus}{HTML}{8C3315}
+\definecolor{cSonnet}{HTML}{D97757}
+\definecolor{cHaiku}{HTML}{F0A97A}
+\definecolor{cHaikuEdge}{HTML}{C2602F}
+% other families
+\definecolor{cLlama}{HTML}{0082FB}
+\definecolor{cQwen}{HTML}{615CED}
+\definecolor{cGemma}{HTML}{446EFF}
+% roles
+\definecolor{focus}{HTML}{0F172A}     % emphasis inside a figure (ink, not a brand colour)
+\definecolor{focuslight}{HTML}{E2E8F0}
+\definecolor{base}{HTML}{94A3B8}
+% accent: one warm cue per diagram (the outcome that matters). Brighter and redder than the
+% Claude shades, so it never reads as a model.
+\definecolor{accent}{HTML}{DC5426}
+
+% ----------------------------------------------------------------- structure
+\RequirePackage{amsmath}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage{colortbl}
+\RequirePackage{tabularx}
+\RequirePackage{ragged2e}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\RequirePackage{enumitem}
+\setlist{itemsep=1.5pt,topsep=3pt,parsep=0pt}
+\RequirePackage{needspace}
+
+% ----------------------------------------------------------------- captions (ACL: below, 10 pt roman, "Figure 1:")
+\RequirePackage{caption}
+\captionsetup{font=small,labelfont=normalfont,textfont=normalfont,labelsep=colon,
+  justification=justified,singlelinecheck=true,skip=6pt,position=below}
+\captionsetup[table]{position=below}
+
+% ----------------------------------------------------------------- placeholders (remove before submitting)
+\newcommand{\draft}[1]{{\color{axis}\itshape[#1]}}
+
+% ----------------------------------------------------------------- tables
+\newcommand{\na}{\textcolor{axis}{--}}
+\newcommand{\rng}[2]{\,{\scriptsize\textcolor{sub}{#1--#2}}}
+% \heat{0-100}{text}: white -> ink ramp; white text on dark cells
+\newcommand{\heat}[2]{%
+  \cellcolor{ink!\the\numexpr#1*80/100\relax!white}%
+  \ifnum#1>60 \color{white}\renewcommand{\rng}[2]{\,{\scriptsize\textcolor{white!75!ink}{##1--##2}}}\fi #2}
+
+% ----------------------------------------------------------------- plots (pgfplots, true size, Times)
+\newcommand{\figlabelfont}{\fontsize{8}{9.5}\selectfont}
+\newcommand{\figtickfont}{\fontsize{7.5}{9}\selectfont}
+\newcommand{\figtitlefont}{\fontsize{8.5}{10}\selectfont\bfseries}
+\RequirePackage{pgfplots}
+\RequirePackage{pgfplotstable}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,colormaps,fillbetween}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\pgfplotsset{
+  colormap={inkramp}{color(0)=(white) color(0.3)=(gridc) color(0.65)=(axis!80!ink) color(1)=(ink)},
+  af/.style={
+    font=\figlabelfont,
+    tick label style={font=\figtickfont,color=sub},
+    label style={font=\figlabelfont,color=ink},
+    title style={font=\figtitlefont,color=ink,yshift=-2pt},
+    axis lines*=left, axis line style={axis,line width=0.5pt},
+    tick style={draw=none}, major tick length=0pt,
+    grid style={gridc,line width=0.4pt},
+    legend style={draw=none,fill=none,font=\figlabelfont,text=ink,
+      /tikz/every even column/.append style={column sep=9pt}},
+    legend cell align=left,
+    every axis plot/.append style={line join=round,line cap=round},
+  },
+  % Claude: solid lines, filled markers that step down in weight with the model
+  % Claude: three clearly separated depths of the brand orange, and each also has its own
+  % line weight, dash and marker, so Opus and Sonnet stay apart even where they overlap.
+  mOpus/.style={cOpus,line width=1.9pt,mark=*,mark size=2.3pt,mark options={solid,fill=cOpus}},
+  mSonnet/.style={cSonnet,line width=1.5pt,dash pattern=on 5pt off 2pt,mark=square*,mark size=2.1pt,mark options={solid,fill=cSonnet,draw=white,line width=0.5pt}},
+  mHaiku/.style={cHaiku,line width=1.5pt,dash pattern=on 1.6pt off 1.6pt,mark=triangle*,mark size=2.8pt,mark options={solid,fill=cHaiku,draw=cHaikuEdge,line width=0.6pt}},
+  % open-weight families: dashed lines, open markers
+  mLlama/.style={cLlama,line width=1.5pt,dash pattern=on 3.5pt off 2pt,mark=diamond*,mark size=2.4pt,mark options={solid,fill=white,draw=cLlama,line width=0.8pt}},
+  mQwen/.style={cQwen,line width=1.5pt,dash pattern=on 1.2pt off 1.6pt,mark=pentagon*,mark size=2.2pt,mark options={solid,fill=white,draw=cQwen,line width=0.8pt}},
+  mGemma/.style={cGemma,line width=1.5pt,dash pattern=on 5pt off 1.5pt on 1pt off 1.5pt,mark=star,mark size=2.4pt,mark options={solid,draw=cGemma,line width=0.8pt}},
+  mBase/.style={only marks,mark=*,mark size=2.2pt,mark options={fill=white,draw=base,line width=1pt}},
+  mFocus/.style={only marks,mark=*,mark size=2.5pt,mark options={fill=focus,draw=focus}},
+}
+
+% ----------------------------------------------------------------- diagrams (TikZ)
+\tikzset{
+  af stage/.style={draw=gridc,fill=white,rounded corners=3pt,line width=0.6pt,
+    minimum height=9mm,text width=#1,align=center,font=\figlabelfont,text=ink,inner sep=3pt},
+  af stage/.default=18mm,
+  af data/.style={af stage=#1,fill=band,draw=band},
+  af data/.default=18mm,
+  af key/.style={af stage=#1,draw=ink,line width=0.8pt},
+  af key/.default=18mm,
+  af flow/.style={-{Stealth[length=4pt,width=4pt]},draw=axis,line width=0.7pt},
+  af hot/.style={-{Stealth[length=4.5pt,width=4.5pt]},draw=accent,line width=0.9pt},
+  af lane/.style={fill=band!55,rounded corners=5pt,inner sep=5pt},
+  af tag/.style={font=\figtickfont\scshape,text=sub},
+}
+
+% ----------------------------------------------------------------- call-outs
+\RequirePackage[most]{tcolorbox}
+% Rounded like the figure boxes (3pt); the ink bar is an inset pill, so no square corner shows.
+\newtcolorbox{keybox}[1][]{enhanced,colback=band,colframe=band,boxrule=0pt,frame hidden,
+  arc=4pt,outer arc=4pt,left=10pt,right=8pt,top=6pt,bottom=6pt,fontupper=\small,
+  overlay={\fill[ink,rounded corners=1pt] ([xshift=4pt,yshift=5pt]frame.south west)
+    rectangle ([xshift=6pt,yshift=-5pt]frame.north west);},
+  title={#1},fonttitle=\small\bfseries,coltitle=ink,attach title to upper={\par\smallskip},
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{codebox}{enhanced,breakable,colback=band,colframe=band,boxrule=0pt,frame hidden,arc=4pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small\ttfamily,before skip=5pt,after skip=7pt}
+
+\endinput

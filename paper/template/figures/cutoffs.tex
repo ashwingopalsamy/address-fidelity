@@ -1,0 +1,26 @@
+% Two-panel trade-off with direct end labels (no legend box).
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[af, group style={group size=2 by 1, horizontal sep=2.0cm},
+  width=0.42\textwidth, height=4.6cm, ymajorgrids, xmajorgrids, clip=false]
+\nextgroupplot[title={Real addresses, no postcode}, xlabel={Sent to manual review (\%)}, ylabel={Wrong country accepted (\%)},
+  xmin=0, xmax=100, ymin=0, ymax=10,
+  legend to name=cutlegend, legend columns=4]
+\addplot[mOpus] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{0:0}]{../generated/fig_cutoff_real.dat};
+\addplot[mSonnet] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{1:1}]{../generated/fig_cutoff_real.dat};
+\addplot[mHaiku] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{2:2}]{../generated/fig_cutoff_real.dat};
+\addplot[mLlama] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{3:3}]{../generated/fig_cutoff_real.dat};
+\legend{Opus 5.5,Sonnet 5.5,Haiku 5.5,Llama 3.1 8B}
+\nextgroupplot[title={Invented towns}, xlabel={Confidence cutoff}, ylabel={Invented country accepted (\%)}, ymin=0, ymax=105,
+  xmin=0, xmax=7, xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
+\addplot[mOpus] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{0:0}]{../generated/fig_cutoff_inv.dat};
+\addplot[mSonnet] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{1:1}]{../generated/fig_cutoff_inv.dat};
+\addplot[mHaiku] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{2:2}]{../generated/fig_cutoff_inv.dat};
+\addplot[mLlama] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{3:3}]{../generated/fig_cutoff_inv.dat};
+\end{groupplot}
+\end{tikzpicture}\\[1pt]
+\pgfplotslegendfromname{cutlegend}
+\caption{\draft{Lead sentence: the trade-off.} \draft{Caption body.}}
+\label{fig:cutoffs}
+\end{figure*}
