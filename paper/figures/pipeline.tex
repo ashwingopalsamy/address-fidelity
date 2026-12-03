@@ -1,33 +1,44 @@
-% Method overview: two input lanes share one model stage, each with its own score.
+% Method overview: two input lanes converge on one model stage and split again into their own scores.
+% Every box in a lane shares the lane's centre line, so the lane arrows are straight; the lanes meet
+% the model box on its left side and leave it on its right. Text widths are fixed and hyphenation is
+% off, so no word is broken or runs past its box.
 \begin{figure*}[t]
 \centering
-\begin{tikzpicture}[node distance=5mm and 7mm]
+\begin{tikzpicture}[
+    every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    lanebox/.style={minimum height=13mm},
+    conv/.style={af flow, rounded corners=0pt},
+  ]
+  % lane centre lines
+  \def\yA{0mm}\def\yB{-20mm}
   % real-address lane
-  \node[af data=24mm] (gleif) {\textbf{GLEIF register}\\ \nDistinct{} addresses, \nCountries{} countries};
-  \node[af stage=24mm, right=of gleif] (strip) {Remove country\\ render with / without postcode};
+  \node[af data=24mm, lanebox] (gleif) at (0,\yA) {\textbf{GLEIF register}\\ \nDistinct{} addresses\\ \nCountries{} countries};
+  \node[af stage=31mm, lanebox, right=6mm of gleif] (strip) {Country removed;\\ postcode kept\\ or removed};
   % invented lane
-  \node[af data=24mm, below=8mm of gleif] (inv) {\textbf{Invented towns}\\ \nInvented{} names, \nInvCountries{} countries};
-  \node[af stage=24mm, below=8mm of strip] (street) {Street: own language,\\ other language, or none\\ no postcode, no country};
-  % shared model stage
-  \path (strip.east) -- (street.east) coordinate[midway] (mid);
-  \node[af key=26mm, right=9mm of mid, minimum height=26mm] (model) {\textbf{\nInvModels{} models}\\[1pt] $\times$\\[1pt] \textbf{up to 8 output formats}\\[2pt] {\figtickfont bare $\cdot$ objects $\cdot$ reason\\ confidence $\cdot$ cautious $\cdot$ \dots}};
+  \node[af data=24mm, lanebox] (inv) at (0,\yB) {\textbf{Invented towns}\\ \nInvented{} names\\ \nInvCountries{} countries};
+  \node[af stage=31mm, lanebox, right=6mm of inv] (street) {Street in own language,\\ other language or none;\\ no postcode or country};
+  % shared model stage, centred between the lanes
+  \node[af key=33mm, minimum height=27mm, anchor=west] (model) at ($(strip.east)!0.5!(street.east)+(13mm,0)$) {%
+    \textbf{\nInvModels{} models}\\[1pt] $\times$\\[1pt] \textbf{up to 8 output formats}\\[3pt]
+    {\figtickfont\color{sub} bare $\cdot$ objects $\cdot$ reason\\ confidence $\cdot$ cautious $\cdot$ \dots}};
   % scores
-  \node[af stage=26mm, right=9mm of model.east|-strip] (s1) {Score \texttt{Ctry}\\ blank / right / \textcolor{accent}{wrong}};
-  \node[af stage=26mm, right=9mm of model.east|-street] (s2) {Score \texttt{Ctry}\\ \textcolor{accent}{country named?}};
-  % flows
+  \coordinate (sx) at ($(model.east)+(13mm,0)$);
+  \node[af stage=27mm, lanebox, anchor=west] (s1) at (sx |- strip) {Score \texttt{Ctry}\\ blank, right or \textcolor{accent}{wrong}};
+  \node[af stage=27mm, lanebox, anchor=west] (s2) at (sx |- street) {Score \texttt{Ctry}\\ \textcolor{accent}{country named?}};
+  % flows: straight within a lane, converging into and diverging out of the model box
   \draw[af flow] (gleif) -- (strip);
   \draw[af flow] (inv) -- (street);
-  \draw[af flow] (strip.east) -- (strip.east-|model.west);
-  \draw[af flow] (street.east) -- (street.east-|model.west);
-  \draw[af hot] (model.east|-s1) -- (s1);
-  \draw[af hot] (model.east|-s2) -- (s2);
+  \draw[af flow] (strip.east) to[out=0, in=180, looseness=0.9] ([yshift=5.5mm]model.west);
+  \draw[af flow] (street.east) to[out=0, in=180, looseness=0.9] ([yshift=-5.5mm]model.west);
+  \draw[af hot] ([yshift=5.5mm]model.east) to[out=0, in=180, looseness=0.9] (s1.west);
+  \draw[af hot] ([yshift=-5.5mm]model.east) to[out=0, in=180, looseness=0.9] (s2.west);
   % lane backgrounds and tags
   \begin{scope}[on background layer]
     \node[af lane, fit=(gleif)(strip)(s1)] (l1) {};
     \node[af lane, fit=(inv)(street)(s2)] (l2) {};
   \end{scope}
-  \node[af tag, anchor=south west] at (l1.north west) {REAL ADDRESSES};
-  \node[af tag, anchor=north west] at (l2.south west) {UNPLACEABLE BY CONSTRUCTION};
+  \node[af tag, anchor=south west] at (l1.north west) {Real addresses: is the country right?};
+  \node[af tag, anchor=north west] at (l2.south west) {Invented towns: no correct country exists};
 \end{tikzpicture}
 \caption{Real addresses test whether the model gets the country right; invented towns, which have no correct country, test whether it names one at all. The same prompts run on both lanes, so a format that helps on the first can be checked for cost on the second.}
 \label{fig:pipeline}

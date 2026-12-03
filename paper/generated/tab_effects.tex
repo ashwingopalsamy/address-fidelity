@@ -2,7 +2,7 @@
 \toprule
 Model & Contrast & Condition & Points [95\% CI] \\
 \midrule
-\grouphead{4}{Claude}{} \\
+\grouphead{4}{Closed frontier models}{} \\
 \msw{cOpus}{cOpus}\,Opus 5.5 & Confidence $-$ Objects & with postcode, 1 run & +0.3 [+0.0, +1.0] \\
  & Confidence $-$ Objects & without postcode, 3 runs & +0.5 [$-$0.4, +1.4] \\
  & No postcode $-$ Postcode & bare prompt & +0.0 [+0.0, +0.0] \\
@@ -19,8 +19,23 @@ Model & Contrast & Condition & Points [95\% CI] \\
  & No postcode $-$ Postcode & confidence prompt & +4.5 [+1.9, +7.3] \\
 \addlinespace[2pt]
 \msw{cFable}{cFable}\,Fable 5.2 & Confidence $-$ Objects & without postcode, 1 run & +0.9 [+0.0, +2.1] \\
+\addlinespace[2pt]
+\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & Confidence $-$ Bare & without postcode, 1 run & $-$0.3 [$-$2.2, +1.5] \\
+\addlinespace[2pt]
+\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & Confidence $-$ Bare & without postcode, 1 run & +0.0 [$-$1.4, +1.4] \\
 \addlinespace[3pt]
-\grouphead{4}{Local open weights}{} \\
+\grouphead{4}{Open-weight models}{} \\
+\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.3 [$-$0.9, +1.7] \\
+\addlinespace[2pt]
+\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & Confidence $-$ Bare & without postcode, 1 run & $-$0.3 [$-$2.0, +1.7] \\
+\addlinespace[2pt]
+\msw{cTencent}{cTencent}\,Hy4 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.6 [$-$0.8, +1.9] \\
+\addlinespace[2pt]
+\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & Confidence $-$ Bare & without postcode, 1 run & +2.1 [+0.3, +4.0] \\
+\addlinespace[2pt]
+\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.6 [$-$1.9, +3.8] \\
+\addlinespace[3pt]
+\grouphead{4}{Local models}{} \\
 \msw{cAlibaba}{cAlibaba}\,Qwen3 14B & Confidence $-$ Objects & with postcode, 1 run & +2.1 [+0.0, +4.4] \\
  & Confidence $-$ Objects & without postcode, 1 run & +4.5 [+2.1, +7.5] \\
  & No postcode $-$ Postcode & confidence prompt & $-$0.6 [$-$3.4, +2.0] \\
@@ -34,20 +49,5 @@ Model & Contrast & Condition & Points [95\% CI] \\
 \msw{cMeta}{cMeta}\,Llama 3.1 8B & Confidence $-$ Objects & with postcode, 1 run & +0.3 [$-$1.0, +1.7] \\
  & Confidence $-$ Objects & without postcode, 1 run & +2.7 [+0.5, +5.4] \\
  & No postcode $-$ Postcode & confidence prompt & $-$0.3 [$-$3.0, +2.9] \\
-\addlinespace[3pt]
-\grouphead{4}{OpenCode Go}{} \\
-\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & Confidence $-$ Bare & without postcode, 1 run & $-$0.3 [$-$2.2, +1.5] \\
-\addlinespace[2pt]
-\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.3 [$-$0.9, +1.7] \\
-\addlinespace[2pt]
-\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & Confidence $-$ Bare & without postcode, 1 run & $-$0.3 [$-$2.0, +1.7] \\
-\addlinespace[2pt]
-\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & Confidence $-$ Bare & without postcode, 1 run & +0.0 [$-$1.4, +1.4] \\
-\addlinespace[2pt]
-\msw{cTencent}{cTencent}\,Hy4 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.6 [$-$0.8, +1.9] \\
-\addlinespace[2pt]
-\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & Confidence $-$ Bare & without postcode, 1 run & +2.1 [+0.3, +4.0] \\
-\addlinespace[2pt]
-\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & Confidence $-$ Bare & without postcode, 1 run & +0.6 [$-$1.9, +3.8] \\
 \bottomrule
 \end{tabular}

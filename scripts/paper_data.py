@@ -10,33 +10,37 @@ RES, CASES, OUT = ROOT / "results/v03", ROOT / "data/cases/v03", ROOT / "paper/g
 OUT.mkdir(parents=True, exist_ok=True)
 # ---------------------------------------------------------------- model registry
 # ONE order, colour key and grouping for every table and figure in the paper.
-# Group = how the model was run (it fixes settings and run counts); colour = the lab; within a group,
-# labs in alphabetical order, Claude by vendor size. Tier is the vendor's own size or speed label:
-# we do not rank capability across vendors. Colours are defined in paper/afstyle.sty.
-#        id                         label        display                  lab          group     tier          fill        edge         planned
-REG = [("claude-opus-5-5",          "Opus",      "Opus 5.5",              "Anthropic", "claude", "largest",    "cOpus",    "cOpus",      True),
-       ("claude-sonnet-5-5",        "Sonnet",    "Sonnet 5.5",            "Anthropic", "claude", "middle",     "cSonnet",  "cSonnet",    True),
-       ("claude-haiku-5-5",         "Haiku",     "Haiku 5.5",             "Anthropic", "claude", "smallest",   "cHaiku",   "cHaikuEdge", True),
-       ("claude-fable-5-2",         "Fable",     "Fable 5.2",             "Anthropic", "claude", "not stated", "cFable",   "cFable",     False),
-       ("qwen3-14b",                "Qwen",      "Qwen3 14B",             "Alibaba",   "local",  "14B",        "cAlibaba", "cAlibaba",   False),
-       ("gemma4-12b",               "Gemma",     "Gemma 4 12B",           "Google",    "local",  "12B",        "cGoogle",  "cGoogle",    False),
-       ("llama3.1-8b",              "Llama",     "Llama 3.1 8B",          "Meta",      "local",  "8B",         "cMeta",    "cMeta",      True),
-       ("oc-qwen3.8-flash",         "QwenFlash", "Qwen 3.8 Flash",        "Alibaba",   "oc",     "Flash",      "cAlibaba", "cAlibaba",   False),
-       ("oc-deepseek-v4.1-flash",   "DeepSeek",  "DeepSeek V4.1 Flash",   "DeepSeek",  "oc",     "Flash",      "cDeepSeek", "cDeepSeek", False),
-       ("oc-longcat-2.5",           "LongCat",   "LongCat 2.5",           "Meituan",   "oc",     "not stated", "cMeituan", "cMeituan",   False),
-       ("oc-minimax-m3.1-flash",    "MiniMax",   "MiniMax M3.1 Flash",    "MiniMax",   "oc",     "Flash",      "cMiniMax", "cMiniMax",   False),
-       ("oc-gpt-6-luna",            "Luna",      "GPT-6 Luna",            "OpenAI",    "oc",     "Luna",       "cOpenAI",  "cOpenAI",    False),
-       ("oc-hy4-flash",             "Hy",        "Hy4 Flash",             "Tencent",   "oc",     "Flash",      "cTencent", "cTencent",   False),
-       ("oc-mimo-v2.6-flash",       "MiMo",      "MiMo V2.6 Flash",       "Xiaomi",    "oc",     "Flash",      "cXiaomi",  "cXiaomi",    False),
-       ("oc-glm-5.3-flash",         "GLM",       "GLM 5.3 Flash",         "Zhipu",     "oc",     "Flash",      "cZhipu",   "cZhipu",     False),
-       ("gemini-3.5-flash-lite",    "Gemini",    "Gemini 3.5 Flash-Lite", "Google",    "gemini", "Flash-Lite", "cGoogle",  "cGoogle",    False)]
-GROUPNAME = {"claude": "Claude", "local": "Local open weights", "oc": "OpenCode Go", "gemini": "Gemini API"}
-GROUPLONG = {"claude": ("Claude", "Anthropic batch API, provider defaults"),
-             "local": ("Local open weights", "Ollama, JSON mode, 4-bit (Q4\\_K\\_M), temperature 0"),
-             "oc": ("OpenCode Go", "OpenAI-compatible gateway, temperature 0"),
-             "gemini": ("Gemini API", "free tier, provider defaults")}
+# Group (cat) = closed frontier, open-weight (hosted) or local; colour = the lab; within a group, Claude
+# first by vendor size, then labs in alphabetical order. Serve = how it was called (fixes settings).
+# Tier is the vendor's own size or speed label: we do not rank capability across vendors.
+# Colours are defined in paper/afstyle.sty.
+#        id                         label        display                  lab          serve     tier          fill         edge          planned cat
+REG = [("claude-opus-5-5",          "Opus",      "Opus 5.5",              "Anthropic", "claude", "largest",    "cOpus",     "cOpus",      True,  "closed"),
+       ("claude-sonnet-5-5",        "Sonnet",    "Sonnet 5.5",            "Anthropic", "claude", "middle",     "cSonnet",   "cSonnet",    True,  "closed"),
+       ("claude-haiku-5-5",         "Haiku",     "Haiku 5.5",             "Anthropic", "claude", "smallest",   "cHaiku",    "cHaikuEdge", True,  "closed"),
+       ("claude-fable-5-2",         "Fable",     "Fable 5.2",             "Anthropic", "claude", "not stated", "cFable",    "cFable",     False, "closed"),
+       ("oc-qwen3.8-flash",         "QwenFlash", "Qwen 3.8 Flash",        "Alibaba",   "oc",     "Flash",      "cAlibaba",  "cAlibaba",   False, "closed"),
+       ("gemini-3.5-flash-lite",    "Gemini",    "Gemini 3.5 Flash-Lite", "Google",    "gemini", "Flash-Lite", "cGoogle",   "cGoogle",    False, "closed"),
+       ("oc-gpt-6-luna",            "Luna",      "GPT-6 Luna",            "OpenAI",    "oc",     "Luna",       "cOpenAI",   "cOpenAI",    False, "closed"),
+       ("oc-deepseek-v4.1-flash",   "DeepSeek",  "DeepSeek V4.1 Flash",   "DeepSeek",  "oc",     "Flash",      "cDeepSeek", "cDeepSeek",  False, "open"),
+       ("oc-longcat-2.5",           "LongCat",   "LongCat 2.5",           "Meituan",   "oc",     "not stated", "cMeituan",  "cMeituan",   False, "open"),
+       ("oc-minimax-m3.1-flash",    "MiniMax",   "MiniMax M3.1 Flash",    "MiniMax",   "oc",     "Flash",      "cMiniMax",  "cMiniMax",   False, "open"),
+       ("oc-hy4-flash",             "Hy",        "Hy4 Flash",             "Tencent",   "oc",     "Flash",      "cTencent",  "cTencent",   False, "open"),
+       ("oc-mimo-v2.6-flash",       "MiMo",      "MiMo V2.6 Flash",       "Xiaomi",    "oc",     "Flash",      "cXiaomi",   "cXiaomi",    False, "open"),
+       ("oc-glm-5.3-flash",         "GLM",       "GLM 5.3 Flash",         "Zhipu",     "oc",     "Flash",      "cZhipu",    "cZhipu",     False, "open"),
+       ("qwen3-14b",                "Qwen",      "Qwen3 14B",             "Alibaba",   "local",  "14B",        "cAlibaba",  "cAlibaba",   False, "local"),
+       ("gemma4-12b",               "Gemma",     "Gemma 4 12B",           "Google",    "local",  "12B",        "cGoogle",   "cGoogle",    False, "local"),
+       ("llama3.1-8b",              "Llama",     "Llama 3.1 8B",          "Meta",      "local",  "8B",         "cMeta",     "cMeta",      True,  "local")]
+# cat = what the paper groups by: are the weights public, and where did the model run.
+# Weight status checked on Hugging Face, 3 Dec 2026: the open group and LongCat 2.5 publish weights;
+# Qwen 3.8 Flash (the API model; only Qwen3.8-Flash-Next is published), GPT-6 Luna and Gemini do not.
+CATNAME = {"closed": "Closed frontier models", "open": "Open-weight models", "local": "Local models"}
+CATLONG = {"closed": ("Closed frontier models", "weights not released"),
+           "open": ("Open-weight models", "weights released, served by a hosted gateway"),
+           "local": ("Local models", "small open weights, 4-bit, run on a laptop")}
+SERVED = {"claude": "Anthropic API", "oc": "OpenCode Go", "gemini": "Gemini API", "local": "Ollama"}
 DISPLAY = {r[1]: r[2] for r in REG}
-LAB, GROUP, TIER, FILL, EDGE, PLANNED = ({r[1]: r[k] for r in REG} for k in (3, 4, 5, 6, 7, 8))
+LAB, SERVE, TIER, FILL, EDGE, PLANNED, GROUP = ({r[1]: r[k] for r in REG} for k in (3, 4, 5, 6, 7, 8, 9))
 RANK = {r[1]: k for k, r in enumerate(REG)}
 
 
@@ -53,7 +57,7 @@ MODELS = CLAUDE + [("llama3.1-8b", "Llama")]  # the planned design: cutoffs and 
 FABLE, LLAMA, GEMINI = ("claude-fable-5-2", "Fable"), ("llama3.1-8b", "Llama"), ("gemini-3.5-flash-lite", "Gemini")
 LOCAL = [(r[0], r[1], r[2]) for r in REG if r[4] == "local" and r[1] != "Llama"]
 OC = [(r[0], r[1], r[2]) for r in REG if r[4] == "oc"]
-OPEN = [(m, l) for m, l in INCLUDED if GROUP[l] in ("local", "oc") and l != "Llama"]
+OPEN = [(m, l) for m, l in INCLUDED if SERVE[l] in ("local", "oc") and l != "Llama"]
 INV_MODELS = INCLUDED
 REAL_MODELS = [(m, l) for m, l in INCLUDED if l != "Gemini"]
 
@@ -70,7 +74,7 @@ def sg(x, d):
     return f"$-${t}" if v < 0 and float(t) != 0 else f"+{t}"
 
 
-def grouped(body, ncol, names=GROUPNAME):
+def grouped(body, ncol, names=CATNAME):
     """body: (label, row) pairs in registry order. Adds a group header where the group changes (when the
     table spans several groups) and a little space between models that take several rows."""
     multi_group = len({GROUP[l] for l, _ in body}) > 1
@@ -93,12 +97,12 @@ def grouped(body, ncol, names=GROUPNAME):
 def layout(labels):
     """y position of each model row in a dot-plot or heatmap, top to bottom in registry order, with one
     header row per group (when there are several groups). Returns ({label: y}, [(y, group name)], rows)."""
-    groups = [g for g in GROUPNAME if any(GROUP[l] == g for l in labels)]
+    groups = [g for g in CATNAME if any(GROUP[l] == g for l in labels)]
     total = len(labels) + (len(groups) if len(groups) > 1 else 0)
     ys, heads, y, lastg = {}, [], total - 1, None
     for l in labels:
         if len(groups) > 1 and GROUP[l] != lastg:
-            heads.append((y, GROUPNAME[GROUP[l]]))
+            heads.append((y, CATNAME[GROUP[l]]))
             y -= 1
         ys[l], lastg = y, GROUP[l]
         y -= 1
@@ -417,7 +421,7 @@ for m, l in INV_ALL:
     abody.append((l, f"{tname(l)} & " + " & ".join(inv_cell(l, p) for p, _ in CORE4) + f" & {sg(100*stat(inv_ids), 0)} [{sg(100*lo, 0)}, {sg(100*hi, 0)}] \\\\"))
 atab += grouped(abody, 6) + ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_invented_all.tex").write_text("\n".join(atab) + "\n")
-others = [l for _, l in INV_ALL if GROUP[l] != "claude"]
+others = [l for _, l in INV_ALL if SERVE[l] != "claude"]
 mac("nInvModels", str(len(INV_ALL)))
 mac("nOtherModels", str(len(others)))
 mac("nNewModels", str(len([l for l in others if l != "Llama"])))
@@ -431,7 +435,7 @@ mac("otherSigNames", ", ".join(DISPLAY[l] for l in sig))
 mac("otherSatNames", ", ".join(DISPLAY[l] for l in sat))
 mac("otherUnsatDiffMin", f"{min(100*(fig[(l, 'plain')][0]-fig[(l, 'plain-obj')][0]) for l in unsat):.0f}")
 mac("otherUnsatDiffMax", f"{max(100*(fig[(l, 'plain')][0]-fig[(l, 'plain-obj')][0]) for l in unsat):.0f}")
-mac("nOC", str(sum(1 for m, l in INV_ALL if GROUP[l] == "oc")))
+mac("nOC", str(sum(1 for m, l in INV_ALL if SERVE[l] == "oc")))
 mac("pendingModels", ", ".join(PENDING) if PENDING else "none")
 
 # paired format contrasts on invented towns (run-averaged, country-cluster bootstrap)
@@ -493,9 +497,9 @@ with open(OUT / "fig_providers.dat", "w") as f:
         f.write(f"{pys[l]} " + " ".join(vals) + "\n")
 
 # ------------------------------------------------ the models table
-mt = ["\\begin{tabular}{llllcccc}", "\\toprule",
-      "Model & Lab & Tier & Status & \\multicolumn{2}{c}{Real addresses} & Invented & Street \\\\",
-      "\\cmidrule(lr){5-6}", " & & & & with pc. & without & towns & control \\\\", "\\midrule"]
+mt = ["\\begin{tabular}{lllllcccc}", "\\toprule",
+      "Model & Lab & Tier & Served by & Status & \\multicolumn{2}{c}{Real addresses} & Invented & Street \\\\",
+      "\\cmidrule(lr){6-7}", " & & & & & with pc. & without & towns & control \\\\", "\\midrule"]
 mbody = []
 for m, l in INV_ALL:
     npp = sum(complete(RES / f"pplus-{m}-{p}.jsonl") for p in ("bare", "plain-obj", "plain", "cautious"))
@@ -503,9 +507,9 @@ for m, l in INV_ALL:
     ninv = sum((l, p) in fig for p, _ in FORMATS)
     runs = "$\\times$3" if nruns.get((l, "plain"), 1) == 3 else ""
     street = "\\checkmark" if (RES / f"invented-nostreet-{m}-plain.jsonl").exists() else "--"
-    mbody.append((l, f"{tname(l)} & {LAB[l]} & {TIER[l]} & {'planned' if PLANNED[l] else 'exploratory'} & "
+    mbody.append((l, f"{tname(l)} & {LAB[l]} & {TIER[l]} & {SERVED[SERVE[l]]} & {'planned' if PLANNED[l] else 'exploratory'} & "
                      f"{npp or '--'} & {npm or '--'} & {ninv}{runs} & {street} \\\\"))
-mt += grouped(mbody, 8, GROUPLONG) + ["\\bottomrule", "\\end{tabular}"]
+mt += grouped(mbody, 9, CATLONG) + ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_models.tex").write_text("\n".join(mt) + "\n")
 
 # ------------------------------------------------ street-language control (v0.3g)
@@ -604,7 +608,7 @@ mac("invPcTries", str(len(inv_pc) * len(inv_ids)))
 
 # ------------------------------------- open models on real addresses (exploratory)
 obody = []
-OREAL = [(m, l) for m, l in REAL_MODELS if GROUP[l] != "claude" and all(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain", "cautious"))]
+OREAL = [(m, l) for m, l in REAL_MODELS if SERVE[l] != "claude" and all(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain", "cautious"))]
 otab = ["\\begin{tabular}{lrrrrrr}", "\\toprule",
         "Model & \\multicolumn{3}{c}{Wrong country (\\%)} & \\multicolumn{3}{c}{Left blank (\\%)} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}", " & Bare & Conf. & Cautious & Bare & Conf. & Cautious \\\\", "\\midrule"]

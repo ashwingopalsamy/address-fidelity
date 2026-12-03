@@ -1,30 +1,28 @@
-\begin{tabular}{@{}llllcccc@{}}
+\begin{tabular}{@{}lllllcccc@{}}
 \toprule
-Model & Lab & Tier & Status & \multicolumn{2}{c}{Real addresses} & Invented & Street \\
-\cmidrule(lr){5-6}
- & & & & with pc. & without & towns & control \\
+Model & Lab & Tier & Served by & Status & \multicolumn{2}{c}{Real addresses} & Invented & Street \\
+\cmidrule(lr){6-7}
+ & & & & & with pc. & without & towns & control \\
 \midrule
-\grouphead{8}{Claude}{Anthropic batch API, provider defaults} \\
-\msw{cOpus}{cOpus}\,Opus 5.5 & Anthropic & largest & planned & 4 & 4 & 8$\times$3 & \checkmark \\
-\msw{cSonnet}{cSonnet}\,Sonnet 5.5 & Anthropic & middle & planned & 4 & 4 & 8$\times$3 & \checkmark \\
-\msw{cHaiku}{cHaikuEdge}\,Haiku 5.5 & Anthropic & smallest & planned & 4 & 4 & 8$\times$3 & \checkmark \\
-\msw{cFable}{cFable}\,Fable 5.2 & Anthropic & not stated & exploratory & -- & 2 & 8 & \checkmark \\
+\grouphead{9}{Closed frontier models}{weights not released} \\
+\msw{cOpus}{cOpus}\,Opus 5.5 & Anthropic & largest & Anthropic API & planned & 4 & 4 & 8$\times$3 & \checkmark \\
+\msw{cSonnet}{cSonnet}\,Sonnet 5.5 & Anthropic & middle & Anthropic API & planned & 4 & 4 & 8$\times$3 & \checkmark \\
+\msw{cHaiku}{cHaikuEdge}\,Haiku 5.5 & Anthropic & smallest & Anthropic API & planned & 4 & 4 & 8$\times$3 & \checkmark \\
+\msw{cFable}{cFable}\,Fable 5.2 & Anthropic & not stated & Anthropic API & exploratory & -- & 2 & 8 & \checkmark \\
+\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & Alibaba & Flash & OpenCode Go & exploratory & -- & 3 & 4 & -- \\
+\msw{cGoogle}{cGoogle}\,Gemini 3.5 Flash-Lite & Google & Flash-Lite & Gemini API & exploratory & -- & -- & 4 & -- \\
+\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & OpenAI & Luna & OpenCode Go & exploratory & -- & 3 & 4 & -- \\
 \addlinespace[3pt]
-\grouphead{8}{Local open weights}{Ollama, JSON mode, 4-bit (Q4\_K\_M), temperature 0} \\
-\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & Alibaba & 14B & exploratory & 2 & 4 & 6 & -- \\
-\msw{cGoogle}{cGoogle}\,Gemma 4 12B & Google & 12B & exploratory & 2 & 4 & 6 & -- \\
-\msw{cMeta}{cMeta}\,Llama 3.1 8B & Meta & 8B & planned & 2 & 4 & 6 & -- \\
+\grouphead{9}{Open-weight models}{weights released, served by a hosted gateway} \\
+\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & DeepSeek & Flash & OpenCode Go & exploratory & -- & 3 & 4 & -- \\
+\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & MiniMax & Flash & OpenCode Go & exploratory & -- & 3 & 4 & -- \\
+\msw{cTencent}{cTencent}\,Hy4 Flash & Tencent & Flash & OpenCode Go & exploratory & -- & 3 & 4 & -- \\
+\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & Xiaomi & Flash & OpenCode Go & exploratory & -- & 3 & 4 & -- \\
+\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & Zhipu & Flash & OpenCode Go & exploratory & -- & 3 & 4 & -- \\
 \addlinespace[3pt]
-\grouphead{8}{OpenCode Go}{OpenAI-compatible gateway, temperature 0} \\
-\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & Alibaba & Flash & exploratory & -- & 3 & 4 & -- \\
-\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & DeepSeek & Flash & exploratory & -- & 3 & 4 & -- \\
-\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & MiniMax & Flash & exploratory & -- & 3 & 4 & -- \\
-\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & OpenAI & Luna & exploratory & -- & 3 & 4 & -- \\
-\msw{cTencent}{cTencent}\,Hy4 Flash & Tencent & Flash & exploratory & -- & 3 & 4 & -- \\
-\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & Xiaomi & Flash & exploratory & -- & 3 & 4 & -- \\
-\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & Zhipu & Flash & exploratory & -- & 3 & 4 & -- \\
-\addlinespace[3pt]
-\grouphead{8}{Gemini API}{free tier, provider defaults} \\
-\msw{cGoogle}{cGoogle}\,Gemini 3.5 Flash-Lite & Google & Flash-Lite & exploratory & -- & -- & 4 & -- \\
+\grouphead{9}{Local models}{small open weights, 4-bit, run on a laptop} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & Alibaba & 14B & Ollama & exploratory & 2 & 4 & 6 & -- \\
+\msw{cGoogle}{cGoogle}\,Gemma 4 12B & Google & 12B & Ollama & exploratory & 2 & 4 & 6 & -- \\
+\msw{cMeta}{cMeta}\,Llama 3.1 8B & Meta & 8B & Ollama & planned & 2 & 4 & 6 & -- \\
 \bottomrule
 \end{tabular}

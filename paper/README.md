@@ -34,10 +34,11 @@ The rules this template keeps:
 
 ACL fixes the page, so the design work goes into what ACL leaves open: the figures, diagrams, tables and call-out boxes.
 
-**Models: one registry, one order, one key.** `REG` at the top of `scripts/paper_data.py` is the only place a model is described: id, label, display name, lab, group, vendor tier, fill and edge colour, planned or exploratory. Every table and figure takes its rows from it, so the order, grouping and colours are the same everywhere, and Table 1 (`generated/tab_models.tex`) states them.
+**Models: one registry, one order, one key.** `REG` at the top of `scripts/paper_data.py` is the only place a model is described: id, label, display name, lab, how it was served, vendor tier, fill and edge colour, planned or exploratory, and group. Every table and figure takes its rows from it, so the order, grouping and colours are the same everywhere, and Table 1 (`generated/tab_models.tex`) states them.
 
-- **Group = how the model was run** (Claude batch API; local open weights in Ollama; the OpenCode Go gateway; the Gemini API), because the serving path fixes decoding settings and quantisation. Groups appear in that order, as header rows in tables and figures.
-- **Order within a group:** by lab; Claude by the vendor's size order (Opus, Sonnet, Haiku), then Fable.
+- **Group = closed frontier, open-weight or local.** Closed frontier models do not release weights (Claude, Qwen 3.8 Flash, Gemini 3.5 Flash-Lite, GPT-6 Luna). Open-weight models publish weights and were served by a hosted gateway (DeepSeek, MiniMax, Hy4, MiMo, GLM; LongCat once complete). Local models are small open weights run on a laptop at 4-bit (Qwen3 14B, Gemma 4 12B, Llama 3.1 8B). Weight status was checked on Hugging Face on 3 Dec 2026; Alibaba publishes Qwen3.8-Flash-Next, not the Qwen 3.8 Flash API model. Groups appear in that order, as header rows in tables and figures.
+- **Serving is a column, not a group.** Table 1 names the API each model was called through (Anthropic API, Gemini API, OpenCode Go, Ollama), since that fixes decoding settings.
+- **Order within a group:** Claude first by the vendor's size order (Opus, Sonnet, Haiku), then Fable, then labs in alphabetical order.
 - **Colour = lab.** Every table row carries the same colour key (`\msw`) as the figures. Claude models are shades of one hue.
 - **Tier = the vendor's own label** (Claude's position in its lineup, parameter count for local weights, the size label otherwise). It is not a capability ranking; we measured none, and the labels are not comparable across labs.
 
@@ -76,7 +77,7 @@ Heatmaps use a single-hue ink ramp and plain row labels, so no lab's colour is i
 | File | What |
 |---|---|
 | `figures/teaser.tex` | Dumbbell chart: objects versus objects with confidence for every model with invented-town results; rows, groups and colours come from `generated/fig_teaser_rows.tex` |
-| `figures/pipeline.tex` | Method diagram: two input lanes into one model stage, then the scoring |
+| `figures/pipeline.tex` | Method diagram: two lanes with straight in-lane arrows that converge on one model box and split again to their own scores; fixed text widths, no hyphenation |
 | `figures/heatmap.tex` | Models that ran the format ablations, by output format, with the value printed in each cell; rows and groups from `generated/fig_heat_rows.tex` |
 | `figures/providers.tex` | Every model on both lanes: invented towns by prompt, and wrong country on real addresses without postcode. Colour = lab, marker = prompt; rows and groups come from `generated/fig_prov_rows.tex` |
 | `figures/street.tex` | Street-language control: three dumbbell panels (own-language street, other-language street, no street); rows from `generated/fig_street_rows.tex` |
