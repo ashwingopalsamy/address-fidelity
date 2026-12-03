@@ -7,6 +7,7 @@
 //	claude   Anthropic Messages API; credentials from ANTHROPIC_API_KEY or `ant auth login`
 //	ollama   local Ollama /api/chat, temperature 0
 //	gemini   Gemini API generateContent at defaults; key from GEMINI_API_KEY
+//	openai   OpenAI-compatible /chat/completions (-base-url, key in $-key-env), temperature 0; used for OpenCode free models
 //
 // Usage:
 //
@@ -90,17 +91,20 @@ Use only what the address lines and payment context support. If an element is no
 
 func main() {
 	casesFlag := flag.String("cases", "data/cases/handbuilt.jsonl", "comma-separated case files")
-	system := flag.String("system", "", "abstain | oracle | claude | ollama | gemini")
+	system := flag.String("system", "", "abstain | oracle | claude | ollama | gemini | openai")
 	model := flag.String("model", "", "model id (claude, ollama)")
 	promptFlag := flag.String("prompt", "grounded", "grounded (asks for abstention) | plain (ablation) | plain-noconf (plain without the confidence field) | plain-obj (objects without confidence)")
 	out := flag.String("out", "", "output prediction file")
 	conc := flag.Int("concurrency", 4, "parallel requests")
+	baseURL := flag.String("base-url", "https://opencode.ai/inference/go/v1", "openai system: base URL")
+	keyEnv := flag.String("key-env", "OPENCODE_API_KEY", "openai system: env var holding the API key")
 	ollamaURL := flag.String("ollama-url", "http://localhost:11434", "Ollama base URL")
 	repeat := flag.Int("run", 0, "repeat number; appended to the system name as #N so the scorer pools repeats")
 	batch := flag.Bool("batch", false, "claude only: send all cases as one Message Batch (half price, asynchronous)")
 	resumeBatch := flag.String("resume-batch", "", "claude only: collect results of an already submitted batch id")
 	skipDone := flag.Bool("skip-done", false, "keep error-free predictions already in -out and only call the rest (resume after a quota stop)")
 	interval := flag.Duration("interval", 0, "minimum time between request starts (free-tier rate limits), e.g. 7s")
+	resume := flag.Bool("resume", false, "reuse results already in -out; retry only transport errors (parse failures are kept)")
 	flag.Parse()
 
 	if *out == "" {
@@ -119,7 +123,7 @@ func main() {
 	if *model != "" {
 		name += ":" + *model
 	}
-	if *system == "claude" || *system == "ollama" || *system == "gemini" {
+	if *system == "claude" || *system == "ollama" || *system == "gemini" || *system == "openai" {
 		name += "/" + *promptFlag
 	}
 
@@ -147,6 +151,13 @@ func main() {
 			log.Fatal("-model is required for gemini")
 		}
 		call = func(ctx context.Context, c bench.Case) (string, error) { return callGemini(ctx, *model, prompt, c) }
+	case "openai":
+		if *model == "" {
+			log.Fatal("-model is required for openai")
+		}
+		call = func(ctx context.Context, c bench.Case) (string, error) {
+			return callOpenAICompat(ctx, *baseURL, *keyEnv, *model, prompt, c)
+		}
 	default:
 		log.Fatalf("unknown -system %q", *system)
 	}
@@ -198,6 +209,17 @@ func main() {
 		defer t.Stop()
 		pace = t.C
 	}
+	kept := map[string]bench.Prediction{}
+	if *resume {
+		if old, err := bench.ReadJSONL[bench.Prediction](*out); err == nil {
+			for _, p := range old {
+				if p.Error == "" || strings.HasPrefix(p.Error, "parse:") {
+					kept[p.ID] = p
+				}
+			}
+			log.Printf("resume: keeping %d of %d finished cases", len(kept), len(cases))
+		}
+	}
 	sem := make(chan struct{}, max(*conc, 1))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -215,6 +237,11 @@ func main() {
 		if pace != nil {
 			<-pace
 		}
+		if k, ok := kept[c.ID]; ok {
+			preds[i] = k
+			done++
+			continue
+		}
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
@@ -228,7 +255,7 @@ func main() {
 						p.Fields[el] = bench.Field{V: g.V}
 					}
 				}
-			case "claude", "ollama", "gemini":
+			case "claude", "ollama", "gemini", "openai":
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				raw, err := call(ctx, c)
 				cancel()
@@ -250,6 +277,9 @@ func main() {
 			}
 			if done%10 == 0 || done == len(cases) {
 				log.Printf("%d/%d", done, len(cases))
+			}
+			if *resume && done%25 == 0 {
+				_ = bench.WriteJSONL(*out, preds) // checkpoint; unfinished slots are zero values and are ignored on resume
 			}
 			mu.Unlock()
 		}()

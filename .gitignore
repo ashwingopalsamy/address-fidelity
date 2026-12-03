@@ -7,3 +7,4 @@ results/*
 !results/v03/
 results/v03/pilot/
 paper/arxiv-source.tar.gz
+logs/
