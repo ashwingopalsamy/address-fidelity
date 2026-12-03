@@ -46,6 +46,8 @@ ACL fixes the page, so the design work goes into what ACL leaves open: the figur
 | Qwen (reserved) | `#615CED` | dotted, open pentagon | Qwen violet. Only third-party sources exist and they conflict. Check it before use. |
 | Gemma (reserved) | `#446EFF` | dash-dot, star | middle stop of the Gemma logo gradient, from a third-party SVG. Check it before use. |
 
+Other labs in the cross-provider figure (DeepSeek, Zhipu GLM, Xiaomi MiMo, Tencent Hunyuan, MiniMax, OpenAI, Google Gemini, Meituan LongCat) take colours from third-party logo files, listed in `afstyle.sty`; verify before print. Markers carry the prompt, so the figure does not depend on hue.
+
 Neutrals are cool slate greys, which stay neutral against every brand colour:
 
 | Colour | Use |
@@ -69,6 +71,7 @@ Llama, Qwen and Gemma are all blue or violet, so they are told apart mainly by d
 | `figures/teaser.tex` | Dumbbell chart: objects versus objects with confidence for every model with invented-town results; rows come from `generated/fig_teaser_rows.tex`. Other providers' models are slate. |
 | `figures/pipeline.tex` | Method diagram: two input lanes into one model stage, then the scoring |
 | `figures/heatmap.tex` | Models that ran the format ablations, by output format, with the value printed in each cell |
+| `figures/providers.tex` | Every model on both lanes: invented towns by prompt, and wrong country on real addresses without postcode. Colour = lab, marker = prompt; rows and groups come from `generated/fig_providers_rows.tex` |
 | `figures/street.tex` | Street-language control: three dumbbell panels (own-language street, other-language street, no street) |
 | `figures/cutoffs.tex` | Two-panel trade-off between review load and accepted wrong or invented countries |
 

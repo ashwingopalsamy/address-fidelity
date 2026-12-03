@@ -1,0 +1,46 @@
+% Cross-provider dot plot. Rows = models, grouped by how they were served; colour = the model's lab
+% (third-party brand values, see afstyle.sty); marker = prompt, so nothing depends on colour alone.
+% Left: invented towns given a country. Right: wrong country on real addresses without a postcode.
+\newcommand{\provmark}[4]{% #1 y, #2 colour, #3 column, #4 marker options
+  \addplot[forget plot, only marks, #4] table[x=#3, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\prov};}
+\newcommand{\provinv}[2]{%
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
+    error bar style={#2!25!white, line width=2.6pt}, error mark=none]
+    table[x=iconf, y=y, x error minus expr=\thisrow{iconf}-\thisrow{iobj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\prov};
+  \provmark{#1}{#2}{ibare}{mark=o, mark size=2.0pt, mark options={draw=#2, line width=0.7pt}}
+  \provmark{#1}{#2}{iobj}{mark=square, mark size=1.9pt, mark options={draw=#2, line width=0.7pt}}
+  \provmark{#1}{#2}{icaut}{mark=x, mark size=2.3pt, mark options={draw=#2, line width=0.9pt}}
+  \provmark{#1}{#2}{iconf}{mark=*, mark size=2.3pt, mark options={fill=#2, draw=#2}}}
+\newcommand{\provreal}[2]{%
+  \provmark{#1}{#2}{rbare}{mark=o, mark size=2.0pt, mark options={draw=#2, line width=0.7pt}}
+  \provmark{#1}{#2}{rcaut}{mark=x, mark size=2.3pt, mark options={draw=#2, line width=0.9pt}}
+  \provmark{#1}{#2}{rconf}{mark=*, mark size=2.3pt, mark options={fill=#2, draw=#2}}}
+\newcommand{\provsep}[1]{\draw[axis!60, line width=0.4pt, dash pattern=on 1.5pt off 1.5pt] (axis cs:\pgfkeysvalueof{/pgfplots/xmin},#1) -- (axis cs:\pgfkeysvalueof{/pgfplots/xmax},#1);}
+\newcommand{\provgroup}[2]{\node[af tag, anchor=west, inner sep=1pt, xshift=4pt] at (axis cs:\pgfkeysvalueof{/pgfplots/xmax},#1) {#2};}
+\input{generated/fig_providers_rows.tex}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\pgfplotstableread{generated/fig_providers.dat}\prov
+\pgfmathsetmacro\provtop{\provrows-1}
+\begin{groupplot}[af, group style={group size=2 by 1, horizontal sep=8mm, yticklabels at=edge left},
+  height=\provrows*0.36cm, scale only axis, ymin=-0.6, ymax=\provrows-0.2,
+  ytick={0,...,\provtop}, yticklabels/.expand once=\provlabels,
+  yticklabel style={font=\figtickfont,color=ink},
+  axis x line*=bottom, y axis line style={draw=none}, xmajorgrids, clip=false]
+\nextgroupplot[width=0.43\textwidth, xmin=0, xmax=100, xtick={0,25,50,75,100},
+  xticklabel={\pgfmathprintnumber{\tick}\%}, title={Invented towns given a country},
+  xlabel={$\circ$ bare \quad $\square$ objects \quad $\bullet$ confidence \quad $\times$ cautious}]
+\provseps
+\provdraw\provinv
+\nextgroupplot[width=0.24\textwidth, xmin=0, xmax=12, xtick={0,4,8,12},
+  xticklabel={\pgfmathprintnumber{\tick}\%}, title={Real addresses, no postcode: wrong country},
+  xlabel={$\circ$ bare \quad $\bullet$ confidence \quad $\times$ cautious}]
+\provseps
+\provdraw\provreal
+\provgroups
+\end{groupplot}
+\end{tikzpicture}
+\caption{Across \nInvModels{} models, the confidence score raises guessing on unplaceable towns in most models with room to rise, while changing wrong countries on real addresses by only a few points. Colour marks each model's lab (from logo files); the marker gives the prompt; the shaded bar joins objects to confidence. Claude~5.5 invented-town values average three runs; every other value is one run, and every model outside Claude~5.5 and Llama is exploratory. Real addresses: \nSubsetOk{} undisputed addresses, first run; Fable ran only objects and confidence there, and Gemini did not run them. The invented towns carry a street in the source country's language; the street-language control (Figure~\ref{fig:street}) was run for Claude only, so for other models a named country may read the street rather than the town. Intervals: Appendix Tables~\ref{tab:invall} and~\ref{tab:realopen}.}
+\label{fig:providers}
+\end{figure*}

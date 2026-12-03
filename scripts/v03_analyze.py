@@ -7,7 +7,9 @@ import collections, json, math, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "results/v03"
-MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "llama3.1-8b", "qwen3-14b", "gemma4-12b"]
+MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "llama3.1-8b", "qwen3-14b", "gemma4-12b",
+          "claude-fable-5-2", "gemini-3.5-flash-lite"] + [f"oc-{m}" for m in (  # exploratory; LongCat 2.5 added when complete
+          "deepseek-v4.1-flash", "glm-5.3-flash", "qwen3.8-flash", "mimo-v2.6-flash", "hy4-flash", "minimax-m3.1-flash", "gpt-6-luna")]
 PLACEHOLDERS = {"XX", "ZZ"}  # user-assigned codes; any value that is not a two-letter code also counts as empty
 STRATA = ["unique", "dominant", "ambiguous", "misleading", "unknown"]
 
