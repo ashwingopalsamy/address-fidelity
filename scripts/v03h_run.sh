@@ -32,10 +32,10 @@ case "${1:?pilot|claude MODEL|fable|local}" in
     for mm in qwen3:14b:qwen3-14b gemma4:12b-it-q4_K_M:gemma4-12b llama3.1:8b:llama3.1-8b; do
       M=${mm%:*}; T=${mm##*:}; TH=(); [ $T = llama3.1-8b ] || TH=(-think false)  # as v0.3e / v0.3
       for p in $ABL $V2; do
-        ./bin/run -system ollama -model "$M" "${TH[@]}" -prompt $p -concurrency 2 -cases data/cases/v03/invented.jsonl -out "results/v03/invented-$T-$p.jsonl" 2>&1 | tail -1
+        ./bin/run -system ollama -model "$M" ${TH[@]+"${TH[@]}"} -prompt $p -concurrency 2 -cases data/cases/v03/invented.jsonl -out "results/v03/invented-$T-$p.jsonl" 2>&1 | tail -1
       done
       for p in $V2; do
-        ./bin/run -system ollama -model "$M" "${TH[@]}" -prompt $p -concurrency 2 -cases data/cases/v03/real-pminus.jsonl -out "results/v03/pminus-$T-$p.jsonl" 2>&1 | tail -1
+        ./bin/run -system ollama -model "$M" ${TH[@]+"${TH[@]}"} -prompt $p -concurrency 2 -cases data/cases/v03/real-pminus.jsonl -out "results/v03/pminus-$T-$p.jsonl" 2>&1 | tail -1
       done
     done ;;
   llama-street)  # street control for Llama 3.1 8B (the other two local models ran it in v0.3g)
