@@ -23,6 +23,6 @@
 \end{groupplot}
 \end{tikzpicture}\\[1pt]
 \pgfplotslegendfromname{cutlegend}
-\caption{A confidence cutoff trades review load against accepted errors, and no cutoff matches the cautious prompt on both lanes. Confidence prompt, accepting the country only at or above the cutoff. Left: each point is a cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95), left to right, on \nSubsetOk{} undisputed real addresses without a postcode. Right: invented-town countries that pass each cutoff. Colours as in Table~\ref{tab:models}. Fable~5.2 is one run and did not run the cautious prompt on real addresses. Cutoffs were evaluated on the same data; read them as a curve to re-estimate, not settings to copy.}
+\caption{A confidence cutoff trades review load against accepted errors; for the planned models, no cutoff matches the cautious prompt on both lanes. Confidence prompt, accepting the country only at or above the cutoff. Left: each point is a cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95), left to right, on \nSubsetOk{} undisputed real addresses without a postcode. Right: invented-town countries that pass each cutoff. Colours as in Table~\ref{tab:models}. Lines show the planned models and Fable~5.2 (one run; no cautious prompt on real addresses); Appendix Table~\ref{tab:cutoffs} has every model. Cutoffs were evaluated on the same data; read them as a curve to re-estimate, not settings to copy.}
 \label{fig:cutoffs}
 \end{figure*}

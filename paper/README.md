@@ -41,6 +41,8 @@ ACL fixes the page, so the design work goes into what ACL leaves open: the figur
 - **Order within a group:** Claude first by the vendor's size order (Opus, Sonnet, Haiku), then Fable, then labs in alphabetical order.
 - **Colour = lab.** Every table row carries the same colour key (`\msw`) as the figures. Claude models are shades of one hue.
 - **Tier = the vendor's own label** (Claude's position in its lineup, parameter count for local weights, the size label otherwise). It is not a capability ranking; we measured none, and the labels are not comparable across labs.
+- **Every model, every analysis.** Each appendix table has one row per model that ran the condition and "--" where it did not; a table drops a model only when the condition does not apply (Gemini ran no real addresses; Gemma and Llama put the town under PstCd, so Table 3 omits them and says so). Contrasts are one row per model with the interval in small type (`\ci`).
+- **No hand-picked numbers in prose.** Any sentence that names the lowest, highest or only model, or gives a range across models, uses a macro computed in `paper_data.py` (for example `xBareMin`, `oCauLo`, `cfLowNames`, `cutBeatText`, `pcFlatNames`), so adding a model updates the text or makes the claim visibly change.
 
 | Lab | Colour | Models | Source |
 |---|---|---|---|

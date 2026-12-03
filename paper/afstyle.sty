@@ -109,6 +109,8 @@
 % ----------------------------------------------------------------- tables
 \newcommand{\na}{\textcolor{axis}{--}}
 \newcommand{\rng}[2]{\,{\scriptsize\textcolor{sub}{#1--#2}}}
+% \ci{lo}{hi}: a 95% interval in small grey type after an estimate
+\newcommand{\ci}[2]{\,{\scriptsize\textcolor{sub}{[#1, #2]}}}
 % \heat{0-100}{text}: white -> ink ramp; white text on dark cells
 \newcommand{\heat}[2]{%
   \cellcolor{ink!\the\numexpr#1*80/100\relax!white}%

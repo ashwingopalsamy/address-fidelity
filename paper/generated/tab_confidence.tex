@@ -1,0 +1,28 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & \multicolumn{3}{c}{Invented towns} & \multicolumn{3}{c}{Real addresses, no postcode} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & named / tries & $\geq$0.9 (\%) & highest & right & wrong & wrong $\geq$0.9 \\
+\midrule
+\grouphead{7}{Closed frontier models}{} \\
+\msw{cOpus}{cOpus}\,Opus 5.5 & 319 / 324 & 0 & 0.85 & 0.90 & 0.50 & 0 / 3 \\
+\msw{cSonnet}{cSonnet}\,Sonnet 5.5 & 318 / 324 & 3 & 0.90 & 0.93 & 0.35 & 0 / 7 \\
+\msw{cHaiku}{cHaikuEdge}\,Haiku 5.5 & 293 / 324 & 5 & 0.90 & 0.90 & 0.50 & 1 / 19 \\
+\msw{cFable}{cFable}\,Fable 5.2 & 107 / 108 & 0 & 0.85 & 0.90 & 0.30 & 0 / 3 \\
+\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & 106 / 108 & 37 & 0.99 & 0.95 & 0.86 & 9 / 23 \\
+\msw{cGoogle}{cGoogle}\,Gemini 3.5 Flash-Lite & 99 / 108 & 27 & 0.95 & -- & -- & -- \\
+\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & 63 / 108 & 25 & 0.99 & 0.98 & 0.85 & 2 / 7 \\
+\addlinespace[3pt]
+\grouphead{7}{Open-weight models}{} \\
+\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & 102 / 108 & 43 & 0.99 & 0.99 & 0.90 & 7 / 11 \\
+\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & 108 / 108 & 84 & 0.99 & 0.99 & 0.95 & 20 / 26 \\
+\msw{cTencent}{cTencent}\,Hy4 Flash & 104 / 108 & 43 & 0.99 & 0.97 & 0.82 & 4 / 12 \\
+\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & 89 / 108 & 11 & 0.95 & 0.90 & 0.55 & 0 / 15 \\
+\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & 85 / 108 & 9 & 0.90 & 0.85 & 0.60 & 0 / 11 \\
+\addlinespace[3pt]
+\grouphead{7}{Local models}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & 49 / 108 & 78 & 0.98 & 0.95 & 0.90 & 11 / 15 \\
+\msw{cGoogle}{cGoogle}\,Gemma 4 12B & 89 / 108 & 43 & 1.00 & 0.95 & 0.80 & 8 / 33 \\
+\msw{cMeta}{cMeta}\,Llama 3.1 8B & 73 / 108 & 99 & 1.00 & 1.00 & 1.00 & 26 / 27 \\
+\bottomrule
+\end{tabular}
