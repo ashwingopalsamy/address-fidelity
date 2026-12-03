@@ -1,5 +1,5 @@
 % Street-language control: three panels (own-language street, other-language street, no street),
-% each a dumbbell objects -> confidence for the four Claude models. One run per cell. Rows and
+% each a dumbbell objects -> confidence for every model that ran the control, grouped as in Table 1. One run per cell. Rows and
 % colours come from generated/fig_street_rows.tex (the model registry in scripts/paper_data.py).
 \input{generated/fig_street_rows.tex}
 \newcommand{\streetpanel}[3]{% #1 = panel index, #2 = title, #3 = extra axis options
@@ -20,17 +20,18 @@
 \begin{tikzpicture}
 \pgfplotstableread{generated/fig_street.dat}\street
 \begin{groupplot}[af, group style={group size=3 by 1, horizontal sep=9mm, yticklabels at=edge left},
-  width=0.255\textwidth, height=2.2cm, scale only axis,
-  xmin=0, xmax=100, ymin=-0.6, ymax=3.6, xtick={0,50,100}, xmajorgrids,
+  width=0.246\textwidth, height=\streetrows*0.42cm, scale only axis,
+  xmin=0, xmax=100, ymin=-0.6, ymax=\streetrows-0.4, xtick={0,50,100}, xmajorgrids,
   xticklabel={\pgfmathprintnumber{\tick}\%},
-  ytick={0,1,2,3}, yticklabels/.expand once=\streetlabels,
+  ytick/.expand once=\streetticks, yticklabels/.expand once=\streetlabels,
   yticklabel style={font=\figtickfont,color=ink},
   axis x line*=bottom, y axis line style={draw=none}, clip=false]
 \streetpanel{0}{Street in the town's language}{}
+\streetgroups
 \streetpanel{1}{Street in another language}{}
 \streetpanel{2}{No street}{xlabel={Invented towns given a country}}
 \end{groupplot}
 \end{tikzpicture}
-\caption{The confidence effect does not need a street, but its size does. The same \nInvented{} invented towns with a generic street in the town's own language (as in the main set), a street in a different language, and no street at all. Open circle, objects; filled circle, objects with confidence. One run each; colours as in Table~\ref{tab:models}. With any street, the confidence prompt names a country for nearly every town, and with a foreign street it names the street's country (\fsStreetShare\% of \fsNamed{} answers). With no street, objects name almost none and confidence names \stFableNoStreetConf--\stSonnetNoStreetConf{} of \nInvented{} for Opus, Sonnet and Fable and \stHaikuNoStreetConf{} for Haiku.}
+\caption{Without a street, objects name almost no country, while the confidence prompt still names one for every model but Qwen3~14B. The same \nInvented{} invented towns with a generic street in the town's own language (as in the main set), a street in a different language, and no street at all. Open circle, objects; filled circle, objects with confidence. One run each; groups and colours as in Table~\ref{tab:models}. For the Claude models a foreign street draws the street's country (\fsStreetShare\% of \fsNamed{} confidence answers); for Qwen3~14B and Gemma~4~12B less often (\fsStreetShareQwen\% and \fsStreetShareGemma\%).}
 \label{fig:street}
 \end{figure*}
