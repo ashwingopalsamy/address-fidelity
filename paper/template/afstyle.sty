@@ -39,25 +39,26 @@
 %   Llama   #0082FB  Meta logo blue (third-party SVG; Meta publishes no hex) -- verify before print
 %   Qwen    #615CED  violet (third-party only; sources conflict)            -- verify before use
 %   Gemma   #446EFF  Gemma logo gradient mid-stop (third-party SVG)          -- verify before use
-% Neutrals follow Anthropic's warm greys so the page reads as one system.
-\definecolor{ink}{HTML}{141413}       % figure text (Anthropic dark)
-\definecolor{sub}{HTML}{5E5D59}       % secondary text, tick labels
-\definecolor{axis}{HTML}{B0AEA5}      % axes, faint marks (Anthropic mid grey)
-\definecolor{gridc}{HTML}{E8E6DC}     % gridlines, separators (Anthropic oat)
-\definecolor{band}{HTML}{F4F3EE}      % bands, box fills (between oat and ivory)
+% Neutrals are cool slate greys: serious, quiet, and neutral to every brand colour.
+\definecolor{ink}{HTML}{0F172A}       % figure text (slate 900)
+\definecolor{sub}{HTML}{475569}       % secondary text, tick labels
+\definecolor{axis}{HTML}{94A3B8}      % axes, faint marks (slate 400)
+\definecolor{gridc}{HTML}{E2E8F0}     % gridlines, separators (slate 200)
+\definecolor{band}{HTML}{F1F5F9}      % bands, box fills (slate 100)
 % Claude family: one hue, three depths (Opus darkest -> Haiku lightest)
 \definecolor{cClaude}{HTML}{D97757}
-\definecolor{cOpus}{HTML}{A9492A}
+\definecolor{cOpus}{HTML}{8C3315}
 \definecolor{cSonnet}{HTML}{D97757}
-\definecolor{cHaiku}{HTML}{E9A985}
+\definecolor{cHaiku}{HTML}{F0A97A}
+\definecolor{cHaikuEdge}{HTML}{C2602F}
 % other families
 \definecolor{cLlama}{HTML}{0082FB}
 \definecolor{cQwen}{HTML}{615CED}
 \definecolor{cGemma}{HTML}{446EFF}
 % roles
-\definecolor{focus}{HTML}{141413}     % emphasis inside a figure (ink, not a brand colour)
-\definecolor{focuslight}{HTML}{E8E6DC}
-\definecolor{base}{HTML}{B0AEA5}
+\definecolor{focus}{HTML}{0F172A}     % emphasis inside a figure (ink, not a brand colour)
+\definecolor{focuslight}{HTML}{E2E8F0}
+\definecolor{base}{HTML}{94A3B8}
 
 % ----------------------------------------------------------------- structure
 \RequirePackage{amsmath}
@@ -113,13 +114,15 @@
     every axis plot/.append style={line join=round,line cap=round},
   },
   % Claude: solid lines, filled markers that step down in weight with the model
-  mOpus/.style={cOpus,line width=1.2pt,mark=*,mark size=2pt,mark options={solid,fill=cOpus}},
-  mSonnet/.style={cSonnet,line width=1.2pt,mark=square*,mark size=1.8pt,mark options={solid,fill=cSonnet}},
-  mHaiku/.style={cHaiku,line width=1.2pt,mark=triangle*,mark size=2.4pt,mark options={solid,fill=cHaiku,draw=cSonnet,line width=0.4pt}},
+  % Claude: three clearly separated depths of the brand orange, and each also has its own
+  % line weight, dash and marker, so Opus and Sonnet stay apart even where they overlap.
+  mOpus/.style={cOpus,line width=1.9pt,mark=*,mark size=2.3pt,mark options={solid,fill=cOpus}},
+  mSonnet/.style={cSonnet,line width=1.5pt,dash pattern=on 5pt off 2pt,mark=square*,mark size=2.1pt,mark options={solid,fill=cSonnet,draw=white,line width=0.5pt}},
+  mHaiku/.style={cHaiku,line width=1.5pt,dash pattern=on 1.6pt off 1.6pt,mark=triangle*,mark size=2.8pt,mark options={solid,fill=cHaiku,draw=cHaikuEdge,line width=0.6pt}},
   % open-weight families: dashed lines, open markers
-  mLlama/.style={cLlama,line width=1.1pt,dash pattern=on 3.5pt off 2pt,mark=diamond*,mark size=2.4pt,mark options={solid,fill=white,draw=cLlama,line width=0.8pt}},
-  mQwen/.style={cQwen,line width=1.1pt,dash pattern=on 1.2pt off 1.6pt,mark=pentagon*,mark size=2.2pt,mark options={solid,fill=white,draw=cQwen,line width=0.8pt}},
-  mGemma/.style={cGemma,line width=1.1pt,dash pattern=on 5pt off 1.5pt on 1pt off 1.5pt,mark=star,mark size=2.4pt,mark options={solid,draw=cGemma,line width=0.8pt}},
+  mLlama/.style={cLlama,line width=1.5pt,dash pattern=on 3.5pt off 2pt,mark=diamond*,mark size=2.4pt,mark options={solid,fill=white,draw=cLlama,line width=0.8pt}},
+  mQwen/.style={cQwen,line width=1.5pt,dash pattern=on 1.2pt off 1.6pt,mark=pentagon*,mark size=2.2pt,mark options={solid,fill=white,draw=cQwen,line width=0.8pt}},
+  mGemma/.style={cGemma,line width=1.5pt,dash pattern=on 5pt off 1.5pt on 1pt off 1.5pt,mark=star,mark size=2.4pt,mark options={solid,draw=cGemma,line width=0.8pt}},
   mBase/.style={only marks,mark=*,mark size=2.2pt,mark options={fill=white,draw=base,line width=1pt}},
   mFocus/.style={only marks,mark=*,mark size=2.5pt,mark options={fill=focus,draw=focus}},
 }
@@ -141,7 +144,7 @@
 
 % ----------------------------------------------------------------- call-outs
 \RequirePackage[most]{tcolorbox}
-\newtcolorbox{keybox}[1][]{enhanced,colback=band,colframe=cClaude,boxrule=0pt,leftrule=2pt,
+\newtcolorbox{keybox}[1][]{enhanced,colback=band,colframe=ink,boxrule=0pt,leftrule=2pt,
   arc=0pt,outer arc=0pt,left=7pt,right=7pt,top=5pt,bottom=5pt,fontupper=\small,
   title={#1},fonttitle=\small\bfseries,coltitle=ink,attach title to upper={\par\smallskip},
   before skip=8pt,after skip=8pt}

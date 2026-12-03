@@ -37,22 +37,22 @@ ACL fixes the page, so the design work goes into what ACL leaves open: the figur
 
 | Series | Colour | Line and marker | Source |
 |---|---|---|---|
-| Claude Opus 5.5 | `#A9492A` (deep) | solid, filled circle | Claude brand orange `#D97757`, read from the official claude.ai favicon SVG and Anthropic's published brand guidelines |
-| Claude Sonnet 5.5 | `#D97757` (brand) | solid, filled square | as above |
-| Claude Haiku 5.5 | `#E9A985` (light) | solid, filled triangle | as above |
+| Claude Opus 5.5 | `#8C3315` (deep) | solid 1.9 pt, filled circle | Claude brand orange `#D97757`, read from the official claude.ai favicon SVG and Anthropic's published brand guidelines |
+| Claude Sonnet 5.5 | `#D97757` (brand) | long dash 1.5 pt, filled square | as above |
+| Claude Haiku 5.5 | `#F0A97A` (light, `#C2602F` edge) | dotted 1.5 pt, filled triangle | as above |
 | Llama | `#0082FB` | dashed, open diamond | Meta logo blue. Meta publishes no hex value, so this is taken from a third-party SVG. Check it before print. |
 | Qwen (reserved) | `#615CED` | dotted, open pentagon | Qwen violet. Only third-party sources exist and they conflict. Check it before use. |
 | Gemma (reserved) | `#446EFF` | dash-dot, star | middle stop of the Gemma logo gradient, from a third-party SVG. Check it before use. |
 
-Neutrals are Anthropic's warm greys, so the whole page reads as one system:
+Neutrals are cool slate greys, which stay neutral against every brand colour:
 
 | Colour | Use |
 |---|---|
-| `#141413` | Text and emphasis |
-| `#5E5D59` | Secondary text |
-| `#B0AEA5` | Axes |
-| `#E8E6DC` | Gridlines |
-| `#F4F3EE` | Bands and box fills |
+| `#0F172A` | Text and emphasis |
+| `#475569` | Secondary text |
+| `#94A3B8` | Axes |
+| `#E2E8F0` | Gridlines |
+| `#F1F5F9` | Bands and box fills |
 
 Heatmaps use a single-hue ink ramp, so no family's colour is implied.
 
