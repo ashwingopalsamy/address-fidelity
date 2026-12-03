@@ -107,3 +107,4 @@ How often the country is actually missing in real payment messages. Registry add
   - **Scoring.** Unchanged, including the two-letter country rule.
   - **Placement, fixed before results.** Both models join the invented-town figure and table in the main text, and the open-model limitation is updated whichever way they come out. Their real-address tables, effects and cutoff curves go in the appendix. The arm is labelled exploratory.
   - **Comparability.** These are 4-bit 12 to 14B models run once at temperature 0; they test whether the effect generalises across families, not how open models rank against the Claude models.
+  - **Street control (added 3 December 2026, before running).** The v0.3g no-street and foreign-street variants (`data/cases/v03/invented-{nostreet,foreignstreet}.jsonl`) with the bare, objects, confidence and cautious prompts, one run each, same protocol (`scripts/v03e_run_open.sh street`).
