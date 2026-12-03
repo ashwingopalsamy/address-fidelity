@@ -36,7 +36,7 @@ ACL fixes the page, so the design work goes into what ACL leaves open: the figur
 
 **Models: one registry, one order, one key.** `REG` at the top of `scripts/paper_data.py` is the only place a model is described: id, label, display name, lab, how it was served, vendor tier, fill and edge colour, planned or exploratory, and group. Every table and figure takes its rows from it, so the order, grouping and colours are the same everywhere, and Table 1 (`generated/tab_models.tex`) states them.
 
-- **Group = closed frontier, open-weight or local.** Closed frontier models do not release weights (Claude, Qwen 3.8 Flash, Gemini 3.5 Flash-Lite, GPT-6 Luna). Open-weight models publish weights and were served by a hosted gateway (DeepSeek, MiniMax, Hy4, MiMo, GLM; LongCat once complete). Local models are small open weights run on a laptop at 4-bit (Qwen3 14B, Gemma 4 12B, Llama 3.1 8B). Weight status was checked on Hugging Face on 3 Dec 2026; Alibaba publishes Qwen3.8-Flash-Next, not the Qwen 3.8 Flash API model. Groups appear in that order, as header rows in tables and figures.
+- **Group = closed frontier, open-weight or local.** Closed frontier models do not release weights (Claude, Qwen 3.8 Flash, Gemini 3.5 Flash-Lite, Muse Spark 1.3, GPT-6 Luna; Meta publishes Muse Spark Open, which shares 1.3's base model with extra safety post-training). Open-weight models publish weights and were served by a hosted gateway (DeepSeek, MiniMax, Hy4, MiMo, GLM; LongCat once complete). Local models are small open weights run on a laptop at 4-bit (Qwen3 14B, Gemma 4 12B, Llama 3.1 8B). Weight status was checked on Hugging Face on 3 Dec 2026; Alibaba publishes Qwen3.8-Flash-Next, not the Qwen 3.8 Flash API model. Groups appear in that order, as header rows in tables and figures.
 - **Serving is a column, not a group.** Table 1 names the API each model was called through (Anthropic API, Gemini API, OpenCode Go, Ollama), since that fixes decoding settings.
 - **Order within a group:** Claude first by the vendor's size order (Opus, Sonnet, Haiku), then Fable, then labs in alphabetical order.
 - **Colour = lab.** Every table row carries the same colour key (`\msw`) as the figures. Claude models are shades of one hue.
@@ -51,7 +51,7 @@ ACL fixes the page, so the design work goes into what ACL leaves open: the figur
 | DeepSeek | `#4D6BFE` | DeepSeek V4.1 Flash | logo blue, third-party SVG |
 | Google | `#4285F4` | Gemma 4 12B, Gemini 3.5 Flash-Lite | Google blue |
 | Meituan | `#E0A100` | LongCat 2.5 (pending) | logo yellow, darkened for contrast on white |
-| Meta | `#0668E1` | Llama 3.1 8B | Meta blue, third-party SVG |
+| Meta | `#0668E1` | Muse Spark 1.3, Llama 3.1 8B | Meta blue, third-party SVG |
 | MiniMax | `#E5245B` | MiniMax M3.1 Flash | logo red-pink, third-party SVG |
 | OpenAI | `#0D8A6A` | GPT-6 Luna | ChatGPT green, darkened for contrast |
 | Tencent | `#0052D9` | Hy4 Flash | Hunyuan blue |

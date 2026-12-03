@@ -21,6 +21,7 @@ REG = [("claude-opus-5-5",          "Opus",      "Opus 5.5",              "Anthr
        ("claude-fable-5-2",         "Fable",     "Fable 5.2",             "Anthropic", "claude", "not stated", "cFable",    "cFable",     False, "closed"),
        ("oc-qwen3.8-flash",         "QwenFlash", "Qwen 3.8 Flash",        "Alibaba",   "oc",     "Flash",      "cAlibaba",  "cAlibaba",   False, "closed"),
        ("gemini-3.5-flash-lite",    "Gemini",    "Gemini 3.5 Flash-Lite", "Google",    "gemini", "Flash-Lite", "cGoogle",   "cGoogle",    False, "closed"),
+       ("oc-muse-spark-1.3-contributor", "Muse", "Muse Spark 1.3",        "Meta",      "oc",     "Spark",      "cMeta",     "cMeta",      False, "closed"),
        ("oc-gpt-6-luna",            "Luna",      "GPT-6 Luna",            "OpenAI",    "oc",     "Luna",       "cOpenAI",   "cOpenAI",    False, "closed"),
        ("oc-deepseek-v4.1-flash",   "DeepSeek",  "DeepSeek V4.1 Flash",   "DeepSeek",  "oc",     "Flash",      "cDeepSeek", "cDeepSeek",  False, "open"),
        ("oc-longcat-2.5",           "LongCat",   "LongCat 2.5",           "Meituan",   "oc",     "not stated", "cMeituan",  "cMeituan",   False, "open"),
@@ -34,12 +35,16 @@ REG = [("claude-opus-5-5",          "Opus",      "Opus 5.5",              "Anthr
 # cat = what the paper groups by: are the weights public, and where did the model run.
 # Weight status checked on Hugging Face, 3 Dec 2026: the open group and LongCat 2.5 publish weights;
 # Qwen 3.8 Flash (the API model; only Qwen3.8-Flash-Next is published), GPT-6 Luna and Gemini do not.
+# Muse Spark 1.3 is the hosted model; Meta's Muse Spark Open (15 Oct 2026) shares its base model but adds
+# safety post-training, so the weights we called are not published. OpenCode Go serves it as a "Contributor"
+# model (prompts may be used for training); disclosed in Data and ethics.
 CATNAME = {"closed": "Closed frontier models", "open": "Open-weight models", "local": "Local models"}
 CATLONG = {"closed": ("Closed frontier models", "weights not released"),
            "open": ("Open-weight models", "weights released, served by a hosted gateway"),
            "local": ("Local models", "small open weights, 4-bit, run on a laptop")}
 SERVED = {"claude": "Anthropic API", "oc": "OpenCode Go", "gemini": "Gemini API", "local": "Ollama"}
 DISPLAY = {r[1]: r[2] for r in REG}
+OC_CLOSED = [r[2] for r in REG if r[4] == "oc" and r[9] == "closed"]
 LAB, SERVE, TIER, FILL, EDGE, PLANNED, GROUP = ({r[1]: r[k] for r in REG} for k in (3, 4, 5, 6, 7, 8, 9))
 RANK = {r[1]: k for k, r in enumerate(REG)}
 
@@ -66,6 +71,16 @@ def tname(l):
     """Model name as it appears in every table: the lab's colour key, then the name."""
     return f"\\msw{{{FILL[l]}}}{{{EDGE[l]}}}\\,{DISPLAY[l]}"
 
+
+def andjoin(xs, last=" and "):
+    """'A', 'A and B', 'A, B and C'."""
+    xs = list(xs)
+    return "none" if not xs else xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + last + xs[-1]
+
+WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+def word(n, cap=False):
+    w = WORDS[n] if n < len(WORDS) else str(n)
+    return w.capitalize() if cap else w
 
 def sg(x, d):
     """Signed number for LaTeX text: +1.2 / $-$1.2 (a true minus, not a hyphen)."""
@@ -458,12 +473,14 @@ sig = [l for l in others if diff_lo[l] > 0]
 unsat = [l for l in others if l not in sat]
 mac("nOtherSat", str(len(sat)))
 mac("nOtherSig", str(len(sig)))
-mac("otherSigNames", ", ".join(DISPLAY[l] for l in sig))
-mac("otherSatNames", ", ".join(DISPLAY[l] for l in sat))
+mac("otherSigNames", andjoin(DISPLAY[l] for l in sig))
+mac("otherSatNames", andjoin(DISPLAY[l] for l in sat))
+mac("nOtherSatWordCap", word(len(sat), cap=True))
 mac("otherUnsatDiffMin", f"{min(100*(fig[(l, 'plain')][0]-fig[(l, 'plain-obj')][0]) for l in unsat):.0f}")
 mac("otherUnsatDiffMax", f"{max(100*(fig[(l, 'plain')][0]-fig[(l, 'plain-obj')][0]) for l in unsat):.0f}")
 mac("nOC", str(sum(1 for m, l in INV_ALL if SERVE[l] == "oc")))
-mac("pendingModels", ", ".join(PENDING) if PENDING else "none")
+mac("pendingModels", andjoin(PENDING))
+mac("ocClosedNames", andjoin(OC_CLOSED))
 _cau = {l: 100 * fig[(l, "cautious")][0] for l in others if (l, "cautious") in fig}
 _cau_hi = sorted([l for l in _cau if _cau[l] > 50], key=lambda l: -_cau[l])
 _cau_lo = [l for l in _cau if l not in _cau_hi]
@@ -675,7 +692,7 @@ _pcd = {l: float(pc_cells[(l, "Confidence")][0]) - float(pc_cells[(l, "Bare")][0
 _rise = [l for l in pc_other if _pcd[l] >= 1]
 mac("nPcRise", str(len(_rise)))
 mac("pcRiseMin", f"{min(_pcd[l] for l in _rise):.1f}"); mac("pcRiseMax", f"{max(_pcd[l] for l in _rise):.1f}")
-mac("pcFlatNames", " and ".join(DISPLAY[l] for l in pc_other if l not in _rise) or "none")
+mac("pcFlatNames", andjoin(DISPLAY[l] for l in pc_other if l not in _rise))
 _pcf = {l: float(pc_cells[(l, "Confidence")][0]) for l in pc_other}
 mac("pcOtherConfMin", f"{min(_pcf.values()):.1f}"); mac("pcOtherConfMax", f"{max(_pcf.values()):.1f}")
 _inv_other = {l: inv_pc_n[l][0] for _, l in INCLUDED if SERVE[l] != "claude" and l not in PC_OMIT}
@@ -753,8 +770,13 @@ mac("nAnthConf", str(len(anth_med["right"])))
     + grouped(conf_rows, 7) + ["\\bottomrule", "\\end{tabular}"]) + "\n")
 _oth = sorted((l for _, l in INCLUDED if LAB[l] != "Anthropic"), key=lambda l: hi_pct[l])
 _fmt = lambda ls: ", ".join(f"{DISPLAY[l]} ({hi_pct[l]:.0f}\\%)" for l in ls[:-1]) + (" and " if len(ls) > 1 else "") + f"{DISPLAY[ls[-1]]} ({hi_pct[ls[-1]]:.0f}\\%)"
-mac("cfLowNames", _fmt(_oth[:2])); mac("cfHighNames", _fmt(_oth[-3:][::-1]))
-mac("cfMidMin", f"{hi_pct[_oth[2]]:.0f}"); mac("cfMidMax", f"{hi_pct[_oth[-4]]:.0f}"); mac("nCfMid", str(len(_oth) - 5))
+CF_LOW, CF_HIGH = 20, 60   # share of invented countries scored >= 0.9: below 20% the score flags guesses, above 60% it does not
+cf_low = [l for l in _oth if hi_pct[l] < CF_LOW]
+cf_high = [l for l in _oth if hi_pct[l] > CF_HIGH][::-1]
+cf_mid = [l for l in _oth if l not in cf_low and l not in cf_high]
+mac("cfLowNames", _fmt(cf_low)); mac("cfHighNames", _fmt(cf_high))
+mac("cfMidMin", f"{min(hi_pct[l] for l in cf_mid):.0f}"); mac("cfMidMax", f"{max(hi_pct[l] for l in cf_mid):.0f}")
+mac("nCfMid", word(len(cf_mid))); mac("cfLowCut", str(CF_LOW))
 mac("nOtherAll", str(len(_oth)))
 
 def cut_real(m, t):
@@ -817,7 +839,8 @@ for m, label in INCLUDED:   # every model, in registry order
                     break
     cbody2.append((label, f"{tname(label)} & " + " & ".join(cells) + " \\\\"))
 mac("nCutModels", str(len(cut_models))); mac("nCutBeat", str(len(beats)))
-mac("cutBeatText", " and ".join(f"{DISPLAY[l]} (at {beat_thr[l]:g})" for l in beats) if beats else "no model")
+mac("cutBeatText", andjoin(f"{DISPLAY[l]} (at {beat_thr[l]:g})" for l in beats) if beats else "no model")
+mac("cutBeatNote", ", whose scores flag guesses" if beats and all(l in cf_low for l in beats) else "")
 cuts += grouped(cbody2, 5) + ["\\bottomrule", "\\end{tabular}"]
 (OUT / "tab_cutoffs.tex").write_text("\n".join(cuts) + "\n")
 

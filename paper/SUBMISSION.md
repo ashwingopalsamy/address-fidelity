@@ -40,7 +40,7 @@ Checked 2 December 2026 against the official pages linked below. Dates marked TB
 | Authors | Ashwin Gopalsamy |
 | Primary category | cs.CL |
 | Cross-list | cs.AI |
-| Comments | 12 pages, 6 figures, 11 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
+| Comments | 13 pages, 6 figures, 11 tables. Data, analysis plan, code and all model outputs: https://github.com/ashwingopalsamy/address-fidelity |
 | ACM class | I.2.7 |
 | License | CC BY 4.0 (see below) |
 | Report-no / Journal-ref | leave empty until accepted |
@@ -71,7 +71,7 @@ If the numbers change, regenerate `paper/generated/macros.tex` and expand the ab
 - Recompiles the bundle in a clean directory with pdflatex only, then fails on any unresolved reference.
 
 **Build result:**
-- Verified on TeX Live 2023: 12 pages, with no undefined references.
+- Verified on TeX Live 2023: 13 pages, with no undefined references.
 - arXiv offers TeX Live 2023 and 2025, with 2025 as the default. Either should work: the paper uses no `cleveref`, which is the package arXiv flags as broken on 2025.
 - `main.tex` now starts with `\pdfoutput=1`, so arXiv uses pdflatex.
 - When submitting, check the PDF that arXiv generates, especially the pgfplots figures.

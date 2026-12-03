@@ -39,6 +39,9 @@
 \newcommand{\blankMiniMaxBareN}{1.8}
 \newcommand{\blankMiniMaxCautiousN}{10.1}
 \newcommand{\blankMiniMaxConfidenceN}{0.3}
+\newcommand{\blankMuseBareN}{4.8}
+\newcommand{\blankMuseCautiousN}{97.0}
+\newcommand{\blankMuseConfidenceN}{1.2}
 \newcommand{\blankOpusBareN}{6.5}
 \newcommand{\blankOpusBareP}{0.3}
 \newcommand{\blankOpusCautiousN}{29.8}
@@ -69,7 +72,8 @@
 \newcommand{\cautRevOpus}{30}
 \newcommand{\cautRevSonnet}{36}
 \newcommand{\cfHighNames}{Llama 3.1 8B (99\%), MiniMax M3.1 Flash (84\%) and Qwen3 14B (78\%)}
-\newcommand{\cfLowNames}{GLM 5.3 Flash (9\%) and MiMo V2.6 Flash (11\%)}
+\newcommand{\cfLowCut}{20}
+\newcommand{\cfLowNames}{Muse Spark 1.3 (9\%), GLM 5.3 Flash (9\%) and MiMo V2.6 Flash (11\%)}
 \newcommand{\cfMidMax}{43}
 \newcommand{\cfMidMin}{25}
 \newcommand{\confRightHaiku}{0.90}
@@ -84,6 +88,7 @@
 \newcommand{\confWrongMin}{0.30}
 \newcommand{\confWrongOpus}{0.50}
 \newcommand{\confWrongSonnet}{0.35}
+\newcommand{\cutBeatNote}{, whose scores flag guesses}
 \newcommand{\cutBeatText}{MiMo V2.6 Flash (at 0.8)}
 \newcommand{\effConfAbsFableN}{0.9}
 \newcommand{\effConfAbsGemmaN}{-0.9}
@@ -187,6 +192,7 @@
 \newcommand{\invDiffLuna}{6}
 \newcommand{\invDiffMiMo}{23}
 \newcommand{\invDiffMiniMax}{3}
+\newcommand{\invDiffMuse}{31}
 \newcommand{\invDiffOpus}{84}
 \newcommand{\invDiffQwen}{45}
 \newcommand{\invDiffQwenFlash}{0}
@@ -232,6 +238,7 @@
 \newcommand{\invHighLuna}{16}
 \newcommand{\invHighMiMo}{10}
 \newcommand{\invHighMiniMax}{91}
+\newcommand{\invHighMuse}{7}
 \newcommand{\invHighOpus}{0}
 \newcommand{\invHighPctDeepSeek}{43}
 \newcommand{\invHighPctFable}{0}
@@ -244,6 +251,7 @@
 \newcommand{\invHighPctLuna}{25}
 \newcommand{\invHighPctMiMo}{11}
 \newcommand{\invHighPctMiniMax}{84}
+\newcommand{\invHighPctMuse}{9}
 \newcommand{\invHighPctOpus}{0}
 \newcommand{\invHighPctQwen}{78}
 \newcommand{\invHighPctQwenFlash}{37}
@@ -276,6 +284,7 @@
 \newcommand{\invMaxConfLuna}{0.99}
 \newcommand{\invMaxConfMiMo}{0.95}
 \newcommand{\invMaxConfMiniMax}{0.99}
+\newcommand{\invMaxConfMuse}{0.95}
 \newcommand{\invMaxConfOpus}{0.85}
 \newcommand{\invMaxConfQwen}{0.98}
 \newcommand{\invMaxConfQwenFlash}{0.99}
@@ -288,6 +297,10 @@
 \newcommand{\invMiniMaxCautious}{75}
 \newcommand{\invMiniMaxConfidence}{100}
 \newcommand{\invMiniMaxObjects}{97}
+\newcommand{\invMuseBare}{76}
+\newcommand{\invMuseCautious}{0}
+\newcommand{\invMuseConfidence}{76}
+\newcommand{\invMuseObjects}{45}
 \newcommand{\invNamedDeepSeek}{102}
 \newcommand{\invNamedFable}{107}
 \newcommand{\invNamedGLM}{85}
@@ -299,6 +312,7 @@
 \newcommand{\invNamedLuna}{63}
 \newcommand{\invNamedMiMo}{89}
 \newcommand{\invNamedMiniMax}{108}
+\newcommand{\invNamedMuse}{82}
 \newcommand{\invNamedOpus}{319}
 \newcommand{\invNamedQwen}{49}
 \newcommand{\invNamedQwenFlash}{106}
@@ -323,6 +337,7 @@
 \newcommand{\invPcLuna}{0}
 \newcommand{\invPcMiMo}{2}
 \newcommand{\invPcMiniMax}{34}
+\newcommand{\invPcMuse}{0}
 \newcommand{\invPcOpus}{0}
 \newcommand{\invPcQwen}{0}
 \newcommand{\invPcQwenFlash}{6}
@@ -374,29 +389,30 @@
 \newcommand{\misSonnetConfidence}{9}
 \newcommand{\misSonnetObjects}{6}
 \newcommand{\nAnthConf}{4}
-\newcommand{\nCallsAll}{47,200}
+\newcommand{\nCallsAll}{48,640}
 \newcommand{\nCallsClaude}{28,024}
 \newcommand{\nCallsGemini}{432}
 \newcommand{\nCallsLlama}{2,664}
 \newcommand{\nCallsLocal}{5,328}
-\newcommand{\nCallsOC}{10,752}
-\newcommand{\nCfMid}{6}
+\newcommand{\nCallsOC}{12,192}
+\newcommand{\nCfMid}{six}
 \newcommand{\nCountries}{28}
 \newcommand{\nCutBeat}{1}
-\newcommand{\nCutModels}{13}
+\newcommand{\nCutModels}{14}
 \newcommand{\nDistinct}{4,195}
 \newcommand{\nInvCountries}{27}
-\newcommand{\nInvModels}{15}
+\newcommand{\nInvModels}{16}
 \newcommand{\nInvented}{108}
 \newcommand{\nLabs}{10}
 \newcommand{\nMisleadingOk}{35}
-\newcommand{\nNewModels}{10}
-\newcommand{\nOC}{7}
-\newcommand{\nOtherAll}{11}
-\newcommand{\nOtherModels}{11}
+\newcommand{\nNewModels}{11}
+\newcommand{\nOC}{8}
+\newcommand{\nOtherAll}{12}
+\newcommand{\nOtherModels}{12}
 \newcommand{\nOtherSat}{4}
-\newcommand{\nOtherSig}{6}
-\newcommand{\nPcOther}{8}
+\newcommand{\nOtherSatWordCap}{Four}
+\newcommand{\nOtherSig}{7}
+\newcommand{\nPcOther}{9}
 \newcommand{\nPcRise}{6}
 \newcommand{\nPrivacy}{54}
 \newcommand{\nRecords}{4,619}
@@ -409,19 +425,20 @@
 \newcommand{\oCauLo}{0}
 \newcommand{\oCautWorst}{6.0}
 \newcommand{\oCautWorstName}{MiniMax M3.1 Flash}
+\newcommand{\ocClosedNames}{Qwen 3.8 Flash, Muse Spark 1.3 and GPT-6 Luna}
 \newcommand{\ocautMaxWrong}{2.1}
 \newcommand{\oconfMaxDiff}{6.6}
 \newcommand{\oconfMaxName}{Llama 3.1 8B}
 \newcommand{\opusWrongRuns}{3, 3, 5}
-\newcommand{\otherSatNames}{Qwen 3.8 Flash, MiniMax M3.1 Flash, Hy4 Flash, Gemma 4 12B}
-\newcommand{\otherSigNames}{Gemini 3.5 Flash-Lite, DeepSeek V4.1 Flash, MiMo V2.6 Flash, GLM 5.3 Flash, Qwen3 14B, Llama 3.1 8B}
+\newcommand{\otherSatNames}{Qwen 3.8 Flash, MiniMax M3.1 Flash, Hy4 Flash and Gemma 4 12B}
+\newcommand{\otherSigNames}{Gemini 3.5 Flash-Lite, Muse Spark 1.3, DeepSeek V4.1 Flash, MiMo V2.6 Flash, GLM 5.3 Flash, Qwen3 14B and Llama 3.1 8B}
 \newcommand{\otherUnsatDiffMax}{45}
 \newcommand{\otherUnsatDiffMin}{6}
 \newcommand{\pcDeepSeekBare}{9.3}
 \newcommand{\pcDeepSeekConfidence}{21.6}
 \newcommand{\pcFableConfidence}{8.4}
 \newcommand{\pcFableObjects}{0.3}
-\newcommand{\pcFlatNames}{Hy4 Flash and Qwen3 14B}
+\newcommand{\pcFlatNames}{Muse Spark 1.3, Hy4 Flash and Qwen3 14B}
 \newcommand{\pcGLMBare}{4.2}
 \newcommand{\pcGLMConfidence}{22.2}
 \newcommand{\pcGemmaBare}{37.8}
@@ -441,12 +458,14 @@
 \newcommand{\pcMiMoConfidence}{12.6}
 \newcommand{\pcMiniMaxBare}{21.0}
 \newcommand{\pcMiniMaxConfidence}{37.2}
+\newcommand{\pcMuseBare}{2.4}
+\newcommand{\pcMuseConfidence}{2.7}
 \newcommand{\pcOmitNames}{Gemma 4 12B and Llama 3.1 8B}
 \newcommand{\pcOpusBare}{1.2}
 \newcommand{\pcOpusConfidence}{20.7}
 \newcommand{\pcOpusObjects}{0.6}
 \newcommand{\pcOtherConfMax}{37.2}
-\newcommand{\pcOtherConfMin}{4.5}
+\newcommand{\pcOtherConfMin}{2.7}
 \newcommand{\pcQwenBare}{3.9}
 \newcommand{\pcQwenConfidence}{4.5}
 \newcommand{\pcQwenFlashBare}{13.2}
@@ -476,6 +495,8 @@
 \newcommand{\pcRightMiMoConfidence}{31}
 \newcommand{\pcRightMiniMaxBare}{16}
 \newcommand{\pcRightMiniMaxConfidence}{25}
+\newcommand{\pcRightMuseBare}{38}
+\newcommand{\pcRightMuseConfidence}{44}
 \newcommand{\pcRightOpusBare}{75}
 \newcommand{\pcRightOpusConfidence}{87}
 \newcommand{\pcRightOpusObjects}{100}
@@ -515,6 +536,8 @@
 \newcommand{\pcWrongMiMoConfidence}{8.7}
 \newcommand{\pcWrongMiniMaxBare}{17.7}
 \newcommand{\pcWrongMiniMaxConfidence}{27.9}
+\newcommand{\pcWrongMuseBare}{1.5}
+\newcommand{\pcWrongMuseConfidence}{1.5}
 \newcommand{\pcWrongOpusBare}{0.3}
 \newcommand{\pcWrongOpusConfidence}{2.7}
 \newcommand{\pcWrongOpusObjects}{0.0}
@@ -566,6 +589,9 @@
 \newcommand{\rwMiniMaxBare}{3.52}
 \newcommand{\rwMiniMaxCautious}{3.04}
 \newcommand{\rwMiniMaxConfidence}{4.27}
+\newcommand{\rwMuseBare}{0.29}
+\newcommand{\rwMuseCautious}{0.00}
+\newcommand{\rwMuseConfidence}{0.35}
 \newcommand{\rwOpusBare}{0.00}
 \newcommand{\rwOpusCautious}{0.00}
 \newcommand{\rwOpusConfidence}{0.08}
@@ -613,6 +639,9 @@
 \newcommand{\rwhiMiniMaxBare}{11.09}
 \newcommand{\rwhiMiniMaxCautious}{10.50}
 \newcommand{\rwhiMiniMaxConfidence}{12.18}
+\newcommand{\rwhiMuseBare}{6.26}
+\newcommand{\rwhiMuseCautious}{5.79}
+\newcommand{\rwhiMuseConfidence}{6.35}
 \newcommand{\rwhiOpusBare}{5.79}
 \newcommand{\rwhiOpusCautious}{5.79}
 \newcommand{\rwhiOpusConfidence}{5.90}
@@ -697,6 +726,9 @@
 \newcommand{\wrongMiniMaxBareN}{8.6}
 \newcommand{\wrongMiniMaxCautiousN}{6.0}
 \newcommand{\wrongMiniMaxConfidenceN}{8.3}
+\newcommand{\wrongMuseBareN}{2.4}
+\newcommand{\wrongMuseCautiousN}{0.0}
+\newcommand{\wrongMuseConfidenceN}{1.8}
 \newcommand{\wrongOpusBareN}{0.6}
 \newcommand{\wrongOpusBareP}{0.9}
 \newcommand{\wrongOpusCautiousN}{0.6}
