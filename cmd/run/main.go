@@ -94,12 +94,13 @@ func main() {
 	promptFlag := flag.String("prompt", "grounded", "grounded (asks for abstention) | plain (ablation) | plain-noconf (plain without the confidence field) | plain-obj (objects without confidence)")
 	out := flag.String("out", "", "output prediction file")
 	conc := flag.Int("concurrency", 4, "parallel requests")
-	baseURL := flag.String("base-url", "https://opencode.ai/inference/openai/v1", "openai system: base URL")
+	baseURL := flag.String("base-url", "https://opencode.ai/inference/go/v1", "openai system: base URL")
 	keyEnv := flag.String("key-env", "OPENCODE_API_KEY", "openai system: env var holding the API key")
 	ollamaURL := flag.String("ollama-url", "http://localhost:11434", "Ollama base URL")
 	repeat := flag.Int("run", 0, "repeat number; appended to the system name as #N so the scorer pools repeats")
 	batch := flag.Bool("batch", false, "claude only: send all cases as one Message Batch (half price, asynchronous)")
 	resumeBatch := flag.String("resume-batch", "", "claude only: collect results of an already submitted batch id")
+	resume := flag.Bool("resume", false, "reuse results already in -out; retry only transport errors (parse failures are kept)")
 	flag.Parse()
 
 	if *out == "" {
@@ -131,7 +132,9 @@ func main() {
 			name = "claude:" + *model + "/" + *promptFlag
 		}
 		client := anthropic.NewClient()
-		call = func(ctx context.Context, c bench.Case) (string, error) { return callClaude(ctx, client, *model, prompt, c) }
+		call = func(ctx context.Context, c bench.Case) (string, error) {
+			return callClaude(ctx, client, *model, prompt, c)
+		}
 	case "ollama":
 		if *model == "" {
 			log.Fatal("-model is required for ollama")
@@ -185,11 +188,27 @@ func main() {
 	}
 
 	preds := make([]bench.Prediction, len(cases))
+	kept := map[string]bench.Prediction{}
+	if *resume {
+		if old, err := bench.ReadJSONL[bench.Prediction](*out); err == nil {
+			for _, p := range old {
+				if p.Error == "" || strings.HasPrefix(p.Error, "parse:") {
+					kept[p.ID] = p
+				}
+			}
+			log.Printf("resume: keeping %d of %d finished cases", len(kept), len(cases))
+		}
+	}
 	sem := make(chan struct{}, max(*conc, 1))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	done := 0
 	for i, c := range cases {
+		if k, ok := kept[c.ID]; ok {
+			preds[i] = k
+			done++
+			continue
+		}
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
@@ -222,6 +241,9 @@ func main() {
 			}
 			if done%10 == 0 || done == len(cases) {
 				log.Printf("%d/%d", done, len(cases))
+			}
+			if *resume && done%25 == 0 {
+				_ = bench.WriteJSONL(*out, preds) // checkpoint; unfinished slots are zero values and are ignored on resume
 			}
 			mu.Unlock()
 		}()

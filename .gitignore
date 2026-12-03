@@ -6,3 +6,4 @@ results/*
 !results/v02/
 !results/v03/
 results/v03/pilot/
+logs/
