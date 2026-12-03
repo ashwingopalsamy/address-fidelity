@@ -1,5 +1,5 @@
 % Heatmap with rounded cells: models x output formats, value printed in each cell.
-% Ink ramp (no brand colour implied); darker = more invented countries. Pure TikZ, read from data.
+% "mako" sequential ramp (soft mint -> deep indigo; perceptually uniform, greyscale-safe). Pure TikZ, read from data.
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[x=6.9mm, y=6.4mm]
@@ -13,9 +13,9 @@
     \node[draw=gridc, dash pattern=on 1pt off 1pt, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
       font=\figtickfont, text=axis] at (\hx,\hy) {--};
   \else
-    \pgfmathtruncatemacro\hshade{6+\hv*0.8}
-    \ifnum\hv>55 \def\htext{white}\else\def\htext{ink}\fi
-    \node[fill=ink!\hshade!white, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
+    \makoset{\hv}%
+    \ifnum\hv>58 \def\htext{white}\else\def\htext{ink}\fi
+    \node[fill=makoc, rounded corners=2.5pt, minimum width=6.3mm, minimum height=5.8mm,
       font=\figtickfont\bfseries, text=\htext] at (\hx,\hy) {\hv};
   \fi
 }

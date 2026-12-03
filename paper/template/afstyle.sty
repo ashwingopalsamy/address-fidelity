@@ -60,6 +60,30 @@
 \definecolor{focuslight}{HTML}{E2E8F0}
 \definecolor{base}{HTML}{94A3B8}
 
+% Sequential ramp for heatmaps: "mako" (Waskom, seaborn), a perceptually uniform
+% colormap built like viridis: lightness rises monotonically, so order survives greyscale
+% printing and the common colour-vision deficiencies. Soft mint (low) -> deep indigo (high).
+\definecolor{mk0}{HTML}{F2FAF4}
+\definecolor{mk1}{HTML}{A6E0C1}
+\definecolor{mk2}{HTML}{40B7AD}
+\definecolor{mk3}{HTML}{357BA2}
+\definecolor{mk4}{HTML}{3E356B}
+% \makoset{v}: defines colour "makoc" for a value 0-100 by interpolating the stops
+\newcommand{\makoset}[1]{%
+  \pgfmathtruncatemacro\makoseg{min(3,int(#1/25))}%
+  \pgfmathtruncatemacro\makot{(#1-25*\makoseg)*4}%
+  \ifcase\makoseg \xglobal\colorlet{makoc}{mk1!\makot!mk0}%
+  \or \xglobal\colorlet{makoc}{mk2!\makot!mk1}%
+  \or \xglobal\colorlet{makoc}{mk3!\makot!mk2}%
+  \else \xglobal\colorlet{makoc}{mk4!\makot!mk3}\fi}
+% Soft lane tints for diagrams: one cool hue per data source
+\definecolor{laneA}{HTML}{EEF4FF}   % real data (soft blue)
+\definecolor{laneAedge}{HTML}{C7D7FE}
+\definecolor{laneAink}{HTML}{3451B2}
+\definecolor{laneB}{HTML}{F4F0FF}   % constructed data (soft violet)
+\definecolor{laneBedge}{HTML}{DDD3FB}
+\definecolor{laneBink}{HTML}{6447C2}
+
 % ----------------------------------------------------------------- structure
 \RequirePackage{amsmath}
 \RequirePackage{graphicx}
@@ -84,10 +108,10 @@
 % ----------------------------------------------------------------- tables
 \newcommand{\na}{\textcolor{axis}{--}}
 \newcommand{\rng}[2]{\,{\scriptsize\textcolor{sub}{#1--#2}}}
-% \heat{0-100}{text}: white -> ink ramp; white text on dark cells
+% \heat{0-100}{text}: mako ramp, same as the heatmap figure; white text on dark cells
 \newcommand{\heat}[2]{%
-  \cellcolor{ink!\the\numexpr#1*80/100\relax!white}%
-  \ifnum#1>60 \color{white}\renewcommand{\rng}[2]{\,{\scriptsize\textcolor{white!75!ink}{##1--##2}}}\fi #2}
+  \makoset{#1}\cellcolor{makoc}%
+  \ifnum#1>58 \color{white}\renewcommand{\rng}[2]{\,{\scriptsize\textcolor{white!75!ink}{##1--##2}}}\fi #2}
 
 % ----------------------------------------------------------------- plots (pgfplots, true size, Times)
 \newcommand{\figlabelfont}{\fontsize{8}{9.5}\selectfont}
