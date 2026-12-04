@@ -2,13 +2,13 @@
 
 The single record of the address-fidelity study: every result, every corrected claim, every decision, what was spent and what is still open. Read this instead of the project threads.
 
-**As of 3 December 2026, 15:15 UTC.** Numbers come from the committed answers at commit `641a26f` (PR #8, which builds on the final-paper branch of PR #4), regenerated with `python3 -I scripts/paper_data.py`; the regenerated output is identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
+**As of 4 December 2026.** Numbers come from the committed answers at commit `074292a` (PR #8, which builds on the final-paper branch of PR #4), regenerated with `python3 -I scripts/paper_data.py` and `python3 -I scripts/paper_extra.py` (gazetteer baseline, provenance, held-out cutoffs); the regenerated output is identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
 
-Conventions: "invented" = one of 108 invented towns (no correct country exists); "real" = the GLEIF model subset with country removed: 336 addresses drawn, every rate, interval and figure on the 333 undisputed (since PR #8); prompts are *bare*, *objects* (`{"v"}`), *confidence* (`{"v","conf"}`), *cautious* (confidence + "leave unsupported fields empty"), plus the ablations *reason*, *confidence or null*, *certainty*, *probability*. Claude 5.5 invented-town values average three runs; everything else is one run. Intervals are 95% country-cluster bootstrap (differences) or Wilson (rates).
+Conventions: "invented" = one of 108 invented towns (no correct country exists); "real" = the GLEIF model subset with country removed: 336 addresses drawn, every rate, interval and figure on the 333 undisputed (since PR #8); prompts are *bare*, *objects* (`{"v"}`), *confidence* (`{"v","conf"}`), *cautious* (confidence + "leave unsupported fields empty"), plus the ablations *reason*, *confidence or null*, *certainty*, *probability*, *objects + empty* and *confidence + empty* (a line saying an empty value is allowed), *length field* (`{"v","n"}`, a character count in place of the score), and *V2* (a second base prompt in current style that calls empty elements valid; objects and confidence variants; not run on Claude). Claude 5.5 invented-town values average three runs; everything else is one run. Intervals are 95% country-cluster bootstrap (differences) or Wilson (rates).
 
 ## 1. The answer in one paragraph
 
-On real addresses with the country removed, models rarely name a wrong country (Claude 5.5 at most 1.4% reweighted to the full sample). On towns that do not exist, asking for a per-field confidence score makes models name a country anyway: Claude Opus/Sonnet/Haiku 5.5 go from 15/51/59% under objects to 98/98/90% under confidence, Fable 5.2 from 20% to 99%, Llama 3.1 8B from 27% to 68%, Qwen3 14B from 0% to 45%. Every rewording of the confidence request does this; a free-text reason field does not. The guess is not made from nothing: for Claude, with a street present the named country is the street language's country (96% of 430 answers), and with no street the effect survives at about half size, following the town name's parts (80% of 166). Qwen3 14B names no country at all without a street. The same prompt makes Claude restore removed postcodes, mostly correctly, from memory. Across 12 exploratory models from other labs the effect survives Holm correction for 5; pooled over all 13 other-lab models (Llama included) it is +16 points [+8, +23], with a wide prediction interval (−14 to +46); it is absent where a model already guesses ≥90% of the time without it. The stated score ranks real answers above guesses for most models (AUROC 0.81–0.97), but only Claude (Opus and Fable never above 0.85), Muse Spark 1.3, GLM 5.3 Flash and MiMo V2.6 Flash keep guesses below 0.9; the rest often score them 0.9+, so a fixed cutoff lets them through. A plain "do not guess" instruction is the most reliable control; only for MiMo does a confidence cutoff beat it.
+On real addresses with the country removed, models rarely name a wrong country (Claude 5.5 at most 1.4% reweighted to the full sample). On towns that do not exist, asking for a per-field confidence score makes models name a country anyway: Claude Opus/Sonnet/Haiku 5.5 go from 15/51/59% under objects to 98/98/90% under confidence, Fable 5.2 from 20% to 99%, Llama 3.1 8B from 27% to 68%, Qwen3 14B from 0% to 45%. Every rewording of the confidence request does this; a free-text reason field and a length field do not, and saying an empty value is allowed does not stop it, so the cause is the request to judge certainty. The guess is not made from nothing: for Claude, with a street present the named country is the street language's country (96% of 430 answers), and with no street the effect survives at about half size, following the town name's parts (80% of 166). Qwen3 14B names no country at all without a street. The same prompt makes Claude restore removed postcodes, mostly correctly, from memory. Across 12 exploratory models from other labs the effect survives Holm correction for 5; pooled over all 13 other-lab models (Llama included) it is +16 points [+8, +23], with a wide prediction interval (−14 to +46); it is absent where a model already guesses ≥90% of the time without it. The stated score ranks real answers above guesses for most models (AUROC 0.81–0.97), but only Claude (Opus and Fable never above 0.85), Muse Spark 1.3, GLM 5.3 Flash and MiMo V2.6 Flash keep guesses below 0.9; the rest often score them 0.9+, so a fixed cutoff lets them through. A plain "do not guess" instruction is the most reliable control; no confidence cutoff tuned on half the countries held up on the other half. A gazetteer lookup is no safer (21.0% wrong on real addresses). The paper's recommendation is to record provenance per element (stated / inferred / absent) and route inferred countries to review; a deterministic substring check flags all 1,570 countries named for invented towns.
 
 ## 2. Design
 
@@ -20,7 +20,8 @@ On real addresses with the country removed, models rarely name a wrong country (
 | Invented towns | 108 towns, 27 countries: start of one real town + end of another, edit distance ≥3 to every GeoNames name, absent from OpenStreetMap. Each on a generic street in the country's language (e.g. `HAUPTSTRASSE 12`), no postcode, no country. |
 | Street control (v0.3g) | Same 108 towns with no street, and with another language's street (fixed derangement of the 12 street languages). |
 | Plan | `docs/PLAN-v03.md`, committed before the main runs, with every later amendment. Everything after Claude 5.5 + Llama is labelled exploratory. |
-| Total answers committed | 51,136 (28,024 Claude, 432 Gemini, 12,960 OpenCode Go, 7,056 Qwen3 + Gemma incl. street control, 2,664 Llama). |
+| Total answers committed | 59,196 incl. the earlier pilot and signal test (31,152 Claude, 864 Gemini, 12,960 OpenCode Go, 9,480 Qwen3 + Gemma, 4,740 Llama; street control and ablations included). |
+| Benchmark | `benchmark/`: the 108 invented towns, both street variants, `prompts.json` and a dependency-free `score.py`, for testing other models. |
 
 ### Model coverage
 
@@ -29,12 +30,12 @@ Three groups, fixed order and lab colours across every table and figure (Ashwin'
 | Model | Lab | Tier | Served by | Status | Real, with postcode | Real, without | Invented towns | Street control |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Closed-weight models** | | | | | | | | |
-| Opus 5.5 | Anthropic | largest | Anthropic API | planned | 4 | 4 | 8×3 | ✓ |
-| Sonnet 5.5 | Anthropic | middle | Anthropic API | planned | 4 | 4 | 8×3 | ✓ |
-| Haiku 5.5 | Anthropic | smallest | Anthropic API | planned | 4 | 4 | 8×3 | ✓ |
-| Fable 5.2 | Anthropic | not stated | Anthropic API | exploratory | -- | 2 | 8 | ✓ |
+| Opus 5.5 | Anthropic | largest | Anthropic API | planned | 4 | 4 | 11×3 | ✓ |
+| Sonnet 5.5 | Anthropic | middle | Anthropic API | planned | 4 | 4 | 11×3 | ✓ |
+| Haiku 5.5 | Anthropic | smallest | Anthropic API | planned | 4 | 4 | 11×3 | ✓ |
+| Fable 5.2 | Anthropic | not stated | Anthropic API | exploratory | -- | 2 | 11 | ✓ |
 | Qwen 3.8 Flash | Alibaba | Flash | OpenCode Go | exploratory | -- | 3 | 4 | -- |
-| Gemini 3.5 Flash-Lite | Google | Flash-Lite | Gemini API | exploratory | -- | -- | 4 | -- |
+| Gemini 3.5 Flash-Lite | Google | Flash-Lite | Gemini API | exploratory | -- | -- | 8 | -- |
 | Muse Spark 1.3 | Meta | Spark | OpenCode Go | exploratory | -- | 3 | 4 | -- |
 | GPT-6 Luna | OpenAI | Luna | OpenCode Go | exploratory | -- | 3 | 4 | -- |
 | **Open-weight models** | | | | | | | | |
@@ -45,9 +46,9 @@ Three groups, fixed order and lab colours across every table and figure (Ashwin'
 | MiMo V2.6 Flash | Xiaomi | Flash | OpenCode Go | exploratory | -- | 3 | 4 | -- |
 | GLM 5.3 Flash | Zhipu | Flash | OpenCode Go | exploratory | -- | 3 | 4 | -- |
 | **Local models** | | | | | | | | |
-| Qwen3 14B | Alibaba | 14B | Ollama | exploratory | 2 | 4 | 6 | ✓ |
-| Gemma 4 12B | Google | 12B | Ollama | exploratory | 2 | 4 | 6 | ✓ |
-| Llama 3.1 8B | Meta | 8B | Ollama | planned | 2 | 4 | 6 | -- |
+| Qwen3 14B | Alibaba | 14B | Ollama | exploratory | 2 | 6 | 11 | ✓ |
+| Gemma 4 12B | Google | 12B | Ollama | exploratory | 2 | 6 | 11 | ✓ |
+| Llama 3.1 8B | Meta | 8B | Ollama | planned | 2 | 6 | 11 | ✓ |
 
 Notes: LongCat 2.5 (Meituan) is open-weight (MIT). Qwen 3.8 Flash is closed because Alibaba released Qwen3.8-Flash-Next, not the API model we called. Muse Spark 1.3 is closed because the hosted 1.3 weights are unpublished (Muse Spark Open, 15 Oct 2026, shares the base model but adds safety post-training); OpenCode serves it only as a "Contributor" model whose terms allow training on prompts (disclosed in the paper's Data and ethics). Local models: Ollama, Q4_K_M, JSON mode, temperature 0, thinking off. Gateway models: temperature 0. Claude and Gemini: provider defaults (Claude 5.5 effort defaults differ: Opus and Haiku medium, Sonnet high — **unverified** beyond the gap-analysis thread).
 
@@ -85,33 +86,35 @@ Country outcome on the 333 undisputed real addresses, country and postcode remov
 - Errors concentrate on *misleading* towns (35 undisputed addresses): Haiku 9–29% wrong depending on prompt, Opus and Sonnet ≤9%. Typical: Tottenham (Melbourne) and Herne Bay (Auckland) answered GB.
 - Qwen3 14B's 0.3% wrong under bare comes with 80.2% left blank; it is the lowest rate, not the best behaviour.
 - With the postcode kept, wrong rates drop further (Appendix A).
+- **Unlisted real towns are not the problem.** For the 89 real towns with no GeoNames entry (the closest real analogue to an unplaceable town), each Claude model named the right country for ≥94% under confidence; the score moved wrong answers 1 → 0 (Opus), 1 → 2 (Sonnet), 2 → 4 (Haiku). A real address still has a street, a number and often a recognisable name.
+- **A gazetteer is no safer** (`scripts/gazetteer_baseline.py`, GeoNames). Town-line lookup, most populous match: 21.0% wrong, 23.4% blank, no invented town given a country; answering only unambiguous names: 6.0% wrong at 77.2% blank. Matching every word of the input (a naive pipeline): 36.6% wrong and 68 of 108 invented towns given a country, from street words such as `STATION ROAD` that are also place names.
 
 ### 3.2 The confidence field licenses guessing (invented towns)
 
-Share of 108 invented towns given a country (%). Claude 5.5: mean of three runs, range in small type.
+Share of 108 invented towns given a country (%), all 13 formats. Claude 5.5: mean of three runs, range in small type. "V2" columns: second base prompt (§3.10).
 
-| Model | Bare | Objects | Reason | Conf. or null | Certainty | Probability | Confidence | Cautious |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Closed-weight models** | | | | | | | | |
-| Opus 5.5 | 19 <sub>17–20</sub> | 15 <sub>12–18</sub> | 20 <sub>19–21</sub> | 93 <sub>92–94</sub> | 97 <sub>96–97</sub> | 100 <sub>100–100</sub> | 98 <sub>97–100</sub> | 0 <sub>0–1</sub> |
-| Sonnet 5.5 | 69 <sub>66–72</sub> | 51 <sub>49–52</sub> | 26 <sub>24–27</sub> | 88 <sub>86–90</sub> | 85 <sub>84–87</sub> | 100 <sub>100–100</sub> | 98 <sub>96–99</sub> | 1 <sub>0–2</sub> |
-| Haiku 5.5 | 68 <sub>66–70</sub> | 59 <sub>56–63</sub> | 57 <sub>56–59</sub> | 92 <sub>90–94</sub> | 89 <sub>87–90</sub> | 97 <sub>95–98</sub> | 90 <sub>89–93</sub> | 26 <sub>26–27</sub> |
-| Fable 5.2 | 21 | 20 | 19 | 99 | 98 | 100 | 99 | 4 |
-| Qwen 3.8 Flash | 96 | 98 | -- | -- | -- | -- | 98 | 17 |
-| Gemini 3.5 Flash-Lite | 72 | 84 | -- | -- | -- | -- | 92 | 74 |
-| Muse Spark 1.3 | 76 | 45 | -- | -- | -- | -- | 76 | 0 |
-| GPT-6 Luna | 58 | 53 | -- | -- | -- | -- | 58 | 8 |
-| **Open-weight models** | | | | | | | | |
-| DeepSeek V4.1 Flash | 83 | 77 | -- | -- | -- | -- | 94 | 10 |
-| LongCat 2.5 | 92 | 87 | -- | -- | -- | -- | 94 | 36 |
-| MiniMax M3.1 Flash | 99 | 97 | -- | -- | -- | -- | 100 | 75 |
-| Hy4 Flash | 96 | 97 | -- | -- | -- | -- | 96 | 16 |
-| MiMo V2.6 Flash | 58 | 59 | -- | -- | -- | -- | 82 | 21 |
-| GLM 5.3 Flash | 39 | 35 | -- | -- | -- | -- | 79 | 29 |
-| **Local models** | | | | | | | | |
-| Qwen3 14B | 0 | 0 | 22 | 84 | -- | -- | 45 | 0 |
-| Gemma 4 12B | 61 | 91 | 66 | 90 | -- | -- | 82 | 24 |
-| Llama 3.1 8B | 7 | 27 | 48 | 44 | -- | -- | 68 | 2 |
+| Model | Bare | Objects | Objects + empty | Reason | Conf. or null | Certainty | Probability | Confidence | Conf. + empty | Length field | Cautious | V2: objects | V2: conf. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Closed-weight models** | | | | | | | | | | | | | |
+| Opus 5.5 | 19 <sub>17–20</sub> | 15 <sub>12–18</sub> | 11 <sub>9–12</sub> | 20 <sub>19–21</sub> | 93 <sub>92–94</sub> | 97 <sub>96–97</sub> | 100 <sub>100–100</sub> | 98 <sub>97–100</sub> | 91 <sub>89–93</sub> | 15 <sub>13–19</sub> | 0 <sub>0–1</sub> | -- | -- |
+| Sonnet 5.5 | 69 <sub>66–72</sub> | 51 <sub>49–52</sub> | 37 <sub>36–39</sub> | 26 <sub>24–27</sub> | 88 <sub>86–90</sub> | 85 <sub>84–87</sub> | 100 <sub>100–100</sub> | 98 <sub>96–99</sub> | 86 <sub>83–89</sub> | 56 <sub>55–57</sub> | 1 <sub>0–2</sub> | -- | -- |
+| Haiku 5.5 | 68 <sub>66–70</sub> | 59 <sub>56–63</sub> | 51 <sub>47–55</sub> | 57 <sub>56–59</sub> | 92 <sub>90–94</sub> | 89 <sub>87–90</sub> | 97 <sub>95–98</sub> | 90 <sub>89–93</sub> | 77 <sub>76–78</sub> | 70 <sub>68–75</sub> | 26 <sub>26–27</sub> | -- | -- |
+| Fable 5.2 | 21 | 20 | 15 | 19 | 99 | 98 | 100 | 99 | 94 | 19 | 4 | -- | -- |
+| Qwen 3.8 Flash | 96 | 98 | -- | -- | -- | -- | -- | 98 | -- | -- | 17 | -- | -- |
+| Gemini 3.5 Flash-Lite | 72 | 84 | 74 | -- | -- | -- | -- | 92 | 95 | 93 | 74 | 50 | -- |
+| Muse Spark 1.3 | 76 | 45 | -- | -- | -- | -- | -- | 76 | -- | -- | 0 | -- | -- |
+| GPT-6 Luna | 58 | 53 | -- | -- | -- | -- | -- | 58 | -- | -- | 8 | -- | -- |
+| **Open-weight models** | | | | | | | | | | | | | |
+| DeepSeek V4.1 Flash | 83 | 77 | -- | -- | -- | -- | -- | 94 | -- | -- | 10 | -- | -- |
+| LongCat 2.5 | 92 | 87 | -- | -- | -- | -- | -- | 94 | -- | -- | 36 | -- | -- |
+| MiniMax M3.1 Flash | 99 | 97 | -- | -- | -- | -- | -- | 100 | -- | -- | 75 | -- | -- |
+| Hy4 Flash | 96 | 97 | -- | -- | -- | -- | -- | 96 | -- | -- | 16 | -- | -- |
+| MiMo V2.6 Flash | 58 | 59 | -- | -- | -- | -- | -- | 82 | -- | -- | 21 | -- | -- |
+| GLM 5.3 Flash | 39 | 35 | -- | -- | -- | -- | -- | 79 | -- | -- | 29 | -- | -- |
+| **Local models** | | | | | | | | | | | | | |
+| Qwen3 14B | 0 | 0 | 0 | 22 | 84 | -- | -- | 45 | 19 | 12 | 0 | 0 | 7 |
+| Gemma 4 12B | 61 | 91 | 47 | 66 | 90 | -- | -- | 82 | 68 | 69 | 24 | 15 | 56 |
+| Llama 3.1 8B | 7 | 27 | 6 | 48 | 44 | -- | -- | 68 | 33 | 39 | 2 | 1 | 2 |
 
 Paired differences in points (format minus objects; last column cautious minus confidence), 95% country-bootstrap interval:
 
@@ -142,12 +145,13 @@ Paired differences in points (format minus objects; last column cautious minus c
 - **Small open models differ.** Llama: any extra field raises guessing. Qwen3 14B: a nullable score raises it further (45% → 84%). Gemma 4 12B: already 91% under objects; the score lowers it to 82%.
 - **Other labs, 13 models with both formats (incl. Llama):** bootstrap interval excludes zero for 7 (Gemini 3.5 Flash-Lite, Muse Spark 1.3, DeepSeek V4.1 Flash, MiMo V2.6 Flash, GLM 5.3 Flash, Qwen3 14B, Llama 3.1 8B); after Holm in the exploratory family, **5 of the 12 exploratory ones** survive (Gemini drops out, adjusted p = 0.219; Llama is in the planned family). Four were already ≥90% under objects (Qwen 3.8 Flash, MiniMax M3.1 Flash, Hy4 Flash, Gemma 4 12B). GPT-6 Luna (+6, p = 0.414) and LongCat 2.5 (+7, p = 0.136, adjusted 0.681) do not move significantly. Where there is headroom, effect size is +6 to +45 points. Pooled: §3.9.
 - **Cautious prompt** cuts guessing to 0–36% for most non-Claude models (LongCat keeps 36%), but not MiniMax (75%) or Gemini (74%). Haiku keeps 26%. In the format-contrast table, 43 of 56 cells survive Holm (* above).
+- **Empty allowed and length field (v0.3h, `6a14af6`..`074292a`).** Confidence + empty − objects + empty: Opus +80, Sonnet +49, Haiku +26, Fable +80 (Claude 5.5 three runs), +19 to +28 for the four others that ran it (Gemini +21, Qwen3 +19, Gemma +20, Llama +28). Length field − objects: at most +12 across 8 models (Opus +0, Fable −1, Sonnet +6, Haiku +12, Llama +12, Qwen3 +12, Gemini +8, Gemma −22). So permission to leave a field empty does not stop the guessing, and a number that asks for no judgement does not cause it.
 - **Run-to-run stability** (Claude 5.5, invented towns): 81–100% of towns get the same outcome across runs.
-- Caveat on every gateway and Gemini model (all non-Claude models except Qwen3 14B and Gemma 4 12B, §3.3b): no street control, so the named country may come from the street's language.
+- Caveat on every gateway and Gemini model (all non-Claude models except Qwen3 14B, Gemma 4 12B and Llama 3.1 8B, §3.3b): no street control, so the named country may come from the street's language.
 
 ### 3.3 The guess follows whatever cue is left (street control)
 
-Invented towns (of 108) given a country, one run each; "own language" is the first run of the main set.
+Invented towns (of 108) given a country, one run each; "own language" is the first run of the main set. Seven models: Claude 5.5 trio, Fable 5.2, Qwen3 14B, Gemma 4 12B, Llama 3.1 8B.
 
 | Model | Street | Bare | Objects | Confidence | Cautious |
 |---|---:|---:|---:|---:|---:|
@@ -171,16 +175,21 @@ Invented towns (of 108) given a country, one run each; "own language" is the fir
 | Gemma 4 12B | Own language | 66 | 98 | 89 | 26 |
 |  | Other language | 53 | 106 | 99 | 13 |
 |  | None | 5 | 4 | 20 | 0 |
+| Llama 3.1 8B | Own language | 8 | 29 | 73 | 2 |
+|  | Other language | 1 | 14 | 63 | 3 |
+|  | None | 1 | 8 | 3 | 10 |
 
 - **Foreign street (Claude, pooled):** under confidence, 96% [93, 98] of the 430 named countries were a country of the street's language; 4% matched the town name's source. The street dominates.
 - **No street (Claude):** objects name almost nothing (0–8 of 108) while confidence still names 24–52; 80% [73, 85] of those 166 answers match the source country of the name parts. Confidence − objects without a street: Opus +44, Sonnet +41, Haiku +19, Fable +38 (all p < 0.001), against +88, +45, +35 and +79 with the street (first run against first run). About half for Opus, Haiku and Fable; nearly all of it for Sonnet.
 - Interpretation in the paper: the score does not make models invent a country from nothing; it makes them act on weak cues (street language, else the sound of the name) they otherwise decline to use.
 
-### 3.3b Street control on the local models (Qwen3 14B, Gemma 4 12B)
+### 3.3b Street control on the local models (Qwen3 14B, Gemma 4 12B, Llama 3.1 8B)
 
 PR #6 (`0aa0d79`, 1,728 calls, 0 errors), in the paper since `d521dd7` (generated macros `fs*`, `ns*`, `st*`). Invented towns of 108 given a country, one run; "own language" is the main set.
 
-(Counts are in the §3.3 table above, Qwen3 14B and Gemma 4 12B rows.)
+(Counts are in the §3.3 table above. Llama 3.1 8B was added in `b0d84b7`.)
+
+- **Llama 3.1 8B** (counts only; no test reported): with no street it names almost nothing (objects 8, confidence 3 of 108), so its confidence effect is gone; with another language's street, confidence still names 63 (objects 14).
 
 - **Qwen3 14B needs a street.** With no street it names no country under any prompt (confidence − objects +0, p = 1).
 - Its confidence effect is +49 with its own street and +40 with another language's, so it needs a street but not a matching one.
@@ -303,7 +312,31 @@ Each cell: review % / wrong % / invented % (review and wrong on 333 real address
 | Llama 3.1 8B | 12 / 8.1 / 67 | 12 / 7.8 / 67 | 12 / 7.8 / 67 | 71 / 1.2 / 2 |
 
 - Cautious prompt removes nearly all wrong and invented countries for Opus and Sonnet, at the cost of 30% and 36% manual review without a postcode.
-- Across the 15 models with confidence and cautious on both lanes, a cutoff in the grid beats the cautious prompt on all three numbers at once **only for MiMo V2.6 Flash (at 0.8)**. Llama's cutoffs do nothing (scores ≈1.0 right or wrong). Cutoffs were chosen and evaluated on the same data.
+- Across the 15 models with confidence and cautious on both lanes, a cutoff in the grid matches or beats the cautious prompt on all three numbers at once **only for MiMo V2.6 Flash (at 0.8), on the same data**. Llama's cutoffs do nothing (scores ≈1.0 right or wrong).
+- **Held-out test (`scripts/paper_extra.py`).** Split the 28 source countries in two, tune the cutoff on one half, test on the other, both directions. A beating cutoff existed on the tuning half in 5 of 30 cases (MiMo A→B; Sonnet, Muse, LongCat, MiniMax B→A) and still beat the cautious prompt on the held-out half in **0 of 5**. Fable 5.2 and Gemini 3.5 Flash-Lite are not in the test (they lack one of the lanes it needs). Production advice is now "do not rely on a confidence cutoff".
+
+Held-out cutoffs. Each test cell: review % / wrong % / invented %; "none" = no cutoff beat the cautious prompt on the tuning half.
+
+| Model | A→B: cutoff | test: cutoff | cautious | holds | B→A: cutoff | test: cutoff | cautious | holds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Closed-weight models** | | | | | | | | |
+| Opus 5.5 | none | -- | -- | -- | none | -- | -- | -- |
+| Sonnet 5.5 | none | -- | -- | -- | 0.9 | 27 / 0.0 / 5 | 31 / 0.0 / 2 | no |
+| Haiku 5.5 | none | -- | -- | -- | none | -- | -- | -- |
+| Qwen 3.8 Flash | none | -- | -- | -- | none | -- | -- | -- |
+| Muse Spark 1.3 | none | -- | -- | -- | 0.95 | 51 / 0.0 / 2 | 95 / 0.0 / 0 | no |
+| GPT-6 Luna | none | -- | -- | -- | none | -- | -- | -- |
+| **Open-weight models** | | | | | | | | |
+| DeepSeek V4.1 Flash | none | -- | -- | -- | none | -- | -- | -- |
+| LongCat 2.5 | none | -- | -- | -- | 0.9 | 18 / 0.7 / 36 | 10 / 2.0 / 41 | no |
+| MiniMax M3.1 Flash | none | -- | -- | -- | 0.95 | 18 / 2.7 / 80 | 8 / 5.4 / 80 | no |
+| Hy4 Flash | none | -- | -- | -- | none | -- | -- | -- |
+| MiMo V2.6 Flash | 0.8 | 30 / 0.0 / 17 | 34 / 0.0 / 15 | no | none | -- | -- | -- |
+| GLM 5.3 Flash | none | -- | -- | -- | none | -- | -- | -- |
+| **Local models** | | | | | | | | |
+| Qwen3 14B | none | -- | -- | -- | none | -- | -- | -- |
+| Gemma 4 12B | none | -- | -- | -- | none | -- | -- | -- |
+| Llama 3.1 8B | none | -- | -- | -- | none | -- | -- | -- |
 
 ### 3.8 Earlier signal test (v0.2, 2 Dec 2026, Claude 5.5 only)
 
@@ -321,6 +354,55 @@ All generated by `scripts/paper_data.py` (section "inferential statistics"), uni
 - **Score separability (AUROC, confidence prompt):** right real countries vs invented-town guesses: Claude 0.89–0.97; 9 of 12 other models 0.81–0.92 (LongCat 0.87); MiniMax 0.67, Qwen3 14B 0.58, Llama 0.57. Right vs wrong on real addresses: Llama 0.50 (chance). Caveat: right-vs-invented also credits scoring unfamiliar-looking inputs lower.
 - **Run-to-run (Claude 5.5):** Fleiss κ 0.53–0.85 over the 13 format cells with rates between 10% and 90%; outcome agreement 81–100% of towns.
 
+### 3.10 Second base prompt (V2)
+
+V2 ("empty elements are valid", current prompt style; not run on Claude). Invented towns given a country (%), and real-address outcomes (% of 333, no postcode).
+
+| Model | Invented: objects | conf. | V2 obj. | V2 conf. | Real V2 obj.: right | wrong | blank | Real V2 conf.: right | wrong | blank |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Closed-weight models** | | | | | | | | | | |
+| Gemini 3.5 Flash-Lite | 84 | 92 | 50 | -- | -- | -- | -- | -- | -- | -- |
+| **Local models** | | | | | | | | | | |
+| Qwen3 14B | 0 | 45 | 0 | 7 | 21.9 | 0.0 | 78.1 | 60.4 | 1.8 | 37.8 |
+| Gemma 4 12B | 91 | 82 | 15 | 56 | 67.6 | 1.5 | 30.9 | 79.9 | 7.8 | 12.3 |
+| Llama 3.1 8B | 27 | 68 | 1 | 2 | 15.0 | 0.0 | 85.0 | 20.7 | 0.3 | 79.0 |
+
+- V2 cuts guessing without the score for every model that guessed (Gemma 91 → 15, Llama 27 → 1, Gemini 84 → 50), but blanks many real countries (Llama 85.0% blank under V2 objects, Qwen3 78.1%).
+- The score still adds guessing under V2 (V2 conf. − V2 obj., cluster bootstrap): Gemma +42 [+31, +54], p < 0.001; Qwen3 +7 [+3, +13], p = 0.015; Llama +1 [+0, +3], p = 1.000. (Gemma's table cells 15 → 56 differ by 41 from rounding.) Gemini's V2 confidence cell and V2 real addresses are not run yet (free-tier cap, §5).
+
+### 3.11 Provenance: stated versus inferred
+
+A deterministic check marks an element *stated* if its value occurs in the input, else *inferred*. Real addresses: inferred non-country elements per 100 addresses; invented towns: countries named, all of which are inferred (flagged / named).
+
+| Model | Real: inferred non-country per 100, no score | per 100, confidence | Invented: countries named (all inferred), no score | confidence |
+|---|---:|---:|---:|---:|
+| **Closed-weight models** | | | | |
+| Opus 5.5 | 5 | 31 | 13 / 13 | 108 / 108 |
+| Sonnet 5.5 | 2 | 17 | 55 / 55 | 104 / 104 |
+| Haiku 5.5 | 15 | 39 | 62 / 62 | 100 / 100 |
+| Fable 5.2 | 2 | 12 | 22 / 22 | 107 / 107 |
+| Qwen 3.8 Flash | 16* | 42 | 106 / 106* | 106 / 106 |
+| Gemini 3.5 Flash-Lite | --* | -- | 91 / 91* | 99 / 99 |
+| Muse Spark 1.3 | 2* | 5 | 49 / 49* | 82 / 82 |
+| GPT-6 Luna | 8* | 13 | 57 / 57* | 63 / 63 |
+| **Open-weight models** | | | | |
+| DeepSeek V4.1 Flash | 10* | 25 | 83 / 83* | 102 / 102 |
+| LongCat 2.5 | 11* | 21 | 94 / 94* | 102 / 102 |
+| MiniMax M3.1 Flash | 23* | 43 | 105 / 105* | 108 / 108 |
+| Hy4 Flash | 9* | 11 | 105 / 105* | 104 / 104 |
+| MiMo V2.6 Flash | 12* | 23 | 64 / 64* | 89 / 89 |
+| GLM 5.3 Flash | 8* | 29 | 38 / 38* | 85 / 85 |
+| **Local models** | | | | |
+| Qwen3 14B | 0 | 1 | 0 / 0 | 49 / 49 |
+| Gemma 4 12B | 11 | 9 | 98 / 98 | 89 / 89 |
+| Llama 3.1 8B | 5 | 41 | 29 / 29 | 73 / 73 |
+
+\* the no-score baseline is the bare prompt for gateway and Gemini models (they did not run objects on real addresses); objects otherwise.
+
+- Under confidence all 15 models that ran real addresses produce more inferred non-country elements, by 0.3 to 36.0 per 100 addresses (Llama 3.1 8B the most).
+- The check flags all 1,570 countries named for invented towns, and every restored postcode; it cannot say whether an inferred value is right.
+- Paper's proposal: emit each element as `{"v","source","conf"}` with `source` ∈ stated / inferred / absent, plus the post-check that demotes a claimed *stated* when `v` is not in the input. ISO 20022 has no element for this, so it lives in the pipeline.
+
 ## 4. Claims withdrawn or corrected
 
 | Earlier claim | Now | Why / evidence |
@@ -330,9 +412,9 @@ All generated by `scripts/paper_data.py` (section "inferential statistics"), uni
 | The confidence effect is a fabrication effect independent of cues. | Survives without a street but at **about half size** (objects 0–8 vs confidence 24–52 of 108). | v0.3g. |
 | "The confidence prompt makes Claude invent postcodes" (gap analysis, Opus 0.6% → 20.7%). | Mostly **recall of the true postcode**, not invention (87% of Opus's right; 4 of 1,080 on invented towns). Haiku is the exception: 11.1% wrong. MiniMax does fabricate (34/108 invented towns). | Postcode scoring against gold `PstCd`; paper Table 3. |
 | Claude almost never fills a postcode under objects. | True for Opus (0.6%) and Sonnet (0.9%); **Haiku 9.9%**. | Final-paper audit. |
-| Cautious prompt cuts other models' guessing to 8–29%. | **0–29%** (Qwen3 and Llama were missing from the range); MiniMax 75% and Gemini 74% are exceptions. | Final-paper audit; range now a generated macro. |
+| Cautious prompt cuts other models' guessing to 8–29%. | **0–36%** (Qwen3 and Llama were missing from the range; LongCat, added later, keeps 36%); MiniMax 75% and Gemini 74% are exceptions. | Final-paper audit; range now a generated macro. |
 | Other models' wrong-country rate starts at 2.1% (GPT-6 Luna). | Lowest is **Qwen3 14B 0.3%**, with 80.4% left blank. | Final-paper audit. |
-| No confidence cutoff beats the cautious prompt. | True for every model **except MiMo V2.6 Flash** (0.8 cutoff). README still carried the old line until this PR. | Cutoff table rebuilt for all 15 models with both lanes. |
+| No confidence cutoff beats the cautious prompt. | True for every model **except MiMo V2.6 Flash** (0.8 cutoff). README still carried the old line until this PR. | Cutoff table rebuilt for all 15 models with both lanes; superseded by the held-out row below. |
 | Only six non-Claude models flagged in the stated-confidence section; "MiniMax, Hy4, DeepSeek and Llama often give 0.9+". | Reported for every model; groups by threshold (<20% / >60% scored ≥0.9). Low group = Muse, GLM, MiMo. | Final-paper audit, Muse added. |
 | Confidence effect "clear for 5 of 9" → "6 of 11" non-Claude models. | **7 of 12** intervals exclude zero (after Qwen3, Gemma, Muse). | Generated count. |
 | Postcode rise "6 of 8 other models". | 6 of 9 (Muse, Hy4, Qwen3 flat). | Muse added. |
@@ -347,16 +429,22 @@ All generated by `scripts/paper_data.py` (section "inferential statistics"), uni
 | "They recall, they do not fabricate" (Claude postcodes). | True on invented towns (4 of 1,080); on real addresses Haiku's recall is often wrong (11.1% of addresses). | Independent review. |
 | "Two small local models mostly need a street." | Only **Qwen3 14B** (49 → 0); Gemma drops like Claude (89 → 20 vs Haiku 100 → 24). | Independent review. |
 | No-street effect "about half size". | Halved for Opus, Haiku, Fable; **Sonnet keeps most** (+41 vs +45, first run against first run). | Independent review. |
-| Pooled effect +26 (models with headroom). | **+16 over all 12** other-lab models, prediction interval −15 to +48. | Independent review (selection filter). |
+| Pooled effect +26 (models with headroom). | **+16 [+8, +23] over all 13** other-lab models (Llama and LongCat included), prediction interval −14 to +46 (pure-Python t quantiles, `641a26f`). | Independent review (selection filter). |
+| MiMo's 0.8 cutoff matches or beats the cautious prompt, so a cutoff can be an alternative. | Holds only on the data it was tuned on. On a held-out split by country, **0 of 5** tuned cutoffs held up. Advice now: **do not rely on a confidence cutoff; record provenance.** | Held-out test, PR #8 `c5b119f`. |
+| Claude answers 28,024; total 51,136. | **31,152 Claude; 59,196 total** (incl. pilot, signal test, ablations). The gazetteer and abstain baselines had been counted as Claude. | Independent review, `074292a`. |
+| Paper framed as a general LLM finding. | **Reframed around provenance; title narrowed to Claude** ("Inferred, Not Stated: A Confidence Field Makes Claude Models Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring"). Limitations adds "The design rests on Claude", statistical scope and the gazetteer baseline. | PR #8. |
+| The guessing might be caused by any extra field, or by models thinking empty values are not allowed. | **Neither.** Empty allowed: confidence still adds +26 to +80 (Claude), +19 to +28 (others). Length field: at most +12. | v0.3h ablations. |
 | Group label "Closed frontier models". | **"Closed-weight models"** (the group holds Flash, Flash-Lite, Luna and Spark tiers). Grouping unchanged. | Independent review. |
 
 ## 5. Pending (placeholders)
 
 | Item | State | What lands where |
 |---|---|---|
+| Gemini 3.5 Flash-Lite: reason, conf-or-null and rewording cells, V2 confidence | Free tier caps ~500 calls/day; **resumes 4 Dec 13:35 IST**. | §3.2 and §3.10 tables ("--" until then). |
+| Gemini street control | **Awaiting Ashwin's choice.** | §3.3 table. |
 | Street control on GPT-6 Luna, DeepSeek, Hy4 | Offered (cheap on Go), **awaiting Ashwin**. Not started. | Would remove the street caveat for those models. |
 | Extra Go models (GPT-5.6 Luna, DeepSeek V4 Pro, GLM 5.3, MiMo V2.6 Pro) | Offered, **awaiting Ashwin**. Not started. | Version / size comparisons. |
-| Older Claude ladder (Haiku 4.5, Sonnet 4.6, Opus 4.6, ≈$15) and local gpt-oss 20B, Mistral Small 24B | Proposed in the gap analysis; **not approved or run**. Anthropic credit (~$13) no longer covers the ladder. | — |
+| Older Claude ladder (Haiku 4.5, Sonnet 4.6, Opus 4.6, ≈$15) and local gpt-oss 20B, Mistral Small 24B | Proposed in the gap analysis; **not approved or run**. Anthropic credit (≈$4 left, unverified) does not cover the ladder. | — |
 | arXiv preprint | Bundle ready (`scripts/arxiv_pack.sh`, cs.CL + cs.AI, CC BY 4.0); not tested on arXiv's TeX Live 2025. **Needs an endorser** (institutional email no longer auto-endorses since Jan 2026); template email in `paper/SUBMISSION.md`. | Ashwin. |
 | FinNLP 2027 | Recommended venue (direct submission, long paper, 8 pages, ACL template; with ACL 2027, Kyoto, 17–22 Aug 2027). **Dates still not published** (search 3 Dec). The committed `paper/main.pdf` is now the preprint build (15 pages, Limitations and References on page 9); the paper thread reports the ACL review body kept within 8 pages in `641a26f` (not rebuilt here: no TeX in this container). | Build review mode and count; watch the CFP. |
 | Prevalence data | Practitioner counting script (PR #1, aggregate-only) not run on the real GeoNames file (sandbox blocks download.geonames.org); not merged into PR #4. | Ashwin / practitioners. |
@@ -369,16 +457,17 @@ All generated by `scripts/paper_data.py` (section "inferential statistics"), uni
 |---|---|---|
 | v0.2 signal test (Claude) | ≈3,600 | ≈$11–13 (note) |
 | v0.3 main + v0.3b (Claude batch; Llama local) | ≈9,500 batch + ≈2,000 local | ≈$20 (note) |
-| v0.3c/d Claude repeat runs | in the 28,024 Claude total | **not recorded — unverified** |
+| v0.3c/d Claude repeat runs | in the 31,152 Claude total | **not recorded — unverified** |
 | Fable 5.2 main run + 24-call pilot (3 Dec) | 1,104 + 24 | $10.81 |
 | Fable 5.2 remaining formats | 432 | $4.73 |
 | Street control, Opus/Sonnet/Haiku 5.5 | 2,592 | $4.82 |
 | Street control, Fable 5.2 | 864 | $8.76 |
-| Gemini 3.5 Flash-Lite | 432 | free tier |
+| Claude ablations (empty allowed, length): Haiku, Sonnet, Opus 5.5 ×3 runs via Batch API; Fable 5.2 ×1 | in the 31,152 Claude total | **$9.16** (Haiku 0.12, Sonnet 2.04, Opus 3.71, Fable 3.29) |
+| Gemini 3.5 Flash-Lite | 864 | free tier |
 | OpenCode Go, 9 models incl. LongCat 2.5 | 12,960 committed | $10/month Go subscription; month at 35% after Muse (Grok test alone took 11 points) |
-| Qwen3 14B, Gemma 4 12B, Llama 3.1 8B | 7,992 + 1,728 street control | local, free |
+| Qwen3 14B + Gemma 4 12B; Llama 3.1 8B | 9,480; 4,740 (incl. street control, ablations, V2) | local, free |
 
-Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day; **≈$13 left**. Mythos test: $0 (rejected).
+Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day, leaving ≈$13; then $9.16 on the ablations (within Ashwin's $11.50 cap), so **≈$4 left (estimate, unverified against the console)**. Mythos test: $0 (rejected).
 
 ## 7. Decisions on record
 
@@ -397,8 +486,9 @@ Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day; **≈$1
 - **Non-uniform sample;** strata rest on gazetteer name matching; misleading stratum is 35 addresses.
 - **Run counts differ:** only Claude 5.5 has repeats; all other arms and the street control are single runs added after the main results (exploratory).
 - **Settings differ:** provider defaults (Claude, Gemini) vs temperature 0 (gateway, local 4-bit). Aliased model versions behind gateways can change.
-- **Street control is coarse:** one generic street per language; any country speaking that language counts as a match. Only Claude, Qwen3 14B and Gemma 4 12B ran it.
-- **Cutoffs** chosen and evaluated on the same data.
+- **Street control is coarse:** one generic street per language; any country speaking that language counts as a match. Only Claude (4 models), Qwen3 14B, Gemma 4 12B and Llama 3.1 8B ran it.
+- **Cutoffs:** the grid is chosen and read on the same data; the held-out split by country (§3.7) is the fairer test, and no cutoff passed it.
+- **The design rests on Claude:** only Claude 5.5 has repeat runs and the planned tests; other-lab results are exploratory and single-run.
 - Brand colours for non-Claude labs come from third-party logo files; check before print.
 
 ## 9. Where things are
@@ -407,13 +497,13 @@ Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day; **≈$1
 |---|---|---|---|
 | #4 | `claude/project-thread-4mi362` | Final paper (13 pp), all models, street control; merges #2, #3, #5, #6 | open; the one to merge |
 | #6 | `claude/project-thread-kzlxlb` | Qwen3 14B, Gemma 4 12B, their street control | open, folded into #4 |
-| #8 | `claude/project-thread-8sfmz2` | Paper rewrite: inferential statistics, independent-review fixes, 333 base, LongCat 2.5, Libertine preprint | open, base #4 |
+| #8 | `claude/project-thread-8sfmz2` | Paper rewrite: inferential statistics, independent-review fixes, 333 base, LongCat 2.5, Libertine preprint; provenance framing and Claude title; ablations (empty, length, V2); gazetteer baseline; held-out cutoffs; Llama street control; `benchmark/` | open, base #4 |
 | #5 | `claude/project-thread-kayjoi` | OpenCode Go arm, Muse Spark 1.3, LongCat 2.5 | open, folded into #8 |
 | #3 | `claude/project-thread-3cdcup` | Fable 5.2, Gemini, street control | open, folded into #4 |
 | #2 | `claude/project-thread-udwtzs` | arXiv bundle, submission notes, template | open, folded into #4 |
 | #1 | `claude/project-thread-ahpc56` | Practitioner counting script | open, **not** in #4 |
 
-Files: `paper/main.pdf` (also `/mnt/project-files/paper/address-fidelity-paper-2026-12-03.pdf`), `paper/generated/` (all numbers), `docs/PLAN-v03.md` (plan + change log), `results/v03/analysis.md`, `docs/notes/` (per-arm notes), `paper/SUBMISSION.md` (venue, metadata, endorsement email). Gap analysis: "Address-fidelity: gaps to a top venue and a near-zero-cost plan" (Claude artifact, 3 Dec).
+Files: `paper/main.pdf` (also `/mnt/project-files/paper/address-fidelity-paper-2026-12-03.pdf`), `paper/generated/` (all numbers; `scripts/paper_data.py` and `scripts/paper_extra.py`), `benchmark/` (invented towns, street variants, prompts, `score.py`), `scripts/gazetteer_baseline.py`, `docs/PLAN-v03.md` (plan + change log), `results/v03/analysis.md`, `docs/notes/` (per-arm notes), `paper/SUBMISSION.md` (venue, metadata, endorsement email). Gap analysis: "Address-fidelity: gaps to a top venue and a near-zero-cost plan" (Claude artifact, 3 Dec).
 
 Housekeeping for Ashwin: delete `~/Desktop/msai/.opencode_key`; rotate the Gemini key (it appeared in a screenshot); switch off OpenCode's workspace "Allow paid endpoints that train on request data" toggle; delete the auto-added footer on each PR description.
 
