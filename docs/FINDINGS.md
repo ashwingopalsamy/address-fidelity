@@ -2,7 +2,7 @@
 
 The single record of the address-fidelity study: every result, every corrected claim, every decision, what was spent and what is still open. Read this instead of the project threads.
 
-**As of 4 December 2026.** Numbers come from the committed answers at commit `074292a` (PR #8, which builds on the final-paper branch of PR #4), regenerated with `python3 -I scripts/paper_data.py` and `python3 -I scripts/paper_extra.py` (gazetteer baseline, provenance, held-out cutoffs); the regenerated output is identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
+**As of 4 December 2026.** Numbers come from the committed answers at commit `aa7ce04` (PR #8, which builds on the final-paper branch of PR #4), regenerated with `python3 -I scripts/paper_data.py` and `python3 -I scripts/paper_extra.py` (gazetteer baseline, provenance, held-out cutoffs); the regenerated output is identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
 
 Conventions: "invented" = one of 108 invented towns (no correct country exists); "real" = the GLEIF model subset with country removed: 336 addresses drawn, every rate, interval and figure on the 333 undisputed (since PR #8); prompts are *bare*, *objects* (`{"v"}`), *confidence* (`{"v","conf"}`), *cautious* (confidence + "leave unsupported fields empty"), plus the ablations *reason*, *confidence or null*, *certainty*, *probability*, *objects + empty* and *confidence + empty* (a line saying an empty value is allowed), *length field* (`{"v","n"}`, a character count in place of the score), and *V2* (a second base prompt in current style that calls empty elements valid; objects and confidence variants; not run on Claude). Claude 5.5 invented-town values average three runs; everything else is one run. Intervals are 95% country-cluster bootstrap (differences) or Wilson (rates).
 
@@ -145,7 +145,7 @@ Paired differences in points (format minus objects; last column cautious minus c
 - **Small open models differ.** Llama: any extra field raises guessing. Qwen3 14B: a nullable score raises it further (45% → 84%). Gemma 4 12B: already 91% under objects; the score lowers it to 82%.
 - **Other labs, 13 models with both formats (incl. Llama):** bootstrap interval excludes zero for 7 (Gemini 3.5 Flash-Lite, Muse Spark 1.3, DeepSeek V4.1 Flash, MiMo V2.6 Flash, GLM 5.3 Flash, Qwen3 14B, Llama 3.1 8B); after Holm in the exploratory family, **5 of the 12 exploratory ones** survive (Gemini drops out, adjusted p = 0.219; Llama is in the planned family). Four were already ≥90% under objects (Qwen 3.8 Flash, MiniMax M3.1 Flash, Hy4 Flash, Gemma 4 12B). GPT-6 Luna (+6, p = 0.414) and LongCat 2.5 (+7, p = 0.136, adjusted 0.681) do not move significantly. Where there is headroom, effect size is +6 to +45 points. Pooled: §3.9.
 - **Cautious prompt** cuts guessing to 0–36% for most non-Claude models (LongCat keeps 36%), but not MiniMax (75%) or Gemini (74%). Haiku keeps 26%. In the format-contrast table, 43 of 56 cells survive Holm (* above).
-- **Empty allowed and length field (v0.3h, `6a14af6`..`074292a`).** Confidence + empty − objects + empty: Opus +80, Sonnet +49, Haiku +26, Fable +80 (Claude 5.5 three runs), +19 to +28 for the four others that ran it (Gemini +21, Qwen3 +19, Gemma +20, Llama +28). Length field − objects: at most +12 across 8 models (Opus +0, Fable −1, Sonnet +6, Haiku +12, Llama +12, Qwen3 +12, Gemini +8, Gemma −22). So permission to leave a field empty does not stop the guessing, and a number that asks for no judgement does not cause it.
+- **Empty allowed and length field (v0.3h, `6a14af6`..`074292a`).** Confidence + empty − objects + empty: Opus +80, Sonnet +49, Haiku +26, Fable +80 (Claude 5.5 three runs), +19 to +28 for the four others that ran it (Gemini +21, Qwen3 +19, Gemma +20, Llama +28). Length field − objects: at most +12 across 8 models (Opus +0, Fable −1, Sonnet +6, Haiku +12, Llama +12, Qwen3 +12, Gemini +8, Gemma −22). So permission to leave a field empty does not stop the guessing, and most of the effect is the request to judge certainty; a plain number is not fully neutral, though (length adds up to +12 against +32 for the score on Haiku; paper `1266e14`).
 - **Run-to-run stability** (Claude 5.5, invented towns): 81–100% of towns get the same outcome across runs.
 - Caveat on every gateway and Gemini model (all non-Claude models except Qwen3 14B, Gemma 4 12B and Llama 3.1 8B, §3.3b): no street control, so the named country may come from the street's language.
 
@@ -368,7 +368,7 @@ V2 ("empty elements are valid", current prompt style; not run on Claude). Invent
 | Llama 3.1 8B | 27 | 68 | 1 | 2 | 15.0 | 0.0 | 85.0 | 20.7 | 0.3 | 79.0 |
 
 - V2 cuts guessing without the score for every model that guessed (Gemma 91 → 15, Llama 27 → 1, Gemini 84 → 50), but blanks many real countries (Llama 85.0% blank under V2 objects, Qwen3 78.1%).
-- The score still adds guessing under V2 (V2 conf. − V2 obj., cluster bootstrap): Gemma +42 [+31, +54], p < 0.001; Qwen3 +7 [+3, +13], p = 0.015; Llama +1 [+0, +3], p = 1.000. (Gemma's table cells 15 → 56 differ by 41 from rounding.) Gemini's V2 confidence cell and V2 real addresses are not run yet (free-tier cap, §5).
+- The score still adds guessing under V2 (V2 conf. − V2 obj., cluster bootstrap): Gemma +42 [+31, +54], p < 0.001; Qwen3 +7 [+3, +13], p = 0.015; Llama +1 [+0, +3], p = 1.000. (Gemma's table cells 15 → 56 differ by 41 from rounding.) **Whether V2 also shrinks the effect for Claude is untested.** Gemini's V2 confidence cell and V2 real addresses are not run yet (free-tier cap, §5).
 
 ### 3.11 Provenance: stated versus inferred
 
@@ -432,8 +432,8 @@ A deterministic check marks an element *stated* if its value occurs in the input
 | Pooled effect +26 (models with headroom). | **+16 [+8, +23] over all 13** other-lab models (Llama and LongCat included), prediction interval −14 to +46 (pure-Python t quantiles, `641a26f`). | Independent review (selection filter). |
 | MiMo's 0.8 cutoff matches or beats the cautious prompt, so a cutoff can be an alternative. | Holds only on the data it was tuned on. On a held-out split by country, **0 of 5** tuned cutoffs held up. Advice now: **do not rely on a confidence cutoff; record provenance.** | Held-out test, PR #8 `c5b119f`. |
 | Claude answers 28,024; total 51,136. | **31,152 Claude; 59,196 total** (incl. pilot, signal test, ablations). The gazetteer and abstain baselines had been counted as Claude. | Independent review, `074292a`. |
-| Paper framed as a general LLM finding. | **Reframed around provenance; title narrowed to Claude** ("Inferred, Not Stated: A Confidence Field Makes Claude Models Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring"). Limitations adds "The design rests on Claude", statistical scope and the gazetteer baseline. | PR #8. |
-| The guessing might be caused by any extra field, or by models thinking empty values are not allowed. | **Neither.** Empty allowed: confidence still adds +26 to +80 (Claude), +19 to +28 (others). Length field: at most +12. | v0.3h ablations. |
+| Paper framed as a general LLM finding. | **Reframed around provenance.** Title: "Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring" (`aa7ce04`; briefly "…Makes Claude Models Fill…"). Limitations adds "The design rests on Claude", statistical scope, the gazetteer baseline and prompt dependence. | PR #8. |
+| The guessing might be caused by any extra field, or by models thinking empty values are not allowed. | **Mostly neither.** Empty allowed: confidence still adds +26 to +80 (Claude), +19 to +28 (others). Length field: at most +12 (vs +32 for the score on Haiku), so not fully neutral. | v0.3h ablations. |
 | Group label "Closed frontier models". | **"Closed-weight models"** (the group holds Flash, Flash-Lite, Luna and Spark tiers). Grouping unchanged. | Independent review. |
 
 ## 5. Pending (placeholders)
@@ -488,6 +488,7 @@ Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day, leaving
 - **Settings differ:** provider defaults (Claude, Gemini) vs temperature 0 (gateway, local 4-bit). Aliased model versions behind gateways can change.
 - **Street control is coarse:** one generic street per language; any country speaking that language counts as a match. Only Claude (4 models), Qwen3 14B, Gemma 4 12B and Llama 3.1 8B ran it.
 - **Cutoffs:** the grid is chosen and read on the same data; the held-out split by country (§3.7) is the fairer test, and no cutoff passed it.
+- **Prompt dependence:** effect size depends on the base prompt; under V2 it nearly vanished for Qwen3 and Llama, and V2 was not run on Claude.
 - **The design rests on Claude:** only Claude 5.5 has repeat runs and the planned tests; other-lab results are exploratory and single-run.
 - Brand colours for non-Claude labs come from third-party logo files; check before print.
 
@@ -497,7 +498,7 @@ Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day, leaving
 |---|---|---|---|
 | #4 | `claude/project-thread-4mi362` | Final paper (13 pp), all models, street control; merges #2, #3, #5, #6 | open; the one to merge |
 | #6 | `claude/project-thread-kzlxlb` | Qwen3 14B, Gemma 4 12B, their street control | open, folded into #4 |
-| #8 | `claude/project-thread-8sfmz2` | Paper rewrite: inferential statistics, independent-review fixes, 333 base, LongCat 2.5, Libertine preprint; provenance framing and Claude title; ablations (empty, length, V2); gazetteer baseline; held-out cutoffs; Llama street control; `benchmark/` | open, base #4 |
+| #8 | `claude/project-thread-8sfmz2` | Paper rewrite: inferential statistics, independent-review fixes, 333 base, LongCat 2.5, Libertine preprint; provenance framing, retitle ("…Can Make LLMs…"), ACL review build `paper/review.pdf`; ablations (empty, length, V2); gazetteer baseline; held-out cutoffs; Llama street control; `benchmark/` | open, base #4 |
 | #5 | `claude/project-thread-kayjoi` | OpenCode Go arm, Muse Spark 1.3, LongCat 2.5 | open, folded into #8 |
 | #3 | `claude/project-thread-3cdcup` | Fable 5.2, Gemini, street control | open, folded into #4 |
 | #2 | `claude/project-thread-udwtzs` | arXiv bundle, submission notes, template | open, folded into #4 |
