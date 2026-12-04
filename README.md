@@ -61,7 +61,7 @@ python3 -I scripts/analyze.py > results/v02/analysis.md
 `paper/main.tex` is the write-up. `scripts/paper_data.py` generates every number, table and figure input in `paper/generated/` from the committed results. Build with TeX Live (`texlive-latex-extra`, `texlive-fonts-extra`, `texlive-science`, `latexmk`):
 
 ```bash
-python3 -I scripts/paper_data.py && (cd paper && latexmk -pdf main.tex)
+python3 -I scripts/paper_data.py && python3 -I scripts/paper_extra.py && (cd paper && latexmk -pdf main.tex)
 scripts/arxiv_pack.sh    # arXiv bundle, checked by a clean pdflatex build
 ```
 
