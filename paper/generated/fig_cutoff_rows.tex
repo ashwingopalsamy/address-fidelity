@@ -78,4 +78,6 @@
 \addplot[mLlama] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{16:16}]{generated/fig_cutoff_inv.dat};%
 }
 \newcommand{\cutnoreal}{Gemini 3.5 Flash-Lite}
-\newcommand{\cutrealmax}{12}
+\newcommand{\cutrealmaxclosed}{8}
+\newcommand{\cutrealmaxopen}{10}
+\newcommand{\cutrealmaxlocal}{12}
