@@ -1,0 +1,38 @@
+% Dumbbell: per model, objects (open marker) -> objects + confidence (filled marker), with 95%
+% country-bootstrap intervals as thin whiskers. Rows, order, groups and lab colours all come from
+% generated/fig_teaser_rows.tex (the model registry in scripts/paper_data.py).
+\newcommand{\dumbrow}[3]{% #1 = row y, #2 = fill colour, #3 = edge colour
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
+    error bar style={#2!25!white, line width=3.0pt}, error mark=none]
+    table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{obj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
+    error bar style={#3, line width=0.5pt}, error mark=none]
+    table[x=obj, y=y, x error minus expr=\thisrow{obj}-\thisrow{objlo}, x error plus expr=\thisrow{objhi}-\thisrow{obj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=both, x explicit,
+    error bar style={#3, line width=0.5pt}, error mark=none]
+    table[x=conf, y=y, x error minus expr=\thisrow{conf}-\thisrow{conflo}, x error plus expr=\thisrow{confhi}-\thisrow{conf}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[forget plot, only marks, mark=*, mark size=2.0pt, mark options={fill=white, draw=#3, line width=0.9pt}]
+    table[x=obj, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+  \addplot[forget plot, only marks, mark=*, mark size=2.3pt, mark options={fill=#2, draw=#3, line width=0.5pt}]
+    table[x=conf, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\teaser};
+}
+\input{generated/fig_teaser_rows.tex}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\pgfplotstableread{generated/fig_teaser.dat}\teaser
+\begin{axis}[af, width=\linewidth-3.05cm, height=\teaserrows*0.34cm, scale only axis,
+  xmin=0, xmax=100, ymin=-0.6, ymax=\teaserrows-0.3, xtick={0,25,50,75,100}, xmajorgrids,
+  xticklabel={\pgfmathprintnumber{\tick}\%},
+  ytick/.expand once=\teaserticks, yticklabels/.expand once=\teaserlabels,
+  yticklabel style={font=\figtickfont,color=ink},
+  axis x line*=bottom, y axis line style={draw=none}, clip=false,
+  xlabel={Invented towns given a country}]
+\teaserdraw\dumbrow
+\teasergroups
+\node[af tag, anchor=south east, inner sep=0pt] at (axis cs:100,\teaserrows-0.1) {$\circ$ objects \enspace $\bullet$ + confidence};
+\end{axis}
+\end{tikzpicture}
+\caption{Adding a confidence field to the output makes models name a country for towns that do not exist. Each row is one model on \nInvented{} invented towns: open circle, value-only objects; filled circle, the same objects with a confidence score; whiskers, 95\% intervals from a bootstrap over countries. Groups and colours as in Table~\ref{tab:models}: closed-weight, open-weight and local models; colour marks the lab. Claude~5.5 values average three runs, all others are one run.}
+\label{fig:teaser}
+\end{figure}

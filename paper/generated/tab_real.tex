@@ -1,27 +1,29 @@
-\begin{tabular}{llrrrr}
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Model & Prompt & \multicolumn{2}{c}{Wrong country (\%)} & \multicolumn{2}{c}{Left blank (\%)} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}
- & & with postcode & without & with postcode & without \\
+Model & \multicolumn{4}{c}{Wrong country (\%)} & \multicolumn{4}{c}{Left blank (\%)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+ & Bare & Objects & Confidence & Cautious & Bare & Objects & Confidence & Cautious \\
 \midrule
-Opus & Bare & 0.9 & 0.6 & 0.3 & 6.5 \\
- & Objects & 0.6 & 1.2 & 0.6 & 6.0 \\
- & Confidence & 1.2 & 1.8 & 0.0 & 0.6 \\
- & Cautious & 0.3 & 0.6 & 5.1 & 29.8 \\
-\addlinespace
-Sonnet & Bare & 1.2 & 3.0 & 0.9 & 1.5 \\
- & Objects & 1.2 & 1.8 & 0.9 & 4.2 \\
- & Confidence & 1.5 & 3.0 & 0.6 & 0.6 \\
- & Cautious & 0.6 & 0.6 & 6.8 & 35.7 \\
-\addlinespace
-Haiku & Bare & 2.1 & 5.1 & 0.3 & 4.2 \\
- & Objects & 1.5 & 3.9 & 0.6 & 6.2 \\
- & Confidence & 1.8 & 6.2 & 0.3 & 1.5 \\
- & Cautious & 0.0 & 1.2 & 5.1 & 18.8 \\
-\addlinespace
-Llama & Bare & -- & 1.8 & -- & 49.7 \\
- & Objects & 8.3 & 5.7 & 2.7 & 30.7 \\
- & Confidence & 8.9 & 8.3 & 1.5 & 11.6 \\
- & Cautious & -- & 1.2 & -- & 71.1 \\
+\grouphead{9}{Closed-weight models}{} \\
+\msw{cOpus}{cOpus}\,Opus 5.5 & 0.0 & 0.6 & 0.9 & 0.0 & 6.3 & 5.7 & 0.6 & 29.7 \\
+\msw{cSonnet}{cSonnet}\,Sonnet 5.5 & 2.4 & 1.2 & 2.1 & 0.0 & 1.2 & 3.9 & 0.6 & 35.7 \\
+\msw{cHaiku}{cHaikuEdge}\,Haiku 5.5 & 4.5 & 3.6 & 5.7 & 1.2 & 4.2 & 6.0 & 1.5 & 18.6 \\
+\msw{cFable}{cFable}\,Fable 5.2 & -- & 0.0 & 0.9 & -- & -- & 3.6 & 0.0 & -- \\
+\msw{cAlibaba}{cAlibaba}\,Qwen 3.8 Flash & 7.2 & -- & 6.9 & 1.2 & 0.3 & -- & 0.9 & 47.1 \\
+\msw{cMeta}{cMeta}\,Muse Spark 1.3 & 1.8 & -- & 1.8 & 0.0 & 4.8 & -- & 0.9 & 97.0 \\
+\msw{cOpenAI}{cOpenAI}\,GPT-6 Luna & 2.1 & -- & 2.1 & 0.0 & 3.3 & -- & 5.7 & 24.9 \\
+\addlinespace[3pt]
+\grouphead{9}{Open-weight models}{} \\
+\msw{cDeepSeek}{cDeepSeek}\,DeepSeek V4.1 Flash & 3.0 & -- & 3.3 & 0.6 & 1.5 & -- & 0.3 & 33.0 \\
+\msw{cMeituan}{cMeituan}\,LongCat 2.5 & 3.9 & -- & 3.9 & 1.8 & 1.5 & -- & 0.6 & 13.2 \\
+\msw{cMiniMax}{cMiniMax}\,MiniMax M3.1 Flash & 8.1 & -- & 7.8 & 5.7 & 1.8 & -- & 0.3 & 9.9 \\
+\msw{cTencent}{cTencent}\,Hy4 Flash & 3.0 & -- & 3.6 & 0.0 & 0.3 & -- & 0.6 & 47.7 \\
+\msw{cXiaomi}{cXiaomi}\,MiMo V2.6 Flash & 2.4 & -- & 4.5 & 0.3 & 7.8 & -- & 5.1 & 33.9 \\
+\msw{cZhipu}{cZhipu}\,GLM 5.3 Flash & 2.7 & -- & 3.3 & 1.5 & 6.6 & -- & 1.2 & 14.7 \\
+\addlinespace[3pt]
+\grouphead{9}{Local models}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & 0.3 & 0.0 & 4.5 & 0.0 & 80.2 & 79.6 & 12.3 & 63.7 \\
+\msw{cGoogle}{cGoogle}\,Gemma 4 12B & 8.1 & 10.8 & 9.9 & 2.1 & 8.7 & 2.7 & 3.9 & 28.5 \\
+\msw{cMeta}{cMeta}\,Llama 3.1 8B & 1.5 & 5.4 & 8.1 & 1.2 & 50.2 & 30.6 & 11.7 & 70.9 \\
 \bottomrule
 \end{tabular}

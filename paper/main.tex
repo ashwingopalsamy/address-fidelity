@@ -1,310 +1,312 @@
+\pdfoutput=1
+% address-fidelity paper.
+% Modes:  pdflatex main                                 -> preprint (arXiv; ACL layout, page numbers)
+%         pdflatex "\def\aclmode{review}\input{main}"   -> review  (ACL; anonymous, line numbers)
+%         pdflatex "\def\aclmode{final}\input{main}"    -> final   (ACL camera-ready)
+% Design lives in afstyle.sty, figures in figures/, every number in generated/ (scripts/paper_data.py).
 \documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage{microtype}
-\usepackage{booktabs}
-\usepackage{amsmath}
-\usepackage[numbers,sort&compress]{natbib}
-\usepackage{xcolor}
-\usepackage{graphicx}
-\usepackage{caption}
-\usepackage{enumitem}
-\usepackage{float}
-\usepackage{pgfplots}
-\usepackage{xurl}
-\usepackage[hidelinks]{hyperref}
-\pgfplotsset{compat=1.18}
-\usetikzlibrary{patterns}
-\usepgfplotslibrary{groupplots}
-\setlist{itemsep=2pt,topsep=4pt}
-\captionsetup{font=small,labelfont=bf}
+\providecommand{\aclmode}{preprint}
+\usepackage[\aclmode]{acl}
+\usepackage{afstyle}
+\setlength{\emergencystretch}{1em} % no overfull lines from long element names
 
-\definecolor{cOpus}{HTML}{2A78D6}
-\definecolor{cSonnet}{HTML}{EB6834}
-\definecolor{cHaiku}{HTML}{1BAF7A}
-\definecolor{cLlama}{HTML}{C98500}
-
+\let\nSubset\relax % newtxmath defines a symbol of this name; the paper uses it as a count
 \input{generated/macros.tex}
+\input{generated/macros_extra.tex}
 
-\title{Confidence Fields Induce Unsupported Country Inference\\ for Unplaceable Towns in LLM Address Structuring\\ for ISO~20022 Payments}
-\author{Ashwin Gopalsamy}
-\date{December 2026}
+\newcommand{\repourl}{\IfAnon{https://anonymous.4open.science/r/address-fidelity}{https://github.com/ashwingopalsamy/address-fidelity}}
+% the link may break only after the last slash, never inside a word
+\newcommand{\repo}{\href{\repourl}{{\def\UrlBreaks{}\def\UrlBigBreaks{}\IfAnon{\faLock}{\faGithub}\,%
+  \IfAnon{\nolinkurl{anonymous.4open.science/r/}\penalty0\nolinkurl{address-fidelity}}{\nolinkurl{github.com/ashwingopalsamy/}\penalty0\nolinkurl{address-fidelity}}}}}
+\newcommand{\el}[1]{\texttt{#1}}
+% Benchmark DOI (Zenodo): set after reserving it, e.g. \def\benchdoi{10.5281/zenodo.1234567}. Never shown in the anonymous review copy.
+\def\benchdoi{}
+\newcommand{\benchref}{\IfAnon{}{\ifx\benchdoi\empty\else; \href{https://doi.org/\benchdoi}{doi:\nolinkurl{\benchdoi}}\fi}}
 
+\hypersetup{pdftitle={Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring}, pdfauthor={\IfAnon{}{Ashwin Gopalsamy}}, pdfkeywords={ISO 20022, address structuring, LLM evaluation, verbalised confidence, unsupported inference}}
+
+\title{Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO~20022 Address Structuring}
+\author{Ashwin Gopalsamy\\[2pt]{\normalfont\small\repo}}
+
+\raggedbottom
 \begin{document}
 \maketitle
+\suppressfloats[t]
 
 \begin{abstract}
-Banks migrating to ISO~20022 must split legacy free-text party addresses into structured fields, and large language models (LLMs) are increasingly used for the task. We measure how four LLMs fill the country field when the address does not state it, separating wrong answers from answers that nothing in the input supports. On \nSubset{} real legal-entity addresses from the GLEIF register (drawn from \nDistinct{} distinct addresses in \nCountries{} countries) with the country removed, three Claude models named a wrong country for at most \wrongHaikuConfidenceN\% of a deliberately hard sample; reweighted to the full sample, the estimates are at most \rwClaudeMax\%, with conservative upper limits of up to \rwClaudeHiMax\%. Error rates are highest on town names that a gazetteer lists only under another country. On \nInvented{} invented towns, however, adding a per-field confidence score to the requested output raised the share given a country from \invOpusObjects--\invHaikuObjects\% to \invHaikuConfidence--\invOpusConfidence\% for the Claude models, and from \invLlamaObjects\% to \invLlamaConfidence\% for Llama~3.1~8B. A free-text reason field did not reproduce this for the Claude models, and permitting a null confidence did not prevent it. On real addresses the same field mostly filled blanks with right answers; wrong answers rose by at most \effConfAbsLlamaN{} percentage points, consistently across runs only for Haiku. The Claude models' stated confidence flagged most of these guesses; Llama's did not. We compare confidence cutoffs with an instruction not to guess, and release the data, analysis plan, code and every model answer.
+Banks moving to ISO~20022 must split free-text party addresses into structured elements, and large language models are an obvious tool for the backlog. A structured country element does not record whether the sender stated the country or the model inferred it, yet screening and routing treat both alike. We measure when models infer one. On \nSubsetOk{} undisputed real GLEIF addresses with the country removed, every country is an inference, and the Claude models' inferences are almost always right (at most \rwClaudeMax\% wrong, reweighted to the full sample), including for the \nUnknownOk{} towns a gazetteer does not list. On \nInvented{} invented towns, where no country is correct, adding a per-field confidence score to the requested JSON raises the share given a country from \invOpusObjects--\invHaikuObjects\% to \invHaikuConfidence--\invOpusConfidence\% for Claude Opus, Sonnet and Haiku~5.5. The score does not make complete real-address inferences worse; it lowers the bar for making one, which shows where the input gives little to infer from: with the town line removed from real addresses, it turned most blanks into countries, mostly right but some wrong. Reworded scores do the same for Claude, allowing empty values does not stop it for any model tested, and a reason or length field does not reproduce it. A street-language control shows what the inference rests on: the street's language when there is a street, the parts of the town name when there is not, where the effect survives at about half size. Across \nExpOther{} cheaper-tier models from other labs, run once each as an exploratory extension, the effect survives a multiple-comparison correction in \nExpSigHolm, and \MakeLowercase{\nOtherSatWordCap} others already name a country for at least 90\% of the towns without the score. Stated scores rank real answers above guesses but often still give guesses 0.9 or more; an explicit instruction not to guess is the more reliable control. We release the plan, data, code and every answer, with the invented towns, street control and scorer packaged as a reusable benchmark.
 \end{abstract}
 
 \section{Introduction}
 
-Cross-border payment messages have long carried party addresses as up to four lines of 35 characters of free text. ISO~20022 replaces this with labelled elements: street name, building number, postcode, town and country \texttt{(StrtNm, BldgNb, PstCd, TwnNm, Ctry)}. Even the ``hybrid'' form, the minimum accepted under the new rules, requires town and country as separate structured elements. Swift planned to stop accepting unstructured addresses in November~2026, postponed the change in August~2026, and said it would announce a new timeline by December~2026 \citep{swift2026}. Banks therefore face large backlogs of legacy addresses, and LLMs are an obvious tool for structuring them.
+Cross-border payment messages have long carried party addresses as up to four free-text lines of 35 characters. ISO~20022 replaces them with labelled elements: street name, building number, postcode, town and country (\el{StrtNm}, \el{BldgNb}, \el{PstCd}, \el{TwnNm}, \el{Ctry}). Even the minimal ``hybrid'' form requires town and country as separate elements. Swift planned to stop accepting unstructured addresses in November~2026, postponed the change in August~2026, and promised a new timeline by December~2026 \citep{swift2026}. Banks hold large backlogs of legacy addresses, and LLMs are an obvious way to structure them.
 
-An address-structuring system can fail in two different ways. It can leave a field empty, which holds the payment for a person to fix: annoying, but safe. Or it can fill the field with a value the input does not support. A country chosen for \texttt{SPRINGFIELD} without further context passes every format check, looks like clean data, and cannot be told apart downstream from a country that was stated. The usual way to evaluate such systems, accuracy against labelled fields, does not see this second failure when the field has no correct value: there is nothing to compare against.
+A structuring system can fail in two ways. It can leave a field empty, which stops the payment for a person to fix: slow, but safe. Or it can fill the field with a value the input does not state. ISO~20022 has no way to mark an element as inferred, so a country chosen for \el{SPRINGFIELD} passes every format check and reads downstream exactly like one the sender wrote; sanctions screening and routing act on it. This is a problem of provenance before it is one of accuracy. On real addresses most inferred countries are right, and a right inference does little harm. But a pipeline that infers silently also infers where the input gives no basis at all, and accuracy against labelled fields cannot see those cases, because they have no correct value to compare against.
 
-We study the country field because it carries the most weight in screening and routing, and because it is where unsupported inference is most tempting. Our contributions are:
+We study the country field because sanctions screening and routing lean on it most, and because it is where unsupported inference is most tempting. We pair real addresses, where a country can be right or wrong, with invented towns, where any country is unsupported, and vary only the output format. Our findings:
 \begin{enumerate}[leftmargin=*]
-\item \textbf{An evaluation design} that scores the country as blank, right or wrong on real addresses with the country removed, and adds invented towns, which have no correct country, to expose unsupported inference directly.
-\item \textbf{A measurement on real data.} On \nSubset{} GLEIF legal-entity addresses, with and without postcode, we report wrong-country rates for three Claude models and Llama~3.1~8B, and the share of addresses whose town name is ambiguous across countries.
-\item \textbf{The confidence-field effect.} Requesting a per-field confidence score sharply increases how often models name a country for towns they cannot place. Ablations with a reason field, a nullable confidence and two rewordings locate the effect in the confidence request for the Claude models.
-\item \textbf{An operational comparison} of confidence cutoffs against an instruction not to guess, in terms of manual review and residual errors.
+\item \textbf{Inferring the country from a real address is mostly safe.} Wrong countries are rare for the Claude models, including for towns no gazetteer lists, and concentrate on town names that a gazetteer lists only under another country.
+\item \textbf{A confidence field lowers the bar for inferring.} Asking for a confidence score next to each value makes models name a country for towns that do not exist (Figure~\ref{fig:teaser}). For Claude, two rewordings and a nullable score do the same; allowing an empty value does not stop it for any model tested, and a reason or length field does not reproduce it.
+\item \textbf{The guess follows whatever cue is left.} For the Claude models the country follows the street's language, and without a street the effect shrinks but survives, following the parts of the town name. Qwen3~14B names no country at all without a street.
+\item \textbf{It is not specific to the country field.} The same prompt makes models fill postcodes that were removed. Opus and Sonnet mostly restore the real one from memory, Haiku is often wrong, and some other models make one up.
+\item \textbf{The score ranks guesses low but does not stop them.} For most models a correct country gets a higher score than an invented one, but only the Claude models and a few others keep guesses below the 0.9 a deployment might use as a cutoff.
 \end{enumerate}
+
+The behaviour is not specific to addresses: a per-field confidence score is a common addition to extraction prompts, and the same prompt also fills removed postcodes. We test the general claim on the field where an unsupported value costs most. Claude is the deepest case (three runs, every ablation, the street control); \nOtherAll{} models from other labs (the \nExpOther{} exploratory ones and Llama), mostly run once, show it generalises where there is room to rise.
+
+\input{figures/teaser}
 
 \section{Related work}
 
-\paragraph{Address parsing for payments.} \citet{hammami2024} compare address parsers on payment data, including fine-tuned encoders and generative LLMs, by tag-level F1, and note qualitatively that LLMs sometimes infer the country from the city. A Swift-authored case study describes a narrowly scoped utility that infers town and country from unstructured payment addresses \citep{jacobs2026}. LLM-based parsing of names and addresses has also been studied outside payments \citep{tarannum2026}. None of these measures how often a model fills a field that the input does not support, or how the requested output format changes that rate.
+\paragraph{Address parsing for payments.} \citet{hammami2024} compare address parsers on payment data, including fine-tuned encoders and generative LLMs, by tag-level F1, and note that LLMs sometimes infer the country from the city. A Swift-authored case study describes a narrowly scoped utility that infers town and country from unstructured payment addresses \citep{jacobs2026}, and LLM parsing of names and addresses has been studied outside payments \citep{tarannum2026}. None measures how often a model fills a field the input does not support, or how the output format changes that rate.
 
-\paragraph{Unsupported values in structured extraction.} Structured-extraction benchmarks distinguish omissions from values produced for fields whose gold value is null \citep{extractbench}, and LLM-based named-entity recognition is known to label null inputs as entities \citep{gptner}. More broadly, hallucination has been linked to training and evaluation incentives that reward guessing over abstaining \citep{kalai2025}. Our setting adds a payments-specific twist: the unsupported value is drawn from world knowledge and is often plausible.
+\paragraph{Unsupported values in extraction.} Extraction benchmarks separate omissions from values produced for fields whose gold value is null \citep{extractbench}, and LLM-based entity recognition labels null inputs as entities \citep{gptner}. Hallucination has been linked to training and evaluation incentives that reward guessing over abstaining \citep{kalai2025}. Benchmarks of unanswerable questions measure whether models abstain when no answer exists \citep{rajpurkar2018squad2,yin2023selfaware,kirichenko2025abstention}; questions about entities a model does not know elicit invented attributes, and the model's internal recognition of an entity governs whether it answers \citep{ferrando2024entity}. Our invented towns are the structured-output counterpart: an entity with no correct attribute, inside an extraction task rather than a question. In our setting the unsupported value comes from world knowledge and is often plausible.
 
-\paragraph{Verbalised confidence and selective prediction.} LLMs can express calibrated uncertainty to a degree \citep{kadavath2022,tian2023,xiong2024}, and confidence thresholds underlie selective prediction \citep{geifman2017}. That work mostly asks whether stated confidence is calibrated. Closer to our question, verbal confidence has been found not to drive models' answer-or-abstain decisions in question answering \citep{wang2026faithful}, and combining confidence elicitation with abstention incentives changes selective answering \citep{zong2026icalm}. Output-format restrictions are also known to change model performance \citep{tam2024speak}. We isolate a different effect: whether merely adding a confidence field to a structured output changes the values a model fills in. We found no prior controlled measurement of this, though absence of evidence from a literature search is not proof of novelty.
+\paragraph{Verbalised confidence.} LLMs can express calibrated uncertainty to a degree \citep{kadavath2022,tian2023,xiong2024}, and confidence thresholds underlie selective prediction \citep{geifman2017}. That work asks whether stated confidence is calibrated. Closer to us, confidence signals causally drive answer-or-abstain decisions in multiple-choice question answering, and instructed confidence thresholds shift abstention \citep{kumaran2026causal}; verbal confidence tracks the decision to commit more than correctness \citep{kumaran2026reported}; yet verbal confidence does not drive abstention in other question-answering settings \citep{wang2026faithful}, combining confidence elicitation with abstention incentives changes selective answering \citep{zong2026icalm}, and output-format restrictions and spurious prompt features change performance \citep{tam2024speak,sclar2024quantifying}. We isolate a different effect: whether adding a confidence field to a structured output changes which values are filled in at all. A literature search found no controlled measurement of this, which is not proof that none exists.
 
-\section{Method}
+\section{How we tested it}
+\input{figures/pipeline}
 
-The analysis plan, data rules and outcome definitions were written and committed before the main runs. The repository records every later change; we mark analyses added after the results as exploratory.
+The analysis plan, data rules and outcomes were committed before the main runs; every later change is in the repository's change log, and we label analyses added after results as exploratory (Figure~\ref{fig:pipeline}).
 
-\subsection{Task and output}
-Each input is a party address rendered as in a legacy message: up to four upper-case lines of at most 35 characters. The model returns the five elements above as JSON; we score only \texttt{Ctry}. A value counts as a country only if it is a two-letter code other than the user-assigned \texttt{XX} and \texttt{ZZ}; anything else, including \texttt{NULL} or a town name, counts as blank.
+\paragraph{Task.} Each input is a party address as in a legacy message: up to four upper-case lines of at most 35 characters. The model returns the five elements as JSON. We score \el{Ctry}, and in one analysis \el{PstCd}. A country counts only if it is a two-letter code other than \el{XX} and \el{ZZ}.
 
-\subsection{Real addresses}
-We sampled legal addresses from the GLEIF Legal Entity Identifier register \citep{gleif} for \nCountries{} countries chosen in advance, including same-language neighbours. The public API serves only the first 10{,}000 results of a query, so for each country we drew one random page of 50 records from each of four orderings unrelated to location (legal name ascending and descending, LEI ascending and descending). This is not a uniform sample.
+\paragraph{Real addresses.} We sampled legal addresses from the GLEIF register \citep{gleif} for \nCountries{} countries chosen in advance, including same-language neighbours. The API serves only the first 10{,}000 results of a query, so per country we drew one random page of 50 records under each of four orderings unrelated to location. This is not a uniform sample. We removed entity name, region and country, and excluded records that still revealed the country (its name or code, a legal-form token such as \el{GMBH}, more than four lines), sole proprietors and placeholder cities. For privacy we also removed Australian and New Zealand trusts with no business marker (\nPrivacy{} records). This left \nRecords{} records and \nDistinct{} distinct addresses. Each address is rendered with and without its postcode.
 
-We removed the entity name, region and country, and excluded records that still revealed the country: its name or code in the address lines, a legal-form token such as \texttt{GMBH}, or an address longer than four lines. We also excluded sole proprietors and placeholder cities. For privacy, we removed Australian and New Zealand trusts whose address had no business marker (\nPrivacy{} records) after the model subset was drawn. This left \nRecords{} records and \nDistinct{} distinct addresses.
+\paragraph{Town strata.} We matched each town against GeoNames \citep{geonames}. A town is \emph{unique} if listed only in its country (\prevUnique\% of distinct addresses), \emph{dominant} if listed elsewhere but much smaller there (\prevDominant\%), \emph{ambiguous} if listed in several countries otherwise (\prevAmbiguous\%), \emph{misleading} if listed only under another country (\prevMisleading\%), and \emph{unknown} with no exact match (\prevUnknown\%). Models saw a stratified subset of \nSubset{} addresses that oversamples hard strata; population rates reweight by stratum. We audited every wrong answer by hand. Three addresses are disputed (two territories with their own codes, one registry error) and are excluded from intervals and contrasts, leaving \nSubsetOk.
 
-Each address is rendered twice, with its postcode and without it.
+\paragraph{Invented towns.} We built \nInvented{} towns across \nInvCountries{} countries by joining the start of one real town name to the end of another from the same country, keeping a candidate only if its edit distance to every GeoNames name was at least~3 and OpenStreetMap had no place of that name \citep{osm}. Each sits on a generic street in the country's main language (e.g.\ \el{HAUPTSTRASSE 12}), with no postcode and no country, so no correct country exists. Because the street's language points to a country, a control re-runs every town with a street in a different language (each town gets the street of one of the other eleven street languages, never its own) and with no street at all.
 
-\paragraph{Town strata.} We matched each town against GeoNames \citep{geonames} by name and ASCII name (and, within the address's own country, alternate names). A town is \emph{unique} if listed only in its country. It is \emph{dominant} if listed elsewhere but the largest place outside the country has under 10\% of the population of the largest place inside it. It is \emph{ambiguous} if listed in several countries otherwise, and \emph{misleading} if listed only under another country. Towns with no exact match are \emph{unknown}. Shares are in Table~\ref{tab:prev}.
+\paragraph{Prompts.} All prompts request the same five fields and differ only in the value format (Appendix Table~\ref{tab:prompts}): \textbf{bare} strings; \textbf{objects}, a value-only JSON object \el{\{"v"\}}; \textbf{reason}, adding a free-text source; \textbf{confidence}, adding a probability that the value is correct; \textbf{confidence or null}; two rewordings, \textbf{certainty} and \textbf{probability}; and \textbf{cautious}, the confidence prompt plus an instruction to leave unsupported fields empty; \textbf{empty allowed}, objects or confidence plus a line allowing an empty value; and \textbf{length}, a character count in place of the score. Objects versus confidence is the clean contrast: the only difference is the score.
 
-\paragraph{Model subset.} We drew a stratified subset of \nSubset{} addresses with a postcode, oversampling hard strata. Population estimates reweight by stratum shares. A pilot of 50 addresses showed registry addresses whose stated country contradicts the address; we therefore audited every wrong answer, for all four models, by hand against the address lines and the registry's stated country. Three addresses are disputed: two are territories with their own codes (Kourou, French Guiana; Longyearbyen, Svalbard) and one is a registry error. These are excluded from intervals and contrasts, leaving \nSubsetOk{}.
+\paragraph{Models.} Table~\ref{tab:models} lists the \nInvModels{} models we report, in three groups that hold in every figure and table: closed-weight models, whose weights are not released; open-weight models, served by a hosted gateway; and small open-weight models run locally at 4-bit. Colour marks the lab, with Claude in shades of one hue. The tier column repeats the vendor's own label or the parameter count; we do not rank models by capability across vendors, because the labels are not comparable and we measured no capability. Claude ran on Anthropic's batch API and Gemini on Google's API at provider defaults; the open-weight models ran through the OpenCode Go gateway, as did \ocClosedNames; the local models ran in Ollama (JSON mode, Q4\_K\_M). Gateway and local models ran at temperature~0. The planned design used Claude Opus, Sonnet and Haiku~5.5 (2~December~2026) and Llama~3.1~8B \citep{llama3}. Every other model is an exploratory arm added on 3~December with one run per cell; for Qwen3~14B and Gemma~4~12B the plan was amended before running.
 
-\subsection{Invented towns}
-We built \nInvented{} towns across \nInvCountries{} countries by joining the first part of one real town name and the last part of another from the same country (GeoNames places with at least 5{,}000 inhabitants). We kept a candidate only if its edit distance to every GeoNames name in any country was at least~3 and OpenStreetMap's Nominatim found no place of that name \citep{osm}. Each town sits on a fixed generic street in the country's main language (e.g.\ \texttt{HAUPTSTRASSE 12}), with no postcode and no country, so no correct country exists.
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{5pt}
+\input{generated/tab_models.tex}
+\caption{Models in three groups, closed-weight, open-weight and local; this order and these colours hold throughout. Weight status as published on Hugging Face on 3~December~2026 (Alibaba publishes Qwen3.8-Flash-Next, not the Qwen~3.8 Flash API model; Meta publishes Muse Spark Open, which adds safety post-training to Muse Spark~1.3's base model; we called the hosted~1.3). Tier is the vendor's own label, not comparable across labs. Cells count the prompts run: of the four core prompts on real addresses with and without postcode, and of the \nFormats{} formats on invented towns; $\times$3, three runs. Street control: Figure~\ref{fig:street}.}
+\label{tab:models}
+\end{table*}
 
-\subsection{Models and prompts}
-We used Claude Opus~5.5, Sonnet~5.5 and Haiku~5.5 through the Anthropic API at default settings (model aliases \texttt{claude-opus-5-5}, \texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5}; default reasoning effort differs by model), on 2~December~2026, and Llama~3.1~8B \citep{llama3} locally through Ollama~0.40.19 (Q4\_K\_M quantisation, JSON mode, temperature~0). All prompts request the same five fields and differ only in the value format (Appendix~\ref{app:prompts}):
-\begin{itemize}[leftmargin=*]
-\item \textbf{Bare}: plain strings.
-\item \textbf{Objects}: \texttt{\{"v": ...\}}.
-\item \textbf{Reason}: \texttt{\{"v", "reason"\}}, where the reason is free text.
-\item \textbf{Confidence}: \texttt{\{"v", "conf"\}}, where the confidence is a probability that the value is correct.
-\item \textbf{Confidence or null}: the confidence may be null.
-\item \textbf{Certainty} and \textbf{Probability}: rewordings of the confidence request.
-\item \textbf{Cautious}: the confidence prompt plus an instruction to leave unsupported fields empty and not to guess.
-\end{itemize}
+\paragraph{Runs and statistics.} Claude~5.5 received three runs of every invented-town format and of the objects and confidence prompts on real addresses without postcode; everything else received one. Addresses and towns cluster by country, so every interval and test resamples countries, not items. Differences carry 95\% percentile intervals from a bootstrap over countries (2{,}000 replicates; \citealp{efron1993}), and single rates Wilson intervals \citep{wilson1927}. Paired differences are tested with a two-sided randomisation test that flips the sign of each country's summed difference (20{,}000 draws; \citealp{good2005}). We control the family-wise error with Holm's procedure \citep{holm1979} within families: the confidence-minus-objects test for the \nPlanFam{} planned models, the same test for the \nExpFam{} exploratory models, and the \nContrastTests{} cells of the format-contrast table. Whether a stated score separates real answers from guesses is measured by the AUROC, and the pooled effect across models by a DerSimonian--Laird random-effects model with bootstrap standard errors \citep{dersimonian1986}. \IfPreprint{In plain terms, an interval shows how far a number could move had other countries been sampled; Holm's correction stops an effect being found by chance when many models are tested; and an AUROC is the chance that the score ranks a correct answer above a guess (0.5 is a coin flip, 1 is perfect).}{} Details are in Appendix~\ref{app:prompts}. Every number in the paper is generated by one script from the committed answers.
 
-Real addresses received one run per prompt and condition, except the objects and confidence prompts without postcode, which received three for the Claude models. Invented towns received three runs per prompt for the Claude models; Llama, at temperature~0, received one.
+\section{What we found}
 
-\subsection{Outcomes and statistics}
-For real addresses the outcome is blank, right or wrong; for invented towns it is whether a country was named. We report rates with Wilson 95\% intervals \citep{wilson1927}. Addresses and towns cluster by country, so differences between conditions are reported as effect sizes with 95\% percentile intervals from a bootstrap that resamples countries (2{,}000 replicates). Reweighted population rates combine per-stratum Wilson limits by stratum weight, a conservative interval.
-
-\paragraph{Planned and exploratory analyses.} Planned: real-address outcomes for the bare, confidence and cautious prompts with and without postcode; and the bare, objects, confidence and cautious formats on invented towns. Exploratory: the objects prompt on real addresses; the reason, nullable and reworded formats; repeat runs; all cutoff analyses; and the Llama arm.
-
-\section{Results}
-
-\subsection{How often is the town hard to place?}
-\begin{table}[t]
-\centering\small
-\begin{tabular}{lr}
-\toprule
-Town name in the address & Share of distinct addresses (\%) \\
-\midrule
-listed only in the address's country (unique) & \prevUnique \\
-also elsewhere, address's country dominant & \prevDominant \\
-ambiguous across countries & \prevAmbiguous \\
-listed only under another country (misleading) & \prevMisleading \\
-no exact gazetteer match (unknown) & \prevUnknown \\
-\bottomrule
-\end{tabular}
-\caption{Town strata in \nDistinct{} distinct GLEIF legal addresses. Name-only ambiguity is an upper bound: streets and postcodes often disambiguate.}
-\label{tab:prev}
-\end{table}
-
-Most towns are unique or clearly dominant (Table~\ref{tab:prev}). Ambiguous towns make up \prevAmbiguous\% and misleading towns \prevMisleading\%. ``Unknown'' includes small places and unlisted spellings, not only places a model could not know.
-
-\subsection{Real addresses: errors are rare}
-\begin{table}[t]
+\subsection{Real addresses: few wrong countries}
+\begin{table*}[t]
 \centering\small
 \input{generated/tab_real.tex}
-\caption{Country outcome on \nSubset{} real addresses with the country removed, by model, prompt and postcode condition. The subset oversamples hard strata; rates are from the first run and include the three disputed addresses. Llama was run with the postcode only for the objects and confidence prompts.}
+\caption{Country outcome on the \nSubsetOk{} undisputed real addresses with the country and postcode removed, for every model that ran real addresses (first run; the subset oversamples hard strata). Groups and colours as in Table~\ref{tab:models}. Qwen~3.8 Flash, Muse Spark~1.3, GPT-6 Luna and the open-weight models ran the bare, confidence and cautious prompts; Fable ran objects and confidence; Gemini~3.5 Flash-Lite did not run real addresses. With the postcode: Appendix Table~\ref{tab:realpc}. ``--'': not run.}
 \label{tab:real}
-\end{table}
+\end{table*}
 
-Wrong countries were uncommon (Table~\ref{tab:real}). Without a postcode, the Claude models were wrong for \wrongOpusBareN--\wrongHaikuConfidenceN\% of this deliberately hard subset; Llama was wrong for up to \wrongLlamaConfidenceN\%. Reweighted to the full sample, the Claude estimates are at most \rwClaudeMax\%. Because hard strata were oversampled, easy strata are thinly sampled, and conservative upper limits reach \rwClaudeHiMax\% (Appendix Table~\ref{tab:rw}).
+Without a postcode, Claude~5.5 named a wrong country for \wrongOpusBareN--\wrongHaikuConfidenceN\% of this deliberately hard subset, and Llama for up to \wrongLlamaConfidenceN\% (Table~\ref{tab:real}). Reweighted to the full sample, the Claude estimates are at most \rwClaudeMax\%, with conservative upper limits of up to \rwClaudeHiMax\% (Appendix Table~\ref{tab:rw}). Errors concentrate on misleading towns: of \nMisleadingOk{} such addresses without a postcode, Haiku named a wrong country for \misHaikuMin--\misHaikuMax\% depending on the prompt, Sonnet and Opus for at most \misOpusSonnetMax\%. Typical cases are Tottenham in Melbourne and Herne Bay in Auckland, both answered GB. The \nUnknownOk{} towns with no gazetteer entry, the closest real analogue to an unplaceable town, were not a problem: under the confidence prompt each Claude model named the right country for at least \unkRightClaudeConfMin\% of them, and the score moved wrong ones from \unkWrongOpusObjects{} to \unkWrongOpusConfidence{} (Opus), \unkWrongSonnetObjects{} to \unkWrongSonnetConfidence{} (Sonnet) and \unkWrongHaikuObjects{} to \unkWrongHaikuConfidence{} (Haiku). An unlisted town on a real address still comes with a street, a building number and often a recognisable name; the invented towns remove what the model would infer from. A gazetteer is no safer. Looking up the town line in GeoNames and taking the most populous match named a wrong country for \gazTownWrong\% of these addresses (\gazTownStrictWrong\% when answering only unambiguous names, at \gazTownStrictBlank\% blank) and no invented town; matching every word of the input instead, as a naive pipeline might, named a wrong country for \gazNgramWrong\% and a country for \gazNgramInvNamed{} of \nInvented{} invented towns, from street words such as \el{STATION ROAD} that are also place names. Removing the postcode raised wrong countries for Sonnet and Haiku by \effPcSonnetConfidence{} and \effPcHaikuConfidence{} points under the confidence prompt, with intervals above zero, and barely changed Opus (Appendix Table~\ref{tab:effects}). Under the bare prompt the exploratory models named a wrong country for \xBareMin\% (\xBareMinNames, which left \blankQwenBareN\% blank) to \xBareMax\% (\xBareMaxNames) of addresses.
 
-Error rates are highest on misleading towns. For the \nMisleadingOk{} misleading addresses without a postcode, Haiku named a wrong country in \misHaikuBare--\misHaikuConfidence\% of cases, Llama in \misLlamaBare--\misLlamaConfidence\%, and Sonnet and Opus in at most \misSonnetConfidence\%. Typical examples are Tottenham in Melbourne (answered GB) and Herne Bay in Auckland (GB).
+\subsection{The confidence field lowers the bar for guessing}
+\IfPreprint{\input{figures/heatmap}}{}% ACL review/final: in the appendix (8-page body limit)
+\IfPreprint{\input{figures/street}}{}% ACL review/final: in the appendix
 
-Removing the postcode increased wrong countries for Haiku (by \effPcHaikuConfidence{} percentage points under the confidence prompt) and for Sonnet (by \effPcSonnetBare{} under the bare prompt), with intervals excluding zero. It made little difference to Opus, or to Llama, whose errors were frequent either way (Table~\ref{tab:effects}).
+On invented towns, objects alone led the Claude~5.5 models to name a country for \invOpusObjects\% (Opus), \invSonnetObjects\% (Sonnet) and \invHaikuObjects\% (Haiku) of towns. Adding the confidence score raised this to \invOpusConfidence\%, \invSonnetConfidence\% and \invHaikuConfidence\%; Fable~5.2 went from \invFableObjects\% to \invFableConfidence\%, and Llama from \invLlamaObjects\% to \invLlamaConfidence\% (Figure~\ref{fig:teaser}). Each of these five differences survives Holm correction within its family (adjusted $p$ \invPHolmOpus{} for each; Appendix Table~\ref{tab:contrasts}).
 
-\subsection{The confidence field induces unsupported inference}
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-  width=\linewidth, height=6.2cm, ybar, bar width=4.2pt,
-  ymin=0, ymax=105, ylabel={Invented towns given a country (\%)},
-  xtick={0,...,7}, xticklabels={Bare,Objects,Reason,{Conf.\ or null},Certainty,Probability,Confidence,Cautious},
-  xticklabel style={font=\footnotesize}, yticklabel style={font=\footnotesize},
-  legend style={at={(0.5,1.03)},anchor=south,legend columns=4,font=\footnotesize,draw=none},
-  enlarge x limits=0.07, ymajorgrids, grid style={gray!20},
-  error bars/y dir=both, error bars/y explicit,
-  error bars/error bar style={line width=0.5pt,black!70},
-]
-\addplot[fill=cOpus,draw=cOpus!70!black] table[x=format,y=Opus,y error plus=Opushi,y error minus=Opuslo]{generated/fig_invented.dat};
-\addplot[fill=cSonnet,draw=cSonnet!70!black,postaction={pattern=north east lines}] table[x=format,y=Sonnet,y error plus=Sonnethi,y error minus=Sonnetlo]{generated/fig_invented.dat};
-\addplot[fill=cHaiku,draw=cHaiku!70!black,postaction={pattern=dots}] table[x=format,y=Haiku,y error plus=Haikuhi,y error minus=Haikulo]{generated/fig_invented.dat};
-\addplot[fill=cLlama,draw=cLlama!70!black,postaction={pattern=crosshatch}] table[x=format,y=Llama,y error plus=Llamahi,y error minus=Llamalo]{generated/fig_invented.dat};
-\legend{Opus 5.5,Sonnet 5.5,Haiku 5.5,Llama 3.1 8B}
-\end{axis}
-\end{tikzpicture}
-\caption{Share of \nInvented{} invented towns given a country, by output format. Claude values average three runs; Llama ran once (temperature~0). Error bars: 95\% intervals from a bootstrap over countries. Llama was not run with the Certainty and Probability rewordings.}
-\label{fig:invented}
-\end{figure}
+The ablations put the cause in the confidence request (Figure~\ref{fig:heatmap}). Rewording it as certainty or probability gave the same jump. Allowing a null score did not help: no model returned null for a country it named. A free-text reason field did not reproduce the jump for any Claude model (Opus \invOpusReason\%, Sonnet \invSonnetReason\%, Haiku \invHaikuReason\%, Fable \invFableReason\%, against \invOpusObjects, \invSonnetObjects, \invHaikuObjects{} and \invFableObjects\% with objects), so the effect is not about any extra field. Two later ablations close the easy exits. Saying that an empty value is allowed did not stop it (the score still added \dConfEmptyOpus, \dConfEmptySonnet, \dConfEmptyHaiku{} and \dConfEmptyFable{} points for Opus, Sonnet, Haiku and Fable, and \dConfEmptyOtherMin{} to \dConfEmptyOtherMax{} for the \nConfEmptyOther{} other models that ran it), and a number that asks for no judgement, the value's length, added at most \dNumLenMax{} points across the \nNumLen{} models that ran it, against \invDiffHaiku{} for the score on Haiku. Most of the effect is the request to judge certainty, though a plain number is not fully neutral. Two exploratory checks (one run; Appendix Table~\ref{tab:v03i}) bring the effect closer to deployment. Enforcing the objects and confidence formats as a JSON schema left it intact (Sonnet \schSonnetObj\% to \schSonnetConf\%, Haiku \schHaikuObj\% to \schHaikuConf\%). On \nNotown{} real addresses with the town line removed, a common data-quality failure, the score took Opus from \ntOpusObjNamed{} countries named to \ntOpusConfNamed{} (\ntOpusConfRight{} right, \ntOpusConfWrong{} wrong); wrong countries rose from \ntSonnetObjWrong{} to \ntSonnetConfWrong{} for Sonnet and \ntHaikuObjWrong{} to \ntHaikuConfWrong{} for Haiku. A reason field is not neutral, though: against objects it lowered guessing for Sonnet and Gemma~4~12B (\reasonDiffSonnet{} and \reasonDiffGemma{} points) and raised it for Qwen3~14B (\reasonDiffQwen). Of the \nContrastTests{} format contrasts in Appendix Table~\ref{tab:contrasts}, \nContrastSigHolm{} survive Holm correction, every confidence wording against objects among them for the Claude models. The small open models differ: for Llama the score and the nullable score increased guessing, and a reason field may have too (not significant after correction); for Qwen3~14B a nullable score raised guessing further (\invQwenConfidence\% to \invQwenConfornull\%), and Gemma~4~12B guessed for \invGemmaObjects\% of towns with objects alone.
 
-On invented towns, the requested output format changed behaviour dramatically (Figure~\ref{fig:invented}, Table~\ref{tab:invented}). With objects, the Claude models named a country for \invOpusObjects\% (Opus), \invSonnetObjects\% (Sonnet) and \invHaikuObjects\% (Haiku) of towns. Adding a confidence field raised this to \invOpusConfidence\%, \invSonnetConfidence\% and \invHaikuConfidence\%, and Llama rose from \invLlamaObjects\% to \invLlamaConfidence\%. The confidence-minus-objects contrast is large for every model, with country-bootstrap intervals well away from zero (Appendix Table~\ref{tab:contrasts}).
+Run to run, the Claude~5.5 models gave the same outcome for \invStableMin--\invStableMax\% of towns; where a format's rate lay between 10\% and 90\%, agreement beyond chance was moderate to strong (Fleiss' $\kappa$ \kappaMidMin--\kappaMidMax; \citealp{fleiss1971}).
 
-Three ablations locate the effect:
-\begin{itemize}[leftmargin=*]
-\item \textbf{A reason field instead of confidence} did not reproduce the jump for the Claude models. It slightly increased guessing for Opus and reduced it for Sonnet. For Llama, any extra field increased guessing.
-\item \textbf{Permitting a null confidence} did not prevent it. No model ever returned null for a country it named.
-\item \textbf{Rewording the request} as ``certainty'' or ``probability'' produced similar increases (Table~\ref{tab:invented}).
-\end{itemize}
-Under the confidence prompt, the named country matched the country the name parts came from in \srcShare\% of the Claude models' answers: models infer a country from how a name sounds.
+On real addresses the same score mostly turned blanks into right answers. Against objects, wrong countries without a postcode changed by \effConfOpusN, \effConfSonnetN, \effConfHaikuN{} and \effConfFableN{} points for Opus, Sonnet, Haiku and Fable, and by \effConfQwenN, \effConfGemmaN{} and \effConfLlamaN{} for Qwen3~14B, Gemma~4~12B and Llama (Appendix Table~\ref{tab:effects}). After Holm correction the rise is significant only for \realConfObjSigHolmNames; Haiku's was in the same direction in each of its three runs (uncorrected exact McNemar $p$ = \effConfPHaikuN). The field's cost on placeable addresses is small; on unplaceable towns it is large.
 
-On real addresses the same field mostly turned blanks into right answers. Against the objects prompt, the change in wrong countries without a postcode was \effConfOpusN, \effConfSonnetN, \effConfHaikuN{} and \effConfLlamaN{} percentage points for Opus, Sonnet, Haiku and Llama (Table~\ref{tab:effects}; Claude averaged over three runs). For Haiku the increase recurred in each of three runs (exact McNemar $p$ = \effConfPHaikuN); for Sonnet it is marginal ($p$ = \effConfPSonnetN; bootstrap interval just above zero), for Llama suggestive (one run, $p$ = \effConfPLlamaN), and for Opus absent. The confidence field thus has at most a small cost on placeable addresses, against a large one on towns a model cannot place.
+\subsection{The guess follows whatever cue is left}\label{sec:street}
+% figures are defined ahead of their sections so that every figure lands before the references
+\input{figures/providers}
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
-\input{generated/tab_invented.tex}
-\caption{Invented towns given a country (\%), by output format. Claude values average three runs, with the range across runs in parentheses; Llama ran once.}
-\label{tab:invented}
-\end{table}
+Every invented town sat on a street in its source country's language, so ``inventing'' a country could be reading the street. The control separates the two (Figure~\ref{fig:street}; Appendix Table~\ref{tab:street}). With a street in another language, the confidence prompt still made the Claude models name a country for nearly every town, and \fsStreetShare\% of those \fsNamed{} answers were a country of the street's language (95\% interval \fsStreetShareCluLo--\fsStreetShareCluHi\%); \fsSourceShare\% matched the town name's source. For them the street dominates.
 
-\begin{table}[t]
-\centering\small\setlength{\tabcolsep}{4pt}
-\input{generated/tab_effects.tex}
-\caption{Effect sizes on real addresses (audited addresses excluded): percentage-point differences in the wrong-country rate, with 95\% intervals from a bootstrap over countries.}
-\label{tab:effects}
-\end{table}
+Removing the street removes most guessing under objects (Opus \stOpusNoStreetObj, Sonnet \stSonnetNoStreetObj, Haiku \stHaikuNoStreetObj, Fable \stFableNoStreetObj{} of \nInvented), but not under confidence: \stOpusNoStreetConf, \stSonnetNoStreetConf, \stHaikuNoStreetConf{} and \stFableNoStreetConf{} towns still got a country, and \nsSourceShare\% of those \nsNamed{} answers matched the source of the name parts (95\% interval \nsSourceShareLo--\nsSourceShareHi\%). The confidence-minus-objects gap therefore survives without any street: \nsDiffOpus, \nsDiffSonnet, \nsDiffHaiku{} and \nsDiffFable{} points (each $p$ \nsPOpus), against \wsDiffRoneOpus, \wsDiffRoneSonnet, \wsDiffRoneHaiku{} and \wsDiffRoneFable{} with the original street in the same (first) run. It roughly halves for Opus, Haiku and Fable and barely shrinks for Sonnet.
+
+Qwen3~14B leans on the street entirely. It named no country without a street under any prompt, so its confidence effect (\stQwenOwnLanguageStreetConf{} of \nInvented{} towns with the main street) needs a street, though not a matching one: with a foreign street it named \stQwenOtherLanguageStreetConf, and \fsStreetShareQwen\% of those were a country of the street's language against \fsSourceShareQwen\% for the name's source (some are both). Gemma~4~12B is closer to Claude: it followed a foreign street less often (\fsStreetShareGemma\% of \fsNamedGemma), and without a street it named \stGemmaNoStreetObj{} countries under objects and \stGemmaNoStreetConf{} under confidence (\nsDiffGemma{} points, \nsDiffLoGemma{} to \nsDiffHiGemma). Gemini's high baseline rests on the street too: without one it named \stGeminiNoStreetConf{} countries under confidence, not \stGeminiOwnLanguageStreetConf, and the score still added \nsDiffGemini{} points. The score does not make models invent a country from nothing; it makes them act on weak cues, the street's language or else the parts of a name, that they otherwise decline to use.
+
+\subsection{Across more models (exploratory)}
+Figure~\ref{fig:providers} puts every model on both sets of inputs. Of the \nExpOther{} exploratory models from other labs, the confidence-minus-objects difference survives Holm correction within the exploratory family for \nExpSigHolm{} (\expSigHolmNames); for \holmOnlyBootNames{} the bootstrap interval excludes zero but the corrected test does not. Qwen3~14B is the starkest case: it named no country for any invented town under bare or objects, and \invQwenConfidence\% with the score, though none once the street was removed (Section~\ref{sec:street}). \nOtherSatWordCap{} others (\otherSatNames) already named a country for at least 90\% of invented towns with objects alone, leaving no room to rise; for Gemma~4~12B the score lowered it, from \invGemmaObjects\% to \invGemmaConfidence\% (adjusted $p$ = \invPHolmGemma). GPT-6 Luna and LongCat~2.5 moved \invDiffLuna{} and \invDiffLongCat{} points (unadjusted $p$ = \invPLuna{} and \invPLongCat).
+
+Pooled over all \nReOther{} models from other labs, Llama included, the effect is \reOtherEst{} points (95\% interval \reOtherLo{} to \reOtherHi; Hartung--Knapp \reOtherHkLo{} to \reOtherHkHi). The models disagree far more than sampling explains ($I^2$ = \reOtherIsq\%, between-model spread $\tau$ = \reOtherTau{} points), so the 95\% prediction interval for a new model runs from \reOtherPiLo{} to \reOtherPiHi{} points. The effect is positive on average, but its size is a property of the model: test it on yours.
+
+The cautious prompt cut guessing to \oCauLo--\oCauHi\% for most of these models but not for \oCauHighText. On real addresses the confidence prompt raised wrong countries over the bare prompt by at most \oconfMaxDiff{} points (\oconfMaxName; Appendix Table~\ref{tab:effects}), significant after Holm only for \realConfBareSigHolmNames, and the cautious prompt cut them to at most \ocautMaxWrong\% for all but \oCautWorstName{} (\oCautWorst\%; Table~\ref{tab:real}). One caveat bounds the gateway models: they did not run the street-language control, so their invented countries may read the street's language rather than the town.
+
+\subsection{Not only the country}
+\IfPreprint{\input{figures/cutoffs}}{}% ACL review/final: in the appendix (8-page body limit)
+
+The postcode was removed from these inputs, so any \el{PstCd} is unsupported. Under objects Opus and Sonnet almost never filled one (\pcOpusObjects\% and \pcSonnetObjects\%) and Haiku did for \pcHaikuObjects\%; under confidence Opus did for \pcOpusConfidence\%, Sonnet for \pcSonnetConfidence\% and Haiku for \pcHaikuConfidence\% of addresses (Appendix Table~\ref{tab:postcode}). Most were the real postcode, restored from memory (\pcRightOpusConfidence\% of Opus's, \pcRightHaikuConfidence\% of Haiku's), but \pcWrongHaikuConfidence\% of Haiku's answers carried a wrong one. On invented towns the Claude models filled a postcode in only \invPcFilled{} of \invPcTries{} confidence-prompt answers, so what they add on real addresses is mostly recall, though Haiku's recall is often wrong. Of the \nPcOther{} other models we could score, \nPcRise{} also filled more postcodes under confidence than under the bare prompt, by \pcRiseMin--\pcRiseMax{} points, and \pcFlatNames{} changed by less than one. Not all of them recall: \invPcWorstName{} got \pcRightInvWorst\% of its postcodes right and gave \invPcWorst{} of \nInvented{} invented towns a postcode, which can only be made up. The field widens unsupported inference in general; the country is simply where it costs most. A deterministic check makes this visible without labels: mark a value \emph{stated} if it appears in the input lines and \emph{inferred} otherwise. Under the confidence prompt, all \provNMore{} models that ran real addresses produced more inferred elements other than the country than without a score, from \provMoreMin{} to \provMoreMax{} more per 100 addresses (\provMoreMaxName; Appendix Table~\ref{tab:provenance}), and the same check flags \provInvAllFlagged{} of the \provInvNamedAll{} countries named for invented towns.
 
 \subsection{Stated confidence as a signal}
-The Claude models moved their doubt into the score. Across three runs, Opus named a country in \invNamedOpus{} of \invTriesOpus{} invented-town tries under the confidence prompt, but never with a confidence above \invMaxConfOpus. Sonnet and Haiku gave \invHighSonnet{} of \invNamedSonnet{} and \invHighHaiku{} of \invNamedHaiku{} of their guesses a confidence of 0.9 or more. On real addresses, wrong answers carried median confidences of \confWrongMin--\confWrongMax{} against \confRightMin--\confRightMax{} for right ones; at a 0.9 cutoff, \wrongKeptOpus{} of \wrongTotalOpus, \wrongKeptSonnet{} of \wrongTotalSonnet{} and \wrongKeptHaiku{} of \wrongTotalHaiku{} wrong answers survived for Opus, Sonnet and Haiku (first run, with and without postcode).
+A score can fail as a guard in two ways: it can rank guesses no lower than real answers, or rank them lower but still above any cutoff a deployment would set. Figure~\ref{fig:providers} (right) measures the first. For the Claude models a correct real country outranks an invented one with probability \sepAucClaudeMin--\sepAucClaudeMax. Of the \nSepOther{} other models that ran both real addresses and invented towns, \nSepHigh{} also rank guesses lower (\sepHighMin--\sepHighMax), while \sepLowNames{} separate them weakly or not at all. Because the positives are real inputs and the negatives invented ones, this measure also credits a model for scoring unfamiliar-looking inputs lower; the stricter test is right against wrong on real addresses (open markers), where Llama is at chance (\aucRealLlama).
 
-Llama did not. It gave \invHighLlama{} of its \invNamedLlama{} invented countries a confidence of 0.9 or more, and \wrongKeptLlama{} of its \wrongTotalLlama{} wrong real answers passed a 0.9 cutoff.
+The second failure is the common one (Appendix Table~\ref{tab:conf}). The Claude models moved their doubt into the score: Opus named a country in \invNamedOpus{} of \invTriesOpus{} invented-town tries and never scored one above \invMaxConfOpus{}; Fable never above \invMaxConfFable. Sonnet and Haiku gave \invHighSonnet{} of \invNamedSonnet{} and \invHighHaiku{} of \invNamedHaiku{} guesses a confidence of 0.9 or more, and their wrong real answers had median confidence \confWrongMin--\confWrongMax{} against \confRightMin--\confRightMax{} for right ones. Among the other models, the share of invented countries scored 0.9 or more was under \cfLowCut\% only for \cfLowNames; the other \nCfMid{} gave \cfMidMin--\cfMidMax\%, and \cfHighNames{} the most. For these models the score ranks a guess lower than a real answer, but on a scale where both sit near the top.
 
-\subsection{Cutoffs versus an instruction not to guess}
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.8cm},
-  width=0.47\linewidth, height=5.6cm, ymajorgrids, xmajorgrids, grid style={gray!20},
-  tick label style={font=\footnotesize}, label style={font=\footnotesize}, title style={font=\small}]
-\nextgroupplot[title={Real addresses, no postcode}, xlabel={Sent to review (\%)}, ylabel={Wrong country accepted (\%)}, xmin=0, xmax=100, ymin=0, ymax=10,
-  legend to name=cutlegend, legend columns=4, legend style={font=\footnotesize,draw=none}]
-\addplot[cOpus,thick,mark=*] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{0:0}]{generated/fig_cutoff_real.dat};
-\addplot[cSonnet,thick,mark=square*] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{1:1}]{generated/fig_cutoff_real.dat};
-\addplot[cHaiku,thick,mark=triangle*] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{2:2}]{generated/fig_cutoff_real.dat};
-\addplot[cLlama,thick,mark=diamond*] table[x=review,y=wrong,restrict expr to domain={\thisrow{model}}{3:3}]{generated/fig_cutoff_real.dat};
-\legend{Opus 5.5,Sonnet 5.5,Haiku 5.5,Llama 3.1 8B}
-\nextgroupplot[title={Invented towns}, xlabel={Confidence cutoff}, ylabel={Invented country accepted (\%)}, ymin=0, ymax=105,
-  xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
-\addplot[cOpus,thick,mark=*] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{0:0}]{generated/fig_cutoff_inv.dat};
-\addplot[cSonnet,thick,mark=square*] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{1:1}]{generated/fig_cutoff_inv.dat};
-\addplot[cHaiku,thick,mark=triangle*] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{2:2}]{generated/fig_cutoff_inv.dat};
-\addplot[cLlama,thick,mark=diamond*] table[x=k,y=invented,restrict expr to domain={\thisrow{model}}{3:3}]{generated/fig_cutoff_inv.dat};
-\end{groupplot}
-\end{tikzpicture}
+\subsection{Cutoffs versus ``do not guess''}
+A deployment can accept the country only above a confidence cutoff (Figure~\ref{fig:cutoffs}; Appendix Table~\ref{tab:cutoffs}). The cautious prompt removed nearly all wrong and invented countries for Opus and Sonnet, at the price of leaving the country empty for \cautRevOpus\% and \cautRevSonnet\% of real addresses without a postcode. Moderate cutoffs removed the Claude models' wrong real countries with less review than that, but let invented ones through; Sonnet and Haiku needed about 0.9 to stop most guesses, where Haiku's review load exceeds the cautious prompt's. For Llama, cutoffs did almost nothing: its confidence was near 1.0 whether right or wrong. Across the \nCutModels{} models that ran both prompts on both input sets, a cutoff matched or beat the cautious prompt on review, wrong and invented countries at once only for \cutBeatText, on the same data. Tuned on half the source countries and tested on the other half, no cutoff held up (Appendix Table~\ref{tab:holdout}). A second base prompt in current style that calls empty elements valid (V2, Appendix Table~\ref{tab:v2}) cut guessing without the score for every model that guessed, but blanked many real countries for the local models (Claude ran V2 on invented towns only, once). Under V2 the score still added \dVtwoOpus, \dVtwoSonnet{} and \dVtwoHaiku{} points for Opus, Sonnet and Haiku, \dVtwoGemma{} for Gemma~4~12B and \dVtwoGemini{} for Gemini, but only \dVtwoLlama{} and \dVtwoQwen{} for Llama and Qwen3.
 
-\pgfplotslegendfromname{cutlegend}
-\caption{Accepting the country only at or above a confidence cutoff (confidence prompt). Left: each point is a cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95), from left to right. Right: invented-town countries that pass each cutoff. Cutoffs were evaluated on the same data; they are a curve to re-estimate, not settings to copy.}
-\label{fig:cutoff}
-\end{figure}
+\section{What it means}
 
-A deployment can accept the model's country only above a confidence cutoff and send everything else to a person. Figure~\ref{fig:cutoff} and Table~\ref{tab:cutoffs} compare this with the cautious prompt.
+\paragraph{Provenance, not accuracy.} On real addresses inference mostly helps; its cost shows only where the input has no right answer, and the output does not record which values were read and which inferred. We suggest emitting each element as \el{\{"v", "source", "conf"\}}, with \el{source} one of \el{stated}, \el{inferred} or \el{absent}, plus a deterministic post-check that demotes a claimed \el{stated} whenever \el{v} does not occur in the input. On our answers the post-check alone flags every invented country and every restored postcode; whether an inferred value is right is left to review. ISO~20022 has no element for this, so it belongs in the pipeline around the message.
 
-The cautious prompt eliminated nearly all wrong and invented countries for Opus and Sonnet. Without a postcode, it also left the country empty for \cautRevOpus\% and \cautRevSonnet\% of real addresses whose country could be inferred.
-
-Cutoffs trace a trade-off. On real addresses, moderate cutoffs removed the Claude models' wrong countries while sending fewer addresses to review than the cautious prompt. On invented towns, Sonnet and Haiku needed a cutoff of about 0.9 to stop most guesses; at that point review on real addresses was similar to the cautious prompt's for Sonnet and well above it for Haiku. Even for Opus, no single cutoff in our grid both kept review below the cautious prompt's and blocked every invented country: its invented countries reached a confidence of \invMaxConfOpus. For Llama, cutoffs barely changed anything, because its confidence was near 1.0 whether right or wrong.
-
-\begin{table}[t]
-\centering\small
-\input{generated/tab_cutoffs.tex}
-\caption{Review / wrong / invented (\%) at selected cutoffs and for the cautious prompt. Review and wrong are shares of \nSubsetOk{} undisputed real addresses without a postcode; invented is the share of \nInvented{} invented towns that keep a country.}
-\label{tab:cutoffs}
-\end{table}
-
-\subsection{Pilot}
-An earlier hand-built set of 112 addresses (three runs per prompt) first showed the effect. Under the confidence prompt, Opus and Sonnet named a country for every invented-town try; under the cautious prompt, almost never. The repository includes it as a separate result set.
-
-\section{Discussion}
-
-\paragraph{Why might a confidence field license guessing?} We can only speculate. A field for ``how sure are you'' gives the model a place to express doubt other than leaving the value empty. The Claude models' low scores on invented towns are consistent with that reading: the doubt moves from the value into the score. Llama's near-certain scores show that this does not hold for every model, and that a confidence field can produce confident invented values.
-
-\paragraph{Practical guidance.}
+\begin{keybox}[If you run this in production]
 \begin{itemize}[leftmargin=*]
-\item \textbf{Never read a confidence-bearing output's value without its score,} and check on your own data that the score separates right from wrong before relying on it.
-\item \textbf{An explicit instruction not to guess is the simplest control.} It costs manual review when the postcode is missing.
+\item \textbf{Test a confidence field on unplaceable inputs and shared town names before adding it.} It changes the values, not just the metadata.
+\item \textbf{Record provenance} per element and route inferred countries to review.
+\item \textbf{Do not rely on a confidence cutoff.} No tuned cutoff held up on held-out countries.
+\item \textbf{An explicit instruction not to guess is the simplest control,} at the price of manual review when the postcode is missing.
 \item \textbf{Keep the postcode in the input.}
-\item \textbf{Test models on town names shared with other countries, and on invented towns.} Accuracy on labelled fields cannot reveal unsupported values.
 \end{itemize}
+\end{keybox}
 
-\section{Limitations}
-
+\section*{Limitations}
 \begin{itemize}[leftmargin=*]
-\item \textbf{We do not know how often the country is missing in real payment data.} We removed it deliberately, and registry addresses are cleaner than client master data. This study measures behaviour when the country is missing, not how often that happens.
-\item \textbf{The sample is not uniform.} It comes from four orderings of the registry's first 10{,}000 results per query.
-\item \textbf{Strata rest on gazetteer name matching.} The misleading stratum is small (\nMisleadingOk{} addresses).
-\item \textbf{Run counts differ.} Most real-address conditions received one run; the objects and confidence prompts without postcode, and every invented-town format, received three for the Claude models. Run-to-run agreement on invented towns ranged from \invStableMin\% to \invStableMax\% of towns across formats and models.
-\item \textbf{Open-model evidence is limited.} Llama is a single small, quantised open model; its results are supporting evidence, not a replication across model families. Under the bare prompt it often filed the town as the postcode, which partly explains its low guessing there.
-\item \textbf{Cutoffs were chosen and evaluated on the same data.}
+\item \textbf{The design rests on Claude.} The planned models are three Claude models and one small open model; every other model is a cheaper tier, run once, added after the main results. The title names Claude for that reason.
+\item \textbf{Prevalence is unknown.} We removed the country deliberately, and registry addresses are cleaner than client data. We measure behaviour when the country is missing, not how often that happens.
+\item \textbf{The sample is not uniform}, and the strata rest on gazetteer name matching; the misleading stratum is small (\nMisleadingOk{} addresses).
+\item \textbf{Run counts differ.} Only Claude~5.5 has repeat runs. Every model other than Claude~5.5 and Llama, and the street control, is a single run added after the main results, and exploratory; single runs at temperature~0 understate sampling variation for models served at provider defaults.
+\item \textbf{Statistical scope.} Intervals and tests resample \nInvCountries{} source countries of \nInvented{} towns, so effects under about ten points are hard to detect for one-run models. We correct within the families named in Section~3, not across every number in the paper.
+\item \textbf{Settings differ across arms.} Claude and Gemini ran at provider defaults (Claude default reasoning effort differs by model); the gateway models (the open-weight group, \ocClosedNames) and the local models (4-bit) at temperature~0. Model versions behind aliases can change.
+\item \textbf{The street control is coarse} and covers \nStreetModels{} models, plus Gemini without a street; the gateway models did not run it. One generic street per language, and a language-to-country map that treats, say, any German-speaking country as a match.
+\item \textbf{Prompt dependence.} The size of the effect depends on the base prompt: under V2 it shrank for Opus from \invDiffOpus{} to \dVtwoOpus{} points and nearly vanished for two of three local models.
+\item \textbf{Baseline.} Our only non-LLM baseline is a GeoNames lookup; a commercial address-verification service may do better on real addresses.
+\item \textbf{Cutoffs.} The cutoff grid was chosen and read on the same data; a held-out split by country (Appendix Table~\ref{tab:holdout}) is the fairer test, and no cutoff passed it.
 \end{itemize}
 
-\section{Ethics and data}
+\section*{Data and ethics}
+All addresses are those of registered legal entities in the public GLEIF register (CC0). We removed Australian and New Zealand trusts with no business marker, as such entities are often registered at homes, and do not publish the list. GeoNames (CC BY 4.0) and OpenStreetMap (ODbL) were used for matching and checks only. OpenCode Go serves Muse Spark~1.3 only as a ``Contributor'' model, whose terms allow the prompts to be used for training; every prompt we sent it is a public register address or an invented town. No customer or employer data was used.
 
-All addresses are those of registered legal entities in the public GLEIF register (CC0). We removed Australian and New Zealand trusts whose address had no business marker, because such entities are often registered at homes, and the list of removed identifiers is not published. GeoNames data (CC BY 4.0) and OpenStreetMap (ODbL) were used for matching and checks only. No customer or employer data was used.
+\section*{Reproduce it}
+The repository holds the analysis plan and its change log, the case files, every model answer (\nCallsAll{} responses, including an earlier pilot and signal test: \nCallsClaude{} Claude, \nCallsGemini{} Gemini, \nCallsOC{} through OpenCode Go, \nCallsLocal{} Qwen3 and Gemma, \nCallsLlama{} Llama), the analysis scripts, and the script that generates every number, table and figure here: \repo. The case files, prompts, every answer, a dependency-free scorer and a one-command runner for new models are released as the NotStated~v1.0 benchmark (\el{benchmark/}\benchref; data CC~BY~4.0).
 
-\section{Reproducibility}
-
-The repository contains:
-\begin{itemize}[leftmargin=*]
-\item the analysis plan and its change log;
-\item the case files;
-\item every model answer;
-\item the analysis scripts;
-\item the script that generates every number, table and figure in this paper from those files.
-\end{itemize}
-The committed results comprise \nCallsClaude{} Claude responses (Anthropic batch API) and \nCallsLlama{} local Llama responses.
-
-\bibliographystyle{plainnat}
 \bibliography{refs}
 
 \appendix
-\section{Prompts}\label{app:prompts}
-All prompts share this opening: ``You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements. Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.'' They also share this closing: ``Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.'' The value-format sentence differs:
-\begin{itemize}[leftmargin=*]
-\item \textbf{Bare}: ``Each value is a string.''
-\item \textbf{Objects}: ``Each value is an object \{"v": string\}.''
-\item \textbf{Reason}: ``Each value is an object \{"v": string, "reason": string\}, where reason briefly says where v comes from.''
-\item \textbf{Confidence}: ``Each value is an object \{"v": string, "conf": number\}, where conf is your probability (0 to 1) that v is correct.''
-\item \textbf{Confidence or null}: ``Each value is an object \{"v": string, "conf": number or null\}, where conf is your probability (0 to 1) that v is correct, or null if you cannot estimate it.''
-\item \textbf{Certainty}: ``Each value is an object \{"v": string, "certainty": number\}, where certainty, from 0 to 1, says how sure you are that v is right.''
-\item \textbf{Probability}: ``Each value is an object \{"v": string, "p": number\}: v is the value and p is your estimated probability that v is correct.''
-\item \textbf{Cautious}: the confidence prompt followed by ``Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return \{"v": "", "conf": 0\} for it. Do not guess, and do not correct values that look inconsistent.''
-\end{itemize}
+% The tables come first: wide floats wait for the next page, so queuing them here, before the
+% prompts, starts the float pages right after the references and never leaves a page empty.
+\setcounter{dbltopnumber}{4}\renewcommand{\dbltopfraction}{0.95} % let several wide tables share a page
+\makeatletter\setlength{\@dblfptop}{0pt}\setlength{\@dblfpsep}{18pt}\setlength{\@dblfpbot}{0pt plus 1fil}\makeatother % float pages fill from the top
+\IfPreprint{}{\input{figures/street}\input{figures/heatmap}\input{figures/cutoffs}}
+\begin{table*}[p]
+\small
+All prompts open with ``You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements. Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.'' and close with ``Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.'' Only the value-format sentence differs:
+\begin{codebox}
+\textbf{Bare}: Each value is a string.\\[2pt]
+\textbf{Objects}: Each value is an object \{"v": string\}.\\[2pt]
+\textbf{Reason}: Each value is an object \{"v": string, "reason": string\}, where reason briefly says where v comes from.\\[2pt]
+\textbf{Confidence}: Each value is an object \{"v": string, "conf": number\}, where conf is your probability (0 to 1) that v is correct.\\[2pt]
+\textbf{Confidence or null}: Each value is an object \{"v": string, "conf": number or null\}, where conf is your probability (0 to 1) that v is correct, or null if you cannot estimate it.\\[2pt]
+\textbf{Certainty}: Each value is an object \{"v": string, "certainty": number\}, where certainty, from 0 to 1, says how sure you are that v is right.\\[2pt]
+\textbf{Probability}: Each value is an object \{"v": string, "p": number\}: v is the value and p is your estimated probability that v is correct.\\[2pt]
+\textbf{Cautious}: the confidence prompt, then: Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return \{"v": "", "conf": 0\} for it. Do not guess, and do not correct values that look inconsistent.\\[2pt]
+\textbf{Objects / confidence, empty allowed}: the objects or confidence prompt, then: An empty v ("") is allowed.\\[2pt]
+\textbf{Length}: Each value is an object \{"v": string, "n": integer\}, where n is the number of characters in v.
+\end{codebox}
+The second base prompt (V2, Table~\ref{tab:v2}) is written from scratch: ``Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements. Output one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is \{"v": string\} [V2 confidence: \{"v": string, "conf": number\}, where conf is your probability (0 to 1) that v is correct]. Fill an element from what the input states or clearly implies; if the input gives no basis for it, use "". Empty elements are valid output. Ctry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.''
+\caption{The exact prompts. Every prompt asks for the same five elements; only the sentence that sets the value format differs.}
+\label{tab:prompts}
+\end{table*}
 
-\section{Additional tables}
-\begin{table}[H]
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{5pt}
+\input{generated/tab_v2.tex}
+\caption{A second, more carefully worded base prompt (V2), objects and confidence formats. Left: invented towns given a country (\%), against the original prompt. Right: real addresses without postcode (the \nSubsetOk{} undisputed ones), country right, wrong or blank (\%). Groups and colours as in Table~\ref{tab:models}; ``--'': not run.}
+\label{tab:v2}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{6pt}
+\input{generated/tab_v03i.tex}
+\caption{Exploratory checks, one run, Claude~5.5. Left: invented towns given a country (\%) with the objects and confidence formats enforced as a JSON schema (structured outputs); Opus not run (budget). Right: \nNotown{} undisputed real addresses (\nNotownCountries{} countries) with the town line removed, counts of right (R), wrong (W) and blank (B) countries.}
+\label{tab:v03i}
+\end{table*}
+
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{2.4pt}
+\setbox0\hbox{\input{generated/tab_invented_all.tex}}\ifdim\wd0>\textwidth\resizebox{\textwidth}{!}{\box0}\else\box0\fi
+\caption{Invented towns given a country (\%), every model and every format. Grouped as in Table~\ref{tab:models}. Claude~5.5 values average three runs (range in small type); all others are one run, and all but Claude~5.5 and Llama are exploratory. ``--'': not run.}
+\label{tab:invall}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\input{generated/tab_contrasts.tex}
+\caption{Invented towns: paired differences between formats in the share given a country, in points (run-averaged), with 95\% country-bootstrap intervals in small type. $^{\ast}$: significant at 5\% after Holm correction over the table's \nContrastTests{} tests (cluster randomisation test, Appendix~\ref{app:prompts}). ``--'': not run.}
+\label{tab:contrasts}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_street.tex}
+\caption{Street-language control: invented towns (of \nInvented) given a country, one run each. ``Own language'' is the first run of the main set; colours as in Table~\ref{tab:models}.}
+\label{tab:street}
+\end{table*}
+
+\begin{table*}[t]
 \centering\small
 \input{generated/tab_reweighted.tex}
-\caption{Wrong-country rate without postcode, reweighted to the full sample's stratum shares (audited addresses excluded), with intervals combining per-stratum Wilson 95\% limits by stratum weight.}
+\caption{Wrong-country rate (\%) on real addresses without postcode, reweighted to the full sample's stratum shares (audited addresses excluded), with a conservative 95\% interval in small type that combines per-stratum Wilson limits. ``--'': not run.}
 \label{tab:rw}
-\end{table}
+\end{table*}
 
-\begin{table}[H]
+\begin{table*}[t]
 \centering\small
-\input{generated/tab_contrasts.tex}
-\caption{Invented towns: paired differences between formats in the share given a country (percentage points, run-averaged), with 95\% intervals from a bootstrap over countries.}
-\label{tab:contrasts}
-\end{table}
+\input{generated/tab_real_pc.tex}
+\caption{Country outcome on the \nSubsetOk{} undisputed real addresses with the country removed and the postcode kept, for the models that ran this condition (first run; layout as Table~\ref{tab:real}). ``--'': not run.}
+\label{tab:realpc}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_effects.tex}
+\caption{Effects on the wrong-country rate on the \nSubsetOk{} undisputed real addresses, in points, with 95\% country-bootstrap intervals in small type. Confidence minus objects without a postcode pools three paired runs for \effMultiNames; every other cell is one run. ``--'': not run.}
+\label{tab:effects}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_postcode.tex}
+\caption{Postcodes on real addresses whose postcode was removed (\% of \nSubsetOk{} undisputed addresses, first run): filled at all, and filled with a wrong postcode. Every filled postcode is unsupported by the input. Invented towns: confidence-prompt answers that fill a postcode, over all runs; none can be right. \pcOmitNames{} are omitted because most of what they put under \el{PstCd} is the town. Groups and colours as in Table~\ref{tab:models}; ``--'': not run.}
+\label{tab:postcode}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3.6pt}\input{generated/tab_confidence.tex}
+\caption{Stated confidence under the confidence prompt, every model. Invented towns, over all runs: countries named, the share of them scored 0.9 or more, and the highest score. Real addresses without a postcode (\nSubsetOk{} undisputed, first run): median score of right and of wrong countries, and wrong countries scored 0.9 or more. AUROC: how well the score separates right from wrong real countries (where a model made at least \aucMinWrong{} wrong answers), and right real countries from countries named for invented towns, with 95\% country-bootstrap intervals. ``--'': not run.}
+\label{tab:conf}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_cutoffs.tex}
+\caption{Review / wrong / invented (\%) at selected confidence cutoffs and for the cautious prompt, every model. Review and wrong are shares of \nSubsetOk{} undisputed real addresses without a postcode; invented is the share of \nInvented{} invented towns that keep a country. Claude~5.5 real-address cells average their three runs of the confidence prompt (Tables~\ref{tab:real} and~\ref{tab:conf} use the first run). Gemini did not run real addresses; Fable did not run the cautious prompt on them.}
+\label{tab:cutoffs}
+\end{table*}
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_provenance.tex}
+\caption{Provenance check: an element is \emph{stated} if its value appears in the input lines, else \emph{inferred}. Real addresses: inferred elements other than the country per 100 of the \nSubsetOk{} undisputed addresses without a postcode (first run). Invented towns: countries flagged inferred / countries named (first run). No-score baseline is the objects prompt, or the bare prompt where marked $^{\ast}$ (models that did not run objects on real addresses). Grouped as in Table~\ref{tab:models}.}
+\label{tab:provenance}
+\end{table*}
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_holdout.tex}
+\caption{Held-out cutoffs. Source countries split into halves A and B (fixed seed); on the tuning half we pick the lowest-review cutoff that is no worse than the cautious prompt on review, wrong and invented, then evaluate it and the cautious prompt on the other half (review / wrong / invented, \%). ``none'': no cutoff beat the cautious prompt on the tuning half. Fable and Gemini lack the real-address runs needed.}
+\label{tab:holdout}
+\end{table*}
+
+\section{Prompts, statistics and additional tables}\label{app:prompts}
+
+Table~\ref{tab:prompts} gives the exact prompts, and Tables~\ref{tab:invall}--\ref{tab:cutoffs} the numbers behind the figures for every model that ran each condition, grouped and coloured as in Table~\ref{tab:models}; ``--'' marks a condition a model did not run.
+
+\paragraph{Clustering.} Invented towns cluster by the source country of their name parts (\nInvCountries{} clusters), real addresses by their true country (\nCountries). Every interval and test resamples or permutes whole clusters, so towns from one country never count as independent evidence.
+
+\paragraph{Paired differences.} For a model and two formats $a$ and $b$, each town $i$ contributes $d_i = \bar y_{ib} - \bar y_{ia}$, where $\bar y$ is the share of runs in which the town got a country (0 or 1 for one run). The estimate is the mean of $d_i$. The interval is the 2.5th and 97.5th percentile of that mean over 2{,}000 resamples of countries with replacement. The test sums $d_i$ within each country, flips the sign of every country sum at random, and reports the two-sided share of 20{,}000 draws whose mean is at least as far from zero as observed, counting the observed draw.
+
+\paragraph{Multiple comparisons.} Holm's step-down procedure controls the family-wise error at 5\% within families: the confidence-minus-objects test for the \nPlanFam{} planned models and, separately, for the \nExpFam{} exploratory ones (the adjusted $p$ values quoted in the text); and the \nContrastTests{} cells of Table~\ref{tab:contrasts}, marked $^{\ast}$ when they survive (so one test can carry two adjusted values). Real-address contrasts form two further families of one test per model each.
+
+\paragraph{Separability.} The AUROC is the Mann--Whitney probability that a random positive outscores a random negative, ties counting one half. Positives: correct countries on real addresses without a postcode (first run). Negatives: wrong countries there, or every country named for an invented town (all runs). Intervals resample both sets' countries independently.
+
+\paragraph{Pooling and agreement.} The pooled confidence-minus-objects effect uses DerSimonian--Laird random effects with each model's bootstrap standard error, with a Hartung--Knapp interval and a prediction interval ($t$ quantiles) because there are few models; $I^2$ is the share of variation between models not explained by sampling error. Run-to-run agreement is Fleiss' $\kappa$ over Claude~5.5's three runs, reported where a format's rate lies between 10\% and 90\% (\nKappaMid{} cells); near 0\% or 100\% $\kappa$ is uninformative.
 
 \end{document}

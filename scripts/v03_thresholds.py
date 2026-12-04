@@ -9,7 +9,8 @@ import json, pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "results/v03"
 MODELS = [("claude-opus-5-5", "Opus 5.5"), ("claude-sonnet-5-5", "Sonnet 5.5"),
-          ("claude-haiku-5-5", "Haiku 5.5"), ("llama3.1-8b", "Llama 3.1 8B")]
+          ("claude-haiku-5-5", "Haiku 5.5"), ("llama3.1-8b", "Llama 3.1 8B"),
+          ("qwen3-14b", "Qwen3 14B"), ("gemma4-12b", "Gemma 4 12B")]
 THRESHOLDS = [0.0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
 PLACEHOLDERS = {"XX", "ZZ"}  # user-assigned codes; any value that is not a two-letter code also counts as empty
 AUDIT = json.load(open(ROOT / "data/cases/v03/audit.json"))

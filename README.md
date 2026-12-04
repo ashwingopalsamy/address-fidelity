@@ -4,21 +4,28 @@ Do LLMs invent fields when they turn legacy free-text payment addresses into ISO
 
 **Finding (2 December 2026):** Claude Sonnet 5.5 and Haiku 5.5, given a bare extraction prompt, named a country for 63 and 62 of 69 invented-town tries; Opus 5.5 for 31. Asking for a per-field confidence raised all three to 66–69. Accuracy cannot see it, because those fields have no gold value. A short instruction to leave unsupported fields empty removes it for Opus and Sonnet (along with their correct inferences), not for Haiku. Full write-up: [docs/notes/2026-12-02-signal-test.md](docs/notes/2026-12-02-signal-test.md).
 
-**v0.3 (2 December 2026), at scale.** Full write-up: [paper/main.pdf](paper/main.pdf).
-- **Real addresses.** 4,619 GLEIF records (4,195 distinct addresses) from 28 countries, plus a 336-address model subset with the country removed. Wrong countries are rare (Claude 0.6–6.2%, Llama 3.1 8B up to 8.3%) except for towns whose name GeoNames lists only under another country.
-- **The cautious prompt's trade-off.** It removes wrong countries but leaves 30–36% of real addresses blank when the postcode is missing.
-- **The confidence field.** On 108 invented towns, adding a per-field confidence takes the Claude models from 15–59% to 90–98% naming a country (three runs) and Llama from 27% to 68%. The effect holds across two rewordings. A free-text reason field does not do this for Claude, and an explicit null option does not help. On real addresses it raises wrong countries only slightly (up to 2.7 points).
-- **Confidence cutoff.** For Claude, a 0.8–0.85 cutoff accepts almost no wrong countries on real addresses with 11–20% review (the cautious prompt: 30–36%), but lets 2–20% of invented countries through. No cutoff beats the cautious prompt on both. Llama's scores cannot be used this way.
+**All findings, corrected claims, decisions, costs and open items in one place: [docs/FINDINGS.md](docs/FINDINGS.md).**
 
-Plan: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs. Write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
+**Paper (3 December 2026):** [paper/main.pdf](paper/main.pdf), ACL format, target FinNLP 2027 and arXiv (cs.CL). Every number in it is generated from the committed answers by `scripts/paper_data.py`.
+
+- **Real addresses are mostly safe.** 4,619 GLEIF records (4,195 distinct addresses, 28 countries); a 336-address model subset with the country removed (333 undisputed, the base for every rate). Claude 5.5 names a wrong country for 0.0–5.7% of this deliberately hard subset, at most 1.4% reweighted to the full sample. Errors concentrate on towns GeoNames lists only under another country (Tottenham in Melbourne answered GB).
+- **A confidence field licenses guessing.** On 108 invented towns, adding a per-field confidence to value-only objects takes Claude Opus/Sonnet/Haiku 5.5 from 15/51/59% to 98/98/90% naming a country (three runs), Fable 5.2 from 20% to 99%, Llama 3.1 8B from 27% to 68%, Qwen3 14B from 0% to 45%. Certainty and probability wordings do the same; a free-text reason field does not; a nullable score does not stop it.
+- **The guess follows whatever cue is left.** Street-language control (Claude, one run): with a street in another language, 96% of named countries are the street's; with no street, objects name almost none and confidence still names 24–52 of 108, mostly the country the name parts came from. The effect survives without a street, at about half size for Opus, Haiku and Fable (Sonnet keeps most of it); Qwen3 14B names no country at all without a street.
+- **Not only the country.** With the postcode removed, the confidence prompt makes Claude fill `PstCd` for 11–26% of real addresses (objects: under 10%), mostly the true postcode recalled from memory; Haiku's are wrong for 11% of addresses. MiniMax M3.1 Flash gives 34 of 108 invented towns a postcode.
+- **Other providers (one run each, exploratory).** Of 12 exploratory models from other labs, the confidence-minus-objects difference survives Holm correction for 5; pooled over all 13 other-lab models (Llama included) it is +16 points [+8, +23], prediction interval −14 to +46. Four already name a country for 90% or more of invented towns without it (for Gemma 4 12B the score lowers it, 91% to 82%), and GPT-6 Luna barely moves.
+- **The score is a signal only for some models.** Claude gives its invented countries low confidence (Opus and Fable never above 0.85), as do Muse Spark 1.3, GLM 5.3 Flash and MiMo V2.6 Flash; Llama, MiniMax and Qwen3 14B give most of them 0.9+. Only for MiMo V2.6 Flash does a confidence cutoff beat a plain "do not guess" instruction on review, wrong and invented countries at once; that instruction costs 30–36% manual review without a postcode for Opus and Sonnet.
+- **Open items:** see [docs/FINDINGS.md](docs/FINDINGS.md#5-pending-placeholders).
+
+Plan and change log: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs, with every later amendment. Earlier write-up: [docs/notes/2026-12-02-v03-real-addresses.md](docs/notes/2026-12-02-v03-real-addresses.md).
 
 ## What's here
 
 | Path | What |
 |---|---|
+| `docs/FINDINGS.md` | Every finding, corrected claim, decision, cost and open item |
 | `docs/SPEC.md` | Scoring rules: source labels, policies, outcomes, cost model |
 | `data/cases/handbuilt.jsonl` | 112 test addresses (generated by `scripts/handbuilt.py`, the source of truth) |
-| `cmd/run` | Sends cases to a model (Anthropic API, Ollama) and writes predictions; `-batch` for half-price batch jobs |
+| `cmd/run` | Sends cases to a model (Anthropic API, Gemini API, OpenAI-compatible endpoints such as OpenCode Go, Ollama) and writes predictions; `-batch` for half-price Anthropic batch jobs |
 | `cmd/score` | Scores predictions; Markdown report and per-element CSV |
 | `cmd/gauntlet` | Converts an external industry address test set into cases (not included) |
 | `scripts/analyze.py` | Secondary analysis: confidence, repeat stability, cost thresholds |
@@ -26,11 +33,15 @@ Plan: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the runs. Write-up: [
 | `results/v02/` | Every model answer, the report and the analysis for the 2 December signal test |
 | `scripts/v03_build.py`, `v03_invented.py` | Build the v0.3 real-address and invented-town sets (GLEIF, GeoNames, OpenStreetMap) |
 | `scripts/v03_run.sh`, `v03b_run.sh`, `v03_run_ollama.sh`, `v03_analyze.py`, `v03_thresholds.py` | Run and analyse v0.3 (with the field ablations and the confidence-cutoff analysis) |
-| `data/cases/v03/`, `results/v03/` | v0.3 cases, audit, model answers, prevalence and analysis |
+| `scripts/v03e_run.sh`, `v03f_gemini.sh`, `v03f_run_opencode.sh`, `v03g_streets.py`, `v03g_run.sh` | Exploratory arms: Fable 5.2, Gemini, OpenCode Go models, street-language control |
+| `data/cases/v03/`, `results/v03/` | v0.3 cases (incl. `invented-nostreet`, `invented-foreignstreet`), audit, every model answer, prevalence and analysis |
+| `benchmark/` | **NotStated v1.0.0**, the released benchmark: all case files, prompts, every v0.3 answer, `run.py` (evaluate a new model in one command) and `score.py`; see [benchmark/README.md](benchmark/README.md) and the [dataset card](benchmark/DATASET_CARD.md) |
+| `paper/` | The paper (`main.tex`, ACL style), its design layer, figures and generated inputs; see [paper/README.md](paper/README.md) and [paper/SUBMISSION.md](paper/SUBMISSION.md) |
+| `scripts/paper_data.py`, `scripts/arxiv_pack.sh` | Every paper number, table and figure input; the arXiv source bundle |
 
 ## Reproduce
 
-Requires Go 1.27 and Python 3. Model runs need Anthropic API access (`ant auth login` or `ANTHROPIC_API_KEY`).
+Requires Go 1.27 and Python 3. Model runs need the provider's key: Anthropic (`ant auth login` or `ANTHROPIC_API_KEY`), `GEMINI_API_KEY`, or `OPENCODE_API_KEY` for `-system openai`.
 
 ```bash
 go run ./cmd/run -system oracle -out results/oracle.jsonl          # scorer sanity check: 100%, nothing invented
@@ -48,11 +59,14 @@ python3 -I scripts/analyze.py > results/v02/analysis.md
 
 ## Paper
 
-`paper/main.tex` is the write-up. `scripts/paper_data.py` generates every number, table and figure input in `paper/generated/` from the committed results:
+`paper/main.tex` is the write-up. `scripts/paper_data.py` generates every number, table and figure input in `paper/generated/` from the committed results. Build with TeX Live (`texlive-latex-extra`, `texlive-fonts-extra`, `texlive-science`, `latexmk`):
 
 ```bash
-python3 -I scripts/paper_data.py && (cd paper && tectonic -X compile main.tex)
+python3 -I scripts/paper_data.py && python3 -I scripts/paper_extra.py && (cd paper && latexmk -pdf main.tex)
+scripts/arxiv_pack.sh    # arXiv bundle, checked by a clean pdflatex build
 ```
+
+Anonymous review copy: `cd paper && pdflatex -jobname=review "\def\aclmode{review}\input{main}"` (then bibtex and two more passes).
 
 ## External test set (optional, not included)
 

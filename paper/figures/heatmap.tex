@@ -1,0 +1,35 @@
+% Heatmap with rounded cells: models x output formats, value printed in each cell.
+% Ink ramp (no brand colour implied); darker = more invented countries. Pure TikZ, read from data.
+% Rows, order and group headers come from generated/fig_heat_rows.tex (the model registry).
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=8.1mm, y=4.9mm]
+\pgfplotstableread{generated/fig_heat.dat}\heattab
+\pgfplotstablegetrowsof{\heattab}\pgfmathtruncatemacro\nheat{\pgfplotsretval-1}
+\foreach \i in {0,...,\nheat}{
+  \pgfplotstablegetelem{\i}{x}\of{\heattab}\let\hx\pgfplotsretval
+  \pgfplotstablegetelem{\i}{y}\of{\heattab}\let\hy\pgfplotsretval
+  \pgfplotstablegetelem{\i}{v}\of{\heattab}\pgfmathtruncatemacro\hv{\pgfplotsretval}
+  \ifnum\hv<0
+    \node[draw=gridc, dash pattern=on 1pt off 1pt, rounded corners=2.5pt, minimum width=7.4mm, minimum height=4.4mm,
+      font=\figtickfont, text=axis] at (\hx,\hy) {--};
+  \else
+    \pgfmathtruncatemacro\hshade{6+\hv*0.8}
+    \ifnum\hv>55 \def\htext{white}\else\def\htext{ink}\fi
+    \node[fill=ink!\hshade!white, rounded corners=2.5pt, minimum width=7.4mm, minimum height=4.4mm,
+      font=\figtickfont\bfseries, text=\htext] at (\hx,\hy) {\hv};
+  \fi
+}
+\input{generated/fig_heat_rows.tex}
+\foreach \yy/\lab in \heatlabels
+  \node[anchor=east, font=\figlabelfont, text=ink] at (-0.6,\yy) {\lab};
+\foreach \yy/\lab in \heatgroups
+  \node[af tag, anchor=west, inner sep=0pt] at (-0.45,\yy) {\lab};
+\foreach \cx/\lab in \heatcols
+  \node[anchor=north east, rotate=35, font=\figtickfont, text=ink, inner sep=1pt] at (\cx+0.2,-0.5) {\lab};
+\draw[gridc, line width=0.5pt] (\heatvtwolo-0.4,\heatrows-0.35) -- (\heatvtwohi+0.4,\heatrows-0.35);
+\node[font=\figtickfont\itshape, text=sub, anchor=south] at ({(\heatvtwolo+\heatvtwohi)/2},\heatrows-0.4) {Second base prompt};
+\end{tikzpicture}
+\caption{The confidence request, in any wording, drives the effect; a reason field does not. Invented towns given a country (\%) by output format, for every model, grouped as in Table~\ref{tab:models}. The last two columns use a second, more carefully worded base prompt. Darker cells mean more invented countries; ``--'' was not run. Claude~5.5 cells average three runs, the others one. The OpenCode Go models (the open-weight group and the closed models it served) ran only the four core formats: bare, objects, confidence and cautious.}
+\label{fig:heatmap}
+\end{figure*}

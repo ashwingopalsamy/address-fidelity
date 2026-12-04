@@ -1,0 +1,58 @@
+% Cross-provider dot plot. Rows, order, groups and lab colours all come from
+% generated/fig_prov_rows.tex (the model registry in scripts/paper_data.py); marker = prompt,
+% so nothing depends on colour alone.
+% Left: invented towns given a country. Middle: wrong country on real addresses without a postcode.
+% Right: AUROC of the stated confidence (right real answers vs invented-town guesses; open: right vs wrong).
+\newcommand{\provmark}[3]{% #1 y, #2 column, #3 marker options
+  \addplot[forget plot, only marks, #3] table[x=#2, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\prov};}
+\newcommand{\provinv}[3]{% #1 y, #2 fill colour, #3 edge colour
+  \addplot[draw=none, forget plot, error bars/.cd, x dir=minus, x explicit,
+    error bar style={#2!25!white, line width=2.6pt}, error mark=none]
+    table[x=iconf, y=y, x error minus expr=\thisrow{iconf}-\thisrow{iobj}, restrict expr to domain={\thisrow{y}}{#1:#1}]{\prov};
+  \provmark{#1}{ibare}{mark=o, mark size=2.0pt, mark options={draw=#3, line width=0.7pt}}
+  \provmark{#1}{iobj}{mark=square, mark size=1.9pt, mark options={draw=#3, line width=0.7pt}}
+  \provmark{#1}{icaut}{mark=x, mark size=2.3pt, mark options={draw=#3, line width=0.9pt}}
+  \provmark{#1}{iconf}{mark=*, mark size=2.3pt, mark options={fill=#2, draw=#3, line width=0.5pt}}}
+\newcommand{\provreal}[3]{%
+  \provmark{#1}{rbare}{mark=o, mark size=2.0pt, mark options={draw=#3, line width=0.7pt}}
+  \provmark{#1}{rcaut}{mark=x, mark size=2.3pt, mark options={draw=#3, line width=0.9pt}}
+  \provmark{#1}{rconf}{mark=*, mark size=2.3pt, mark options={fill=#2, draw=#3, line width=0.5pt}}}
+\newcommand{\provauc}[3]{%
+  \addplot[draw=none, forget plot, unbounded coords=discard, error bars/.cd, x dir=both, x explicit,
+    error bar style={#3, line width=0.6pt}, error mark=none]
+    table[x=sep, y=y, x error minus expr=\thisrow{sep}-\thisrow{seplo}, x error plus expr=\thisrow{sephi}-\thisrow{sep},
+      restrict expr to domain={\thisrow{y}}{#1:#1}]{\provAUCtab};
+  \addplot[forget plot, only marks, unbounded coords=discard, mark=*, mark size=1.9pt, mark options={fill=white, draw=#3, line width=0.8pt}]
+    table[x=real, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\provAUCtab};
+  \addplot[forget plot, only marks, unbounded coords=discard, mark=*, mark size=2.3pt, mark options={fill=#2, draw=#3, line width=0.5pt}]
+    table[x=sep, y=y, restrict expr to domain={\thisrow{y}}{#1:#1}]{\provAUCtab};}
+\input{generated/fig_prov_rows.tex}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\pgfplotstableread{generated/fig_providers.dat}\prov
+\pgfplotstableread{generated/fig_prov_auc.dat}\provAUCtab
+\begin{groupplot}[af, group style={group size=3 by 1, horizontal sep=7mm, yticklabels at=edge left},
+  height=\provrows*0.34cm, scale only axis, ymin=-0.6, ymax=\provrows-0.3,
+  ytick/.expand once=\provticks, yticklabels/.expand once=\provlabels,
+  yticklabel style={font=\figtickfont,color=ink},
+  axis x line*=bottom, y axis line style={draw=none}, xmajorgrids, clip=false]
+\nextgroupplot[width=0.355\textwidth, xmin=0, xmax=100, xtick={0,25,50,75,100},
+  xticklabel={\pgfmathprintnumber{\tick}\%}, title={Invented towns given a country},
+  xlabel={$\circ$ bare \enspace $\square$ objects \enspace $\bullet$ confidence \enspace $\times$ cautious}]
+\provdraw\provinv
+\provgroups
+\nextgroupplot[width=0.17\textwidth, xmin=0, xmax=12, xtick={0,4,8,12},
+  xticklabel={\pgfmathprintnumber{\tick}\%}, title={Real: wrong country},
+  xlabel={$\circ$ bare \enspace $\bullet$ conf. \enspace $\times$ caut.}]
+\provdraw\provreal
+\nextgroupplot[width=0.17\textwidth, xmin=0.4, xmax=1, xtick={0.5,0.75,1},
+  xticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2}, title={Score AUROC},
+  xlabel={$\bullet$ vs invented \enspace $\circ$ vs wrong}]
+\draw[axis, dash pattern=on 2pt off 2pt, line width=0.5pt] (axis cs:0.5,-0.6) -- (axis cs:0.5,\provrows-0.3);
+\provdraw\provauc
+\end{groupplot}
+\end{tikzpicture}
+\caption{Across \nInvModels{} models, the confidence score raises guessing on unplaceable towns in most models with room to rise, changes wrong countries on real addresses by only a few points, and ranks guesses below real answers for most models. Left: invented towns given a country; the marker gives the prompt and the shaded bar joins objects to confidence. Middle: wrong countries on \nSubsetOk{} undisputed real addresses without a postcode (first run; Fable ran only objects and confidence there, and Gemini did not run them). Right: AUROC of the stated confidence under the confidence prompt; filled, the probability that a correct real country is scored above a country named for an invented town, with 95\% country-bootstrap whiskers; open, right against wrong real countries, where a model made at least \aucMinWrong{} wrong answers; dashed, chance. Groups and colours as in Table~\ref{tab:models}. Claude~5.5 invented-town values average three runs; every other value is one run, and every model outside Claude~5.5 and Llama is exploratory. The street-language control (Figure~\ref{fig:street}) was run only for \streetNames, so for the other models a named country may read the street rather than the town. Intervals: Appendix Tables~\ref{tab:contrasts}, \ref{tab:effects} and~\ref{tab:conf}.}
+\label{fig:providers}
+\end{figure*}

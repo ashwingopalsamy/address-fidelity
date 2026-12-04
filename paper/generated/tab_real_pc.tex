@@ -1,0 +1,17 @@
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Model & \multicolumn{4}{c}{Wrong country (\%)} & \multicolumn{4}{c}{Left blank (\%)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+ & Bare & Objects & Confidence & Cautious & Bare & Objects & Confidence & Cautious \\
+\midrule
+\grouphead{9}{Closed-weight models}{} \\
+\msw{cOpus}{cOpus}\,Opus 5.5 & 0.0 & 0.0 & 0.3 & 0.0 & 0.3 & 0.3 & 0.0 & 4.5 \\
+\msw{cSonnet}{cSonnet}\,Sonnet 5.5 & 0.3 & 0.3 & 0.6 & 0.0 & 0.9 & 0.9 & 0.6 & 6.6 \\
+\msw{cHaiku}{cHaikuEdge}\,Haiku 5.5 & 1.5 & 1.2 & 1.2 & 0.0 & 0.3 & 0.6 & 0.3 & 4.8 \\
+\addlinespace[3pt]
+\grouphead{9}{Local models}{} \\
+\msw{cAlibaba}{cAlibaba}\,Qwen3 14B & -- & 3.0 & 5.1 & -- & -- & 6.3 & 0.6 & -- \\
+\msw{cGoogle}{cGoogle}\,Gemma 4 12B & -- & 9.9 & 7.5 & -- & -- & 1.2 & 1.8 & -- \\
+\msw{cMeta}{cMeta}\,Llama 3.1 8B & -- & 8.1 & 8.4 & -- & -- & 2.7 & 1.5 & -- \\
+\bottomrule
+\end{tabular}

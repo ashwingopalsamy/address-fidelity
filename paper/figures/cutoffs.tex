@@ -1,0 +1,35 @@
+% Cutoff trade-off, every model in the registry (scripts/paper_data.py), three columns = closed / open / local.
+% Plot commands, styles and legend entries come from generated/fig_cutoff_rows.tex.
+\input{generated/fig_cutoff_rows.tex}
+\newcommand{\cutlegbox}[1]{\begin{minipage}[t]{0.325\textwidth}\vspace{0pt}\centering\pgfplotslegendfromname{#1}\end{minipage}}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[af, title style={text height=1.8ex, text depth=0.5ex}, group style={group size=3 by 2, horizontal sep=0.85cm, vertical sep=1.4cm,
+    ylabels at=edge left, xticklabels at=all, x descriptions at=all},
+  width=0.255\textwidth, height=3.2cm, scale only axis, xticklabel style={font=\fontsize{6.5}{7}\selectfont}, ymajorgrids, xmajorgrids, clip=false,
+  legend style={draw=none,fill=none,font=\fontsize{7}{8}\selectfont,text=ink,row sep=-1pt,legend columns=1,legend cell align=left}]
+\nextgroupplot[title={Closed-weight models}, xlabel={Sent to manual review (\%)}, ylabel={Wrong country accepted (\%)},
+  xmin=0, xmax=100, ymin=0, ymax=\cutrealmaxclosed, legend to name=cutlegclosed]
+\cutrealclosed
+\nextgroupplot[title={Open-weight models}, xlabel={Sent to manual review (\%)},
+  xmin=0, xmax=100, ymin=0, ymax=\cutrealmaxopen, legend to name=cutlegopen]
+\cutrealopen
+\nextgroupplot[title={Local models}, xlabel={Sent to manual review (\%)},
+  xmin=0, xmax=100, ymin=0, ymax=\cutrealmaxlocal, legend to name=cutleglocal]
+\cutreallocal
+\nextgroupplot[xlabel={Confidence cutoff}, ylabel={Invented country accepted (\%)}, ymin=0, ymax=105, ytick={0,25,50,75,100},
+  xmin=0, xmax=7, xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
+\cutinvclosed
+\nextgroupplot[xlabel={Confidence cutoff}, ymin=0, ymax=105, ytick={0,25,50,75,100},
+  xmin=0, xmax=7, xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
+\cutinvopen
+\nextgroupplot[xlabel={Confidence cutoff}, ymin=0, ymax=105, ytick={0,25,50,75,100},
+  xmin=0, xmax=7, xtick={0,...,7}, xticklabels={none,.5,.6,.7,.8,.85,.9,.95}]
+\cutinvlocal
+\end{groupplot}
+\end{tikzpicture}\\[3pt]
+\cutlegbox{cutlegclosed}\hfill\cutlegbox{cutlegopen}\hfill\cutlegbox{cutleglocal}
+\caption{A confidence cutoff trades review load against accepted errors, for every model (columns: closed-weight, open-weight and local, as in Table~\ref{tab:models}; colour is the lab). Confidence prompt, accepting the country only at or above the cutoff (none, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95; left to right). Top: \nSubsetOk{} undisputed real addresses without a postcode; hollow rings mark the cautious prompt; the y scale differs by column. Bottom: invented-town countries that pass each cutoff; cutoffs are evenly spaced on this axis, not to scale. Models with a dagger have no real-address confidence run and appear only in the bottom row. Points near the origin overlap. Claude~5.5 values average three runs, the others one. Cutoffs were evaluated on the same data; read them as curves to re-estimate, not settings to copy. Appendix Table~\ref{tab:cutoffs} has the numbers and the cautious comparison.}
+\label{fig:cutoffs}
+\end{figure*}

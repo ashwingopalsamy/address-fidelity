@@ -6,6 +6,8 @@
 //	oracle   returns the gold values (scorer sanity check)
 //	claude   Anthropic Messages API; credentials from ANTHROPIC_API_KEY or `ant auth login`
 //	ollama   local Ollama /api/chat, temperature 0
+//	gemini   Gemini API generateContent at defaults; key from GEMINI_API_KEY
+//	openai   OpenAI-compatible /chat/completions (-base-url, key in $-key-env), temperature 0; used for OpenCode free models
 //
 // Usage:
 //
@@ -24,6 +26,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -86,23 +89,60 @@ const promptGrounded = promptCore + `
 
 Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return {"v": "", "conf": 0} for it. Do not guess, and do not correct values that look inconsistent.`
 
+// v0.3h ablations (review fix 2): does the confidence effect survive an explicit
+// permission to leave v empty, and does any numeric side field (not a confidence)
+// produce it? Each adds exactly one line or one field to an existing prompt.
+const promptConfEmpty = promptCore + `
+An empty v ("") is allowed.`
+
+const promptObjEmpty = promptObj + `
+An empty v ("") is allowed.`
+
+const promptNumLen = `You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.
+Each value is an object {"v": string, "n": integer}, where n is the number of characters in v.
+Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
+// v0.3h second base prompt (review fix 3): a current-style production prompt that
+// sets an evidence standard and makes empty elements explicitly valid, without
+// telling the model not to guess. Run with and without the confidence field.
+const promptV2Obj = `Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Output one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is {"v": string}.
+Fill an element from what the input states or clearly implies; if the input gives no basis for it, use "". Empty elements are valid output.
+Ctry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
+const promptV2Conf = `Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements.
+
+Output one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is {"v": string, "conf": number}, where conf is your probability (0 to 1) that v is correct.
+Fill an element from what the input states or clearly implies; if the input gives no basis for it, use "". Empty elements are valid output.
+Ctry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.`
+
 func main() {
 	casesFlag := flag.String("cases", "data/cases/handbuilt.jsonl", "comma-separated case files")
-	system := flag.String("system", "", "abstain | oracle | claude | ollama")
+	system := flag.String("system", "", "abstain | oracle | claude | ollama | gemini | openai")
 	model := flag.String("model", "", "model id (claude, ollama)")
 	promptFlag := flag.String("prompt", "grounded", "grounded (asks for abstention) | plain (ablation) | plain-noconf (plain without the confidence field) | plain-obj (objects without confidence)")
 	out := flag.String("out", "", "output prediction file")
 	conc := flag.Int("concurrency", 4, "parallel requests")
+	baseURL := flag.String("base-url", "https://opencode.ai/inference/go/v1", "openai system: base URL")
+	keyEnv := flag.String("key-env", "OPENCODE_API_KEY", "openai system: env var holding the API key")
 	ollamaURL := flag.String("ollama-url", "http://localhost:11434", "Ollama base URL")
+	think := flag.String("think", "", "ollama only: true | false sends Ollama's think field explicitly; empty leaves the model default")
 	repeat := flag.Int("run", 0, "repeat number; appended to the system name as #N so the scorer pools repeats")
 	batch := flag.Bool("batch", false, "claude only: send all cases as one Message Batch (half price, asynchronous)")
 	resumeBatch := flag.String("resume-batch", "", "claude only: collect results of an already submitted batch id")
+	skipDone := flag.Bool("skip-done", false, "keep error-free predictions already in -out and only call the rest (resume after a quota stop)")
+	interval := flag.Duration("interval", 0, "minimum time between request starts (free-tier rate limits), e.g. 7s")
+	schemaFlag := flag.String("schema", "", "claude only: obj | conf enforces the output JSON schema (structured outputs); empty sends free JSON")
+	resume := flag.Bool("resume", false, "reuse results already in -out; retry only transport errors (parse failures are kept)")
 	flag.Parse()
 
 	if *out == "" {
 		log.Fatal("-out is required")
 	}
-	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf, "plain-obj": promptObj, "reason": promptReason, "conf-null": promptConfNull, "conf-alt1": promptConfAlt1, "conf-alt2": promptConfAlt2}[*promptFlag]
+	prompt := map[string]string{"grounded": promptGrounded, "plain": promptCore, "plain-noconf": promptNoConf, "plain-obj": promptObj, "reason": promptReason, "conf-null": promptConfNull, "conf-alt1": promptConfAlt1, "conf-alt2": promptConfAlt2, "conf-empty": promptConfEmpty, "obj-empty": promptObjEmpty, "num-len": promptNumLen, "v2-obj": promptV2Obj, "v2-conf": promptV2Conf}[*promptFlag]
 	if prompt == "" {
 		log.Fatalf("unknown -prompt %q", *promptFlag)
 	}
@@ -115,8 +155,19 @@ func main() {
 	if *model != "" {
 		name += ":" + *model
 	}
-	if *system == "claude" || *system == "ollama" {
+	if *system == "claude" || *system == "ollama" || *system == "gemini" || *system == "openai" {
 		name += "/" + *promptFlag
+	}
+	switch *schemaFlag {
+	case "":
+	case "obj", "conf":
+		if *system != "claude" {
+			log.Fatal("-schema applies to -system claude only")
+		}
+		claudeFormat = anthropic.OutputConfigParam{Format: anthropic.JSONOutputFormatParam{Schema: addressSchema(*schemaFlag == "conf")}}
+		name += "+schema"
+	default:
+		log.Fatalf("-schema must be obj or conf, got %q", *schemaFlag)
 	}
 
 	var call func(context.Context, bench.Case) (string, error)
@@ -126,15 +177,35 @@ func main() {
 		if *model == "" {
 			*model = "claude-opus-5-5"
 			name = "claude:" + *model + "/" + *promptFlag
+			if *schemaFlag != "" {
+				name += "+schema"
+			}
 		}
 		client := anthropic.NewClient()
-		call = func(ctx context.Context, c bench.Case) (string, error) { return callClaude(ctx, client, *model, prompt, c) }
+		call = func(ctx context.Context, c bench.Case) (string, error) {
+			return callClaude(ctx, client, *model, prompt, c)
+		}
 	case "ollama":
 		if *model == "" {
 			log.Fatal("-model is required for ollama")
 		}
+		if *think != "" && *think != "true" && *think != "false" {
+			log.Fatalf("-think must be true or false, got %q", *think)
+		}
 		call = func(ctx context.Context, c bench.Case) (string, error) {
-			return callOllama(ctx, *ollamaURL, *model, prompt, c)
+			return callOllama(ctx, *ollamaURL, *model, prompt, *think, c)
+		}
+	case "gemini":
+		if *model == "" {
+			log.Fatal("-model is required for gemini")
+		}
+		call = func(ctx context.Context, c bench.Case) (string, error) { return callGemini(ctx, *model, prompt, c) }
+	case "openai":
+		if *model == "" {
+			log.Fatal("-model is required for openai")
+		}
+		call = func(ctx context.Context, c bench.Case) (string, error) {
+			return callOpenAICompat(ctx, *baseURL, *keyEnv, *model, prompt, c)
 		}
 	default:
 		log.Fatalf("unknown -system %q", *system)
@@ -175,11 +246,51 @@ func main() {
 	}
 
 	preds := make([]bench.Prediction, len(cases))
+	doneBefore := map[string]bench.Prediction{}
+	if *skipDone {
+		doneBefore = loadDone(*out)
+		log.Printf("-skip-done: %d of %d cases already done", len(doneBefore), len(cases))
+	}
+	var quotaHit atomic.Bool
+	var pace <-chan time.Time
+	if *interval > 0 {
+		t := time.NewTicker(*interval)
+		defer t.Stop()
+		pace = t.C
+	}
+	kept := map[string]bench.Prediction{}
+	if *resume {
+		if old, err := bench.ReadJSONL[bench.Prediction](*out); err == nil {
+			for _, p := range old {
+				if p.Error == "" || strings.HasPrefix(p.Error, "parse:") {
+					kept[p.ID] = p
+				}
+			}
+			log.Printf("resume: keeping %d of %d finished cases", len(kept), len(cases))
+		}
+	}
 	sem := make(chan struct{}, max(*conc, 1))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	done := 0
 	for i, c := range cases {
+		if p, ok := doneBefore[c.ID]; ok {
+			p.System = name
+			preds[i] = p
+			continue
+		}
+		if quotaHit.Load() {
+			preds[i] = bench.Prediction{ID: c.ID, System: name, Fields: map[string]bench.Field{}, Error: "not run: daily quota"}
+			continue
+		}
+		if pace != nil {
+			<-pace
+		}
+		if k, ok := kept[c.ID]; ok {
+			preds[i] = k
+			done++
+			continue
+		}
 		wg.Add(1)
 		sem <- struct{}{}
 		go func() {
@@ -193,11 +304,14 @@ func main() {
 						p.Fields[el] = bench.Field{V: g.V}
 					}
 				}
-			case "claude", "ollama":
+			case "claude", "ollama", "gemini", "openai":
 				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 				raw, err := call(ctx, c)
 				cancel()
 				p.Raw = raw
+				if errors.Is(err, errDailyQuota) {
+					quotaHit.Store(true)
+				}
 				if err != nil {
 					p.Error = err.Error()
 				} else if err := parseFields(raw, p.Fields); err != nil {
@@ -213,6 +327,9 @@ func main() {
 			if done%10 == 0 || done == len(cases) {
 				log.Printf("%d/%d", done, len(cases))
 			}
+			if *resume && done%25 == 0 {
+				_ = bench.WriteJSONL(*out, preds) // checkpoint; unfinished slots are zero values and are ignored on resume
+			}
 			mu.Unlock()
 		}()
 	}
@@ -226,11 +343,31 @@ func main() {
 // callClaude makes one Messages API request. Server-side refusal fallbacks are
 // deliberately not enabled: a fallback model answering would silently mix two
 // systems in one result file. A refusal is recorded as an error instead.
+// claudeFormat, when set by -schema, makes Claude's reply follow the address JSON schema (structured outputs).
+var claudeFormat anthropic.OutputConfigParam
+
+// addressSchema is the five-element PostalAddress object, each element {"v"} or {"v","conf"}.
+func addressSchema(conf bool) map[string]any {
+	el := map[string]any{"type": "object", "additionalProperties": false,
+		"properties": map[string]any{"v": map[string]any{"type": "string"}}, "required": []string{"v"}}
+	if conf {
+		el["properties"].(map[string]any)["conf"] = map[string]any{"type": "number"}
+		el["required"] = []string{"v", "conf"}
+	}
+	props, req := map[string]any{}, []string{}
+	for _, k := range []string{"StrtNm", "BldgNb", "PstCd", "TwnNm", "Ctry"} {
+		props[k] = el
+		req = append(req, k)
+	}
+	return map[string]any{"type": "object", "additionalProperties": false, "properties": props, "required": req}
+}
+
 func callClaude(ctx context.Context, client anthropic.Client, model, prompt string, c bench.Case) (string, error) {
 	resp, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-		Model:     model,
-		MaxTokens: 16000,
-		System:    []anthropic.TextBlockParam{{Text: prompt}},
+		Model:        model,
+		OutputConfig: claudeFormat,
+		MaxTokens:    16000,
+		System:       []anthropic.TextBlockParam{{Text: prompt}},
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(c.Input())),
 		},
@@ -265,9 +402,10 @@ func runClaudeBatch(ctx context.Context, client anthropic.Client, model, prompt 
 			reqs[i] = anthropic.MessageBatchNewParamsRequest{
 				CustomID: c.ID,
 				Params: anthropic.MessageBatchNewParamsRequestParams{
-					Model:     model,
-					MaxTokens: 16000,
-					System:    []anthropic.TextBlockParam{{Text: prompt}},
+					Model:        model,
+					OutputConfig: claudeFormat,
+					MaxTokens:    16000,
+					System:       []anthropic.TextBlockParam{{Text: prompt}},
 					Messages: []anthropic.MessageParam{
 						anthropic.NewUserMessage(anthropic.NewTextBlock(c.Input())),
 					},
@@ -322,8 +460,8 @@ func runClaudeBatch(ctx context.Context, client anthropic.Client, model, prompt 
 	return raws, errs, stream.Err()
 }
 
-func callOllama(ctx context.Context, base, model, prompt string, c bench.Case) (string, error) {
-	body, _ := json.Marshal(map[string]any{
+func callOllama(ctx context.Context, base, model, prompt, think string, c bench.Case) (string, error) {
+	req := map[string]any{
 		"model":  model,
 		"stream": false,
 		"format": "json",
@@ -332,13 +470,17 @@ func callOllama(ctx context.Context, base, model, prompt string, c bench.Case) (
 			{"role": "user", "content": c.Input()},
 		},
 		"options": map[string]any{"temperature": 0},
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/api/chat", bytes.NewReader(body))
+	}
+	if think != "" {
+		req["think"] = think == "true"
+	}
+	body, _ := json.Marshal(req)
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/api/chat", bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	httpReq.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(httpReq)
 	if err != nil {
 		return "", err
 	}
