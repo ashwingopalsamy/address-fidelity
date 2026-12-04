@@ -595,8 +595,8 @@ mt = ["\\begin{tabular}{lllllcccc}", "\\toprule",
 mbody = []
 for m, l in INV_ALL:
     npp = sum(complete(RES / f"pplus-{m}-{p}.jsonl") for p in ("bare", "plain-obj", "plain", "cautious"))
-    npm = sum(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain-obj", "plain", "cautious"))
-    ninv = sum((l, p) in fig for p, _ in FORMATS_V1)
+    npm = sum(complete(RES / f"pminus-{m}-{p}.jsonl") for p in ("bare", "plain-obj", "plain", "cautious", "v2-obj", "v2-conf"))
+    ninv = sum((l, p) in fig for p, _ in FORMATS)
     runs = "$\\times$3" if nruns.get((l, "plain"), 1) == 3 else ""
     street = "\\checkmark" if (RES / f"invented-nostreet-{m}-plain.jsonl").exists() else "--"
     mbody.append((l, f"{tname(l)} & {LAB[l]} & {TIER[l]} & {SERVED[SERVE[l]]} & {'planned' if PLANNED[l] else 'exploratory'} & "
@@ -959,12 +959,15 @@ prevtxt = (ROOT / "results/v03/prevalence.md").read_text()
 mac("nPrivacy", re.search(r"possible home address \(AU/NZ trust\)': (\d+)", prevtxt).group(1))
 calls = collections.Counter()
 for f in (ROOT / "results").glob("v0*/*.jsonl"):
+    if "gazetteer" in f.name or f.name == "abstain.jsonl":
+        continue  # deterministic baselines, not model answers
     n = sum(1 for _ in open(f))
     fam = "llama" if "llama" in f.name else "gemini" if "gemini" in f.name else "oc" if "-oc-" in f.name else "local" if any(k in f.name for k, _ in OPEN if not k.startswith("oc-")) else "claude"
     calls[fam] += n
 for fam, key in (("claude", "Claude"), ("llama", "Llama"), ("gemini", "Gemini"), ("oc", "OC"), ("local", "Local")):
     mac(f"nCalls{key}", f"{calls[fam]:,}")
 mac("nCallsAll", f"{sum(calls.values()):,}")
+mac("nFormats", str(len(FORMATS)))
 
 # ---- inferential statistics
 # Randomisation tests, multiplicity control, discrimination (AUROC), agreement and pooling. Everything here is
@@ -1098,6 +1101,10 @@ for m, l in INV_ALL:
         _ceo.append(round(100 * sum(fill_frac(rb, i) - fill_frac(ra, i) for i in inv_ids) / len(inv_ids)))
 if _ceo:
     newmac("dConfEmptyOtherMin", sg(min(_ceo), 0)); newmac("dConfEmptyOtherMax", sg(max(_ceo), 0)); newmac("nConfEmptyOther", str(len(_ceo)))
+_nl = [round(100 * sum(fill_frac(inv_runs(m, "num-len"), i) - fill_frac(inv_runs(m, "plain-obj"), i) for i in inv_ids) / len(inv_ids))
+       for m, l in INV_ALL if inv_runs(m, "num-len") and inv_runs(m, "plain-obj")]
+if _nl:
+    newmac("dNumLenMax", sg(max(_nl), 0)); newmac("nNumLen", str(len(_nl)))
 
 # -- 4. real addresses (no postcode): confidence minus objects and confidence minus bare, wrong-country rate
 real_obj_p, real_cb_p = {}, {}

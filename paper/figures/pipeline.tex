@@ -19,7 +19,7 @@
   \node[af stage=31mm, lanebox, right=6mm of inv] (street) {Street in own language,\\ other language or none;\\ no postcode or country};
   % shared model stage, centred between the lanes
   \node[af key=33mm, minimum height=27mm, anchor=west] (model) at ($(strip.east)!0.5!(street.east)+(13mm,0)$) {%
-    \textbf{\nInvModels{} models}\\[1pt] $\times$\\[1pt] \textbf{up to 8 output formats}\\[3pt]
+    \textbf{\nInvModels{} models}\\[1pt] $\times$\\[1pt] \textbf{up to \nFormats{} output formats}\\[3pt]
     {\figtickfont\color{sub} bare $\cdot$ objects $\cdot$ reason\\ confidence $\cdot$ cautious $\cdot$ \dots}};
   % scores
   \coordinate (sx) at ($(model.east)+(13mm,0)$);
