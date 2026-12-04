@@ -908,8 +908,10 @@ for gi, gname in enumerate(GRPS):
     rows.append(f"\\newcommand{{\\cutinv{gname}}}{{%\n" + "%\n".join(inv_l) + "%\n}")
 nodag = [DISPLAY[l] for _, l in INCLUDED if l not in _cr_models]
 rows.append("\\newcommand{\\cutnoreal}{" + andjoin(nodag) + "}")
-_wmax = max(float(l.split()[4]) for l in open(OUT / "fig_cutoff_real.dat").readlines()[1:])
-rows.append("\\newcommand{\\cutrealmax}{%d}" % (4 * math.ceil((_wmax + 0.5) / 4)))
+for gi, gname in enumerate(GRPS):  # per-column y range for the top row, so low curves stay readable
+    _w = [float(l.split()[4]) for l in open(OUT / "fig_cutoff_real.dat").readlines()[1:] if int(l.split()[1]) == gi]
+    _w += [float(l.split()[3]) for l in open(OUT / "fig_cutoff_caut.dat").readlines()[1:] if int(l.split()[1]) == gi]
+    rows.append(f"\\newcommand{{\\cutrealmax{gname}}}{{{math.ceil(max(_w, default=0) + 0.5)}}}")
 (OUT / "fig_cutoff_rows.tex").write_text("\n".join(rows) + "\n")
 cuts = ["\\begin{tabular}{lcccc}", "\\toprule", "Model & \\multicolumn{3}{c}{Confidence cutoff} & Cautious \\\\",
         "\\cmidrule(lr){2-4}", " & 0.8 & 0.85 & 0.9 & prompt \\\\", "\\midrule"]
