@@ -21,7 +21,7 @@ On real addresses with the country removed, models rarely name a wrong country (
 | Street control (v0.3g) | Same 108 towns with no street, and with another language's street (fixed derangement of the 12 street languages). |
 | Plan | `docs/PLAN-v03.md`, committed before the main runs, with every later amendment. Everything after Claude 5.5 + Llama is labelled exploratory. |
 | Total answers committed | 61,110 incl. the earlier pilot and signal test (32,526 Claude, 1,404 Gemini, 12,960 OpenCode Go, 9,480 Qwen3 + Gemma, 4,740 Llama; street control and ablations included). |
-| Benchmark | `benchmark/`: the 108 invented towns, both street variants, `prompts.json` and a dependency-free `score.py`, for testing other models. |
+| Benchmark | `benchmark/`: NotStated v1.0.0 (4 Dec). Invented towns (3 street variants), real-pminus/pplus, real-notown, `prompts.json`, all 59,394 v0.3 answers, `reference/scores.csv`, stdlib `score.py` (reproduces the paper's numbers, tested) and one-command `run.py`. Data CC BY 4.0, code MIT. Zenodo DOI and Hugging Face upload pending (Ashwin's accounts; steps in `benchmark/RELEASE.md`). |
 
 ### Model coverage
 

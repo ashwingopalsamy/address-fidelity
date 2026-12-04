@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use the NotStated benchmark or this repository, please cite it as below."
+title: "NotStated: A Benchmark for Unsupported Country Inference in ISO 20022 Address Structuring"
+version: 1.0.0
+date-released: 2026-12-04
+type: dataset
+authors:
+  - family-names: Gopalsamy
+    given-names: Ashwin
+license: CC-BY-4.0
+repository-code: "https://github.com/ashwingopalsamy/address-fidelity"
+keywords:
+  - large language models
+  - information extraction
+  - hallucination
+  - ISO 20022
+  - benchmark
+preferred-citation:
+  type: generic
+  title: "Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring"
+  authors:
+    - family-names: Gopalsamy
+      given-names: Ashwin
+  year: 2026

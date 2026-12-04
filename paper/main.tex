@@ -19,6 +19,9 @@
 \newcommand{\repo}{\href{\repourl}{{\def\UrlBreaks{}\def\UrlBigBreaks{}\IfAnon{\faLock}{\faGithub}\,%
   \IfAnon{\nolinkurl{anonymous.4open.science/r/}\penalty0\nolinkurl{address-fidelity}}{\nolinkurl{github.com/ashwingopalsamy/}\penalty0\nolinkurl{address-fidelity}}}}}
 \newcommand{\el}[1]{\texttt{#1}}
+% Benchmark DOI (Zenodo): set after reserving it, e.g. \def\benchdoi{10.5281/zenodo.1234567}. Never shown in the anonymous review copy.
+\def\benchdoi{}
+\newcommand{\benchref}{\IfAnon{}{\ifx\benchdoi\empty\else; \href{https://doi.org/\benchdoi}{doi:\nolinkurl{\benchdoi}}\fi}}
 
 \hypersetup{pdftitle={Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring}, pdfauthor={\IfAnon{}{Ashwin Gopalsamy}}, pdfkeywords={ISO 20022, address structuring, LLM evaluation, verbalised confidence, unsupported inference}}
 
@@ -173,7 +176,7 @@ A deployment can accept the country only above a confidence cutoff (Figure~\ref{
 All addresses are those of registered legal entities in the public GLEIF register (CC0). We removed Australian and New Zealand trusts with no business marker, as such entities are often registered at homes, and do not publish the list. GeoNames (CC BY 4.0) and OpenStreetMap (ODbL) were used for matching and checks only. OpenCode Go serves Muse Spark~1.3 only as a ``Contributor'' model, whose terms allow the prompts to be used for training; every prompt we sent it is a public register address or an invented town. No customer or employer data was used.
 
 \section*{Reproduce it}
-The repository holds the analysis plan and its change log, the case files, every model answer (\nCallsAll{} responses, including an earlier pilot and signal test: \nCallsClaude{} Claude, \nCallsGemini{} Gemini, \nCallsOC{} through OpenCode Go, \nCallsLocal{} Qwen3 and Gemma, \nCallsLlama{} Llama), the analysis scripts, and the script that generates every number, table and figure here: \repo. The invented towns, both street variants, the exact prompts and a dependency-free scorer are packaged in \el{benchmark/} for testing other models.
+The repository holds the analysis plan and its change log, the case files, every model answer (\nCallsAll{} responses, including an earlier pilot and signal test: \nCallsClaude{} Claude, \nCallsGemini{} Gemini, \nCallsOC{} through OpenCode Go, \nCallsLocal{} Qwen3 and Gemma, \nCallsLlama{} Llama), the analysis scripts, and the script that generates every number, table and figure here: \repo. The case files, prompts, every answer, a dependency-free scorer and a one-command runner for new models are released as the NotStated~v1.0 benchmark (\el{benchmark/}\benchref; data CC~BY~4.0).
 
 \bibliography{refs}
 

@@ -35,6 +35,7 @@ Plan and change log: [docs/PLAN-v03.md](docs/PLAN-v03.md), written before the ru
 | `scripts/v03_run.sh`, `v03b_run.sh`, `v03_run_ollama.sh`, `v03_analyze.py`, `v03_thresholds.py` | Run and analyse v0.3 (with the field ablations and the confidence-cutoff analysis) |
 | `scripts/v03e_run.sh`, `v03f_gemini.sh`, `v03f_run_opencode.sh`, `v03g_streets.py`, `v03g_run.sh` | Exploratory arms: Fable 5.2, Gemini, OpenCode Go models, street-language control |
 | `data/cases/v03/`, `results/v03/` | v0.3 cases (incl. `invented-nostreet`, `invented-foreignstreet`), audit, every model answer, prevalence and analysis |
+| `benchmark/` | **NotStated v1.0.0**, the released benchmark: all case files, prompts, every v0.3 answer, `run.py` (evaluate a new model in one command) and `score.py`; see [benchmark/README.md](benchmark/README.md) and the [dataset card](benchmark/DATASET_CARD.md) |
 | `paper/` | The paper (`main.tex`, ACL style), its design layer, figures and generated inputs; see [paper/README.md](paper/README.md) and [paper/SUBMISSION.md](paper/SUBMISSION.md) |
 | `scripts/paper_data.py`, `scripts/arxiv_pack.sh` | Every paper number, table and figure input; the arXiv source bundle |
 
