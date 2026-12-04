@@ -15,7 +15,7 @@
   \noexpand\addplot[forget plot, only marks, mark=*, mark size=2.3pt, mark options={fill=\cf, draw=\ce, line width=0.5pt}]
     table[x=conf, y=y, restrict expr to domain={\noexpand\thisrow{panel}*100+\noexpand\thisrow{y}}{\dom:\dom}]{\noexpand\street};}
   \tmp}
-\ifx\streetnotrun\empty\else\foreach \yy in \streetnotrun{\edef\tmp{\noexpand\node[font=\noexpand\figtickfont\noexpand\itshape, text=sub, fill=white, fill opacity=1, inner sep=1.5pt] at (axis cs:50,\yy) {not run};}\tmp}\fi
+\ifx\streetnotrun\empty\else\foreach \pp/\yy in \streetnotrun{\ifnum\pp=#1\relax\edef\tmp{\noexpand\node[font=\noexpand\figtickfont\noexpand\itshape, text=sub, fill=white, fill opacity=1, inner sep=1.5pt] at (axis cs:50,\yy) {not run};}\tmp\fi}\fi
 }
 \begin{figure*}[t]
 \centering
@@ -34,6 +34,6 @@
 \streetpanel{2}{No street}{xlabel={Invented towns given a country}}
 \end{groupplot}
 \end{tikzpicture}
-\caption{Without a street, objects name almost no country, while the confidence prompt still names one for many towns for the Claude models and Gemma~4~12B; Qwen3~14B and Llama~3.1~8B name almost none. The same \nInvented{} invented towns with a generic street in the town's own language (as in the main set), a street in a different language, and no street at all. Open circle, objects; filled circle, objects with confidence. One run each; ``not run'' marks models that did not run the control; groups and colours as in Table~\ref{tab:models}. For the Claude models a foreign street draws the street's country (\fsStreetShare\% of \fsNamed{} confidence answers); for Qwen3~14B and Gemma~4~12B less often (\fsStreetShareQwen\% and \fsStreetShareGemma\%).}
+\caption{Without a street, objects name almost no country, while the confidence prompt still names one for many towns for the Claude models and Gemma~4~12B; Qwen3~14B and Llama~3.1~8B name almost none. Gemini ran only the no-street variant (free-tier quota). The same \nInvented{} invented towns with a generic street in the town's own language (as in the main set), a street in a different language, and no street at all. Open circle, objects; filled circle, objects with confidence. One run each; ``not run'' marks models that did not run the control; groups and colours as in Table~\ref{tab:models}. For the Claude models a foreign street draws the street's country (\fsStreetShare\% of \fsNamed{} confidence answers); for Qwen3~14B and Gemma~4~12B less often (\fsStreetShareQwen\% and \fsStreetShareGemma\%).}
 \label{fig:street}
 \end{figure*}
