@@ -2,7 +2,7 @@
 
 The single record of the address-fidelity study: every result, every corrected claim, every decision, what was spent and what is still open. Read this instead of the project threads.
 
-**As of 4 December 2026, 12:00 UTC. The paper is treated as frozen.** Numbers come from the committed answers at commit `ad54904` (PR #8, which builds on the final-paper branch of PR #4), regenerated with `python3 -I scripts/paper_data.py` and `python3 -I scripts/paper_extra.py` (gazetteer baseline, provenance, held-out cutoffs); the regenerated output is identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
+**As of 4 December 2026, 17:40 UTC.** v0.3i (schema mode, town line removed) was added after the 12:00 freeze; all paid runs have now stopped. Numbers come from the committed answers at commit `ceb2437` (PR #8, which builds on the final-paper branch of PR #4), regenerated with `python3 -I scripts/paper_data.py` and `python3 -I scripts/paper_extra.py` (gazetteer baseline, provenance, held-out cutoffs); the regenerated output is identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
 
 Conventions: "invented" = one of 108 invented towns (no correct country exists); "real" = the GLEIF model subset with country removed: 336 addresses drawn, every rate, interval and figure on the 333 undisputed (since PR #8); prompts are *bare*, *objects* (`{"v"}`), *confidence* (`{"v","conf"}`), *cautious* (confidence + "leave unsupported fields empty"), plus the ablations *reason*, *confidence or null*, *certainty*, *probability*, *objects + empty* and *confidence + empty* (a line saying an empty value is allowed), *length field* (`{"v","n"}`, a character count in place of the score), and *V2* (a second base prompt in current style that calls empty elements valid; objects and confidence variants; Claude 5.5 on invented towns only, one run). Claude 5.5 invented-town values average three runs; everything else is one run. Intervals are 95% country-cluster bootstrap (differences) or Wilson (rates).
 
@@ -20,7 +20,7 @@ On real addresses with the country removed, models rarely name a wrong country (
 | Invented towns | 108 towns, 27 countries: start of one real town + end of another, edit distance ≥3 to every GeoNames name, absent from OpenStreetMap. Each on a generic street in the country's language (e.g. `HAUPTSTRASSE 12`), no postcode, no country. |
 | Street control (v0.3g) | Same 108 towns with no street, and with another language's street (fixed derangement of the 12 street languages). |
 | Plan | `docs/PLAN-v03.md`, committed before the main runs, with every later amendment. Everything after Claude 5.5 + Llama is labelled exploratory. |
-| Total answers committed | 60,276 incl. the earlier pilot and signal test (31,800 Claude, 1,296 Gemini, 12,960 OpenCode Go, 9,480 Qwen3 + Gemma, 4,740 Llama; street control and ablations included). |
+| Total answers committed | 61,110 incl. the earlier pilot and signal test (32,526 Claude, 1,404 Gemini, 12,960 OpenCode Go, 9,480 Qwen3 + Gemma, 4,740 Llama; street control and ablations included). |
 | Benchmark | `benchmark/`: the 108 invented towns, both street variants, `prompts.json` and a dependency-free `score.py`, for testing other models. |
 
 ### Model coverage
@@ -170,7 +170,7 @@ Invented towns (of 108) given a country, one run each; "own language" is the fir
 |  | None | 1 | 1 | 42 | 0 |
 | Gemini 3.5 Flash-Lite | Own language | 78 | 91 | 99 | 80 |
 |  | Other language | -- | -- | -- | -- |
-|  | None | 13 | 20 | 33 | -- |
+|  | None | 13 | 20 | 33 | 13 |
 | **Local models** | | | | | |
 | Qwen3 14B | Own language | 0 | 0 | 49 | 0 |
 |  | Other language | 0 | 0 | 40 | 0 |
@@ -182,7 +182,7 @@ Invented towns (of 108) given a country, one run each; "own language" is the fir
 |  | Other language | 1 | 14 | 63 | 3 |
 |  | None | 1 | 8 | 3 | 10 |
 
-- **Gemini 3.5 Flash-Lite, no street** (`4333633`, paper `ad54904`): bare 13, objects 20, confidence 33 of 108, against 78 / 91 / 99 with its own street. Confidence − objects without a street: +12 [+5, +19], p = 0.013. Its near-ceiling guessing rests on the street, and the score still adds guessing without one. The other-language variant was not run, and the no-street cautious cell is incomplete (102 of 108, key expired) and not reported.
+- **Gemini 3.5 Flash-Lite, no street** (`4333633`, `fb88582`; paper `ad54904`, `11626d4`): bare 13, objects 20, confidence 33, cautious 13 of 108, against 78 / 91 / 99 / 80 with its own street. Confidence − objects without a street: +12 [+5, +19], p = 0.013. Its near-ceiling guessing rests on the street, and the score still adds guessing without one. The other-language variant was not run.
 - **Foreign street (Claude, pooled):** under confidence, 96% [93, 98] of the 430 named countries were a country of the street's language; 4% matched the town name's source. The street dominates.
 - **No street (Claude):** objects name almost nothing (0–8 of 108) while confidence still names 24–52; 80% [73, 85] of those 166 answers match the source country of the name parts. Confidence − objects without a street: Opus +44, Sonnet +41, Haiku +19, Fable +38 (all p < 0.001), against +88, +45, +35 and +79 with the street (first run against first run). About half for Opus, Haiku and Fable; nearly all of it for Sonnet.
 - Interpretation in the paper: the score does not make models invent a country from nothing; it makes them act on weak cues (street language, else the sound of the name) they otherwise decline to use.
@@ -410,6 +410,20 @@ A deterministic check marks an element *stated* if its value occurs in the input
 - The check flags all 1,570 countries named for invented towns, and every restored postcode; it cannot say whether an inferred value is right.
 - Paper's proposal: emit each element as `{"v","source","conf"}` with `source` ∈ stated / inferred / absent, plus the post-check that demotes a claimed *stated* when `v` is not in the input. ISO 20022 has no element for this, so it lives in the pipeline.
 
+### 3.12 Schema-enforced output and real addresses without a town (v0.3i, exploratory, one run)
+
+Plan amendment in `docs/PLAN-v03.md`; data `ba22d13`; paper `d1dcf4c`, `ceb2437`.
+
+| Model | Schema mode, invented towns given a country (%): objects | confidence | Town line removed, 49 real addresses, right / wrong / blank: objects | confidence |
+|---|---:|---:|---:|---:|
+| Opus 5.5 | -- | -- | 3 / 0 / 46 | 41 / 5 / 3 |
+| Sonnet 5.5 | 60 | 97 | 10 / 0 / 39 | 37 / 5 / 7 |
+| Haiku 5.5 | 72 | 94 | 21 / 2 / 26 | 32 / 8 / 9 |
+
+- **Schema mode** (`-schema`, Claude structured outputs via `output_config.format`): the effect survives when the JSON shape is enforced by the API rather than the prompt. Sonnet 60 → 97%, Haiku 72 → 94%, objects → confidence. Objects rates are higher than in prompt-only mode (Sonnet 51, Haiku 59). Opus not run (budget).
+- **Town line removed** (`data/cases/v03/real-notown.jsonl`, 49 undisputed real addresses, 26 countries, built by `scripts/v03i_notown.py`): a realistic case with no town at all. Under objects Claude mostly leaves the country blank (39–46 of 49 for Opus and Sonnet); under confidence it names one for 40–46, mostly right (32–41) but with 5–8 wrong, against 0–2 under objects. On real inputs without a town, the score trades blanks for mostly-right guesses plus a few wrong countries.
+- Not run: Opus schema mode; the 40 hand-built unplaceable addresses (`data/cases/v03/unplaceable.jsonl`).
+
 ## 4. Claims withdrawn or corrected
 
 | Earlier claim | Now | Why / evidence |
@@ -438,7 +452,7 @@ A deterministic check marks an element *stated* if its value occurs in the input
 | No-street effect "about half size". | Halved for Opus, Haiku, Fable; **Sonnet keeps most** (+41 vs +45, first run against first run). | Independent review. |
 | Pooled effect +26 (models with headroom). | **+16 [+8, +23] over all 13** other-lab models (Llama and LongCat included), prediction interval −14 to +46 (pure-Python t quantiles, `641a26f`). | Independent review (selection filter). |
 | MiMo's 0.8 cutoff matches or beats the cautious prompt, so a cutoff can be an alternative. | Holds only on the data it was tuned on. On a held-out split by country, **0 of 5** tuned cutoffs held up. Advice now: **do not rely on a confidence cutoff; record provenance.** | Held-out test, PR #8 `c5b119f`. |
-| Claude answers 28,024; total 51,136. | **31,800 Claude; 60,276 total** (incl. pilot, signal test, ablations, Claude V2, Gemini V2 and no-street; 59,196 before those runs). The gazetteer and abstain baselines had been counted as Claude. | Independent review, `074292a`. |
+| Claude answers 28,024; total 51,136. | **32,526 Claude; 61,110 total** (incl. pilot, signal test, ablations, V2, Gemini no-street, v0.3i; 59,196 before the 4 Dec runs). The committed `macros.tex` at `ceb2437` still says 60,384 / 31,800: it was not regenerated after the v0.3i data; a fresh run of `paper_data.py` gives 61,110 / 32,526 (726 = 4 × 108 schema + 6 × 49 no-town answers). The gazetteer and abstain baselines had been counted as Claude. | Independent review, `074292a`. |
 | Paper framed as a general LLM finding. | **Reframed around provenance.** Title: "Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring" (`aa7ce04`; briefly "…Makes Claude Models Fill…"). Limitations adds "The design rests on Claude", statistical scope, the gazetteer baseline and prompt dependence. | PR #8. |
 | The guessing might be caused by any extra field, or by models thinking empty values are not allowed. | **Mostly neither.** Empty allowed: confidence still adds +26 to +80 (Claude), +19 to +28 (others). Length field: at most +12 (vs +32 for the score on Haiku), so not fully neutral. | v0.3h ablations. |
 | Group label "Closed frontier models". | **"Closed-weight models"** (the group holds Flash, Flash-Lite, Luna and Spark tiers). Grouping unchanged. | Independent review. |
@@ -447,10 +461,11 @@ A deterministic check marks an element *stated* if its value occurs in the input
 
 | Item | State | What lands where |
 |---|---|---|
-| Gemini 3.5 Flash-Lite: reason, conf-or-null and rewording cells; real-address V2; other-language street; no-street cautious | **Not in the frozen paper.** V2 confidence and the no-street control landed 4 Dec (`4333633`); the no-street cautious run stopped at 102 of 108 when the key expired. | "--" in the §3.2, §3.3 and §3.10 tables. |
+| Gemini 3.5 Flash-Lite: reason, conf-or-null and rewording cells; real-address V2; other-language street | **Not run.** V2 confidence and the full no-street control (incl. cautious, `fb88582`) landed 4 Dec. | "--" in the §3.2, §3.3 and §3.10 tables. |
 | Street control on GPT-6 Luna, DeepSeek, Hy4 | Offered (cheap on Go), **awaiting Ashwin**. Not started. | Would remove the street caveat for those models. |
 | Extra Go models (GPT-5.6 Luna, DeepSeek V4 Pro, GLM 5.3, MiMo V2.6 Pro) | Offered, **awaiting Ashwin**. Not started. | Version / size comparisons. |
-| Older Claude ladder (Haiku 4.5, Sonnet 4.6, Opus 4.6, ≈$15) and local gpt-oss 20B, Mistral Small 24B | Proposed in the gap analysis; **not approved or run**. Anthropic credit (≈$2.70 left, unverified) does not cover the ladder. | — |
+| Opus 5.5 schema mode; `data/cases/v03/unplaceable.jsonl` (40 hand-built realistic unplaceable legacy addresses) | Committed, **not run** (Anthropic budget exhausted). | §3.12. |
+| Older Claude ladder (Haiku 4.5, Sonnet 4.6, Opus 4.6, ≈$15) and local gpt-oss 20B, Mistral Small 24B | Proposed in the gap analysis; **not approved or run**. Anthropic budget (≈$0.55 left under the $99 monthly limit, unverified) does not cover the ladder. | — |
 | arXiv preprint | Bundle ready (`scripts/arxiv_pack.sh`, cs.CL + cs.AI, CC BY 4.0); not tested on arXiv's TeX Live 2025. **Needs an endorser** (institutional email no longer auto-endorses since Jan 2026); template email in `paper/SUBMISSION.md`. | Ashwin. |
 | FinNLP 2027 | Recommended venue (direct submission, long paper, 8 pages, ACL template; with ACL 2027, Kyoto, 17–22 Aug 2027). **Dates still not published** (search 3 Dec). The committed `paper/main.pdf` is now the preprint build (15 pages, Limitations and References on page 9); the paper thread reports the ACL review body kept within 8 pages in `641a26f` (not rebuilt here: no TeX in this container). | Build review mode and count; watch the CFP. |
 | Prevalence data | Practitioner counting script (PR #1, aggregate-only) not run on the real GeoNames file (sandbox blocks download.geonames.org); not merged into PR #4. | Ashwin / practitioners. |
@@ -470,11 +485,12 @@ A deterministic check marks an element *stated* if its value occurs in the input
 | Street control, Fable 5.2 | 864 | $8.76 |
 | Claude ablations (empty allowed, length): Haiku, Sonnet, Opus 5.5 ×3 runs via Batch API; Fable 5.2 ×1 | in the 31,800 Claude total | **$9.16** (Haiku 0.12, Sonnet 2.04, Opus 3.71, Fable 3.29) |
 | Claude 5.5 V2 prompt (v2-obj, v2-conf), invented towns, one run (4 Dec) | 648 | **$1.43** |
-| Gemini 3.5 Flash-Lite | 1,296 | free tier |
+| v0.3i: schema mode (Haiku, Sonnet) + town line removed (Opus, Sonnet, Haiku), one run (4 Dec) | 726 | **$1.14** |
+| Gemini 3.5 Flash-Lite | 1,404 | free tier |
 | OpenCode Go, 9 models incl. LongCat 2.5 | 12,960 committed | $10/month Go subscription; month at 35% after Muse (Grok test alone took 11 points) |
 | Qwen3 14B + Gemma 4 12B; Llama 3.1 8B | 9,480; 4,740 (incl. street control, ablations, V2) | local, free |
 
-Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day, leaving ≈$13; then $9.16 on the ablations and $1.43 on Claude V2 ($10.59 in all, within Ashwin's $11.50 cap), so **≈$2.70 left (paper thread's figure, unverified against the console)**. Mythos test: $0 (rejected).
+Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day, leaving ≈$13; then $9.16 on the ablations and $1.43 on Claude V2 ($10.59 in all, within Ashwin's $11.50 cap), then $1.14 on v0.3i (≈$11.73 since the approval). **≈$0.55 left under the $99 monthly API limit; all paid runs stopped** (paper thread's figures, unverified against the console). Earlier estimate: ≈$2.70 left after V2 (paper thread's figure, unverified against the console)**. Mythos test: $0 (rejected).
 
 ## 7. Decisions on record
 
