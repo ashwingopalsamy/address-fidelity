@@ -1089,6 +1089,15 @@ for m, l in INV_ALL:
         newmac(f"d{tag}{l}", sg(100 * stat(inv_ids), 0)); newmac(f"d{tag}Lo{l}", sg(100 * lo, 0)); newmac(f"d{tag}Hi{l}", sg(100 * hi, 0))
         newmac(f"p{tag}{l}", pfmt(cluster_perm_p(inv_ids, dof, icountry)))
 
+_ceo = []
+for m, l in INV_ALL:
+    if l in ("Opus", "Sonnet", "Haiku", "Fable"):
+        continue
+    ra, rb = inv_runs(m, "obj-empty"), inv_runs(m, "conf-empty")
+    if ra and rb:
+        _ceo.append(round(100 * sum(fill_frac(rb, i) - fill_frac(ra, i) for i in inv_ids) / len(inv_ids)))
+if _ceo:
+    newmac("dConfEmptyOtherMin", sg(min(_ceo), 0)); newmac("dConfEmptyOtherMax", sg(max(_ceo), 0)); newmac("nConfEmptyOther", str(len(_ceo)))
 
 # -- 4. real addresses (no postcode): confidence minus objects and confidence minus bare, wrong-country rate
 real_obj_p, real_cb_p = {}, {}
