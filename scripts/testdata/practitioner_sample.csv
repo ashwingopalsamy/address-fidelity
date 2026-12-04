@@ -1,0 +1,13 @@
+lines,town,ctry,segment
+"Hans Muster|Hauptstrasse 5|8001 Zuerich|Switzerland",Zuerich,CH,inbound
+"J Smith|12 High Street|Richmond",Richmond,GB,inbound
+"J Doe|55 Main St|Richmond VA",Richmond,,inbound
+"Acme Trading|Flat 3|Quorlenwick Heights",Quorlenwick,GB,outbound
+"株式会社テスト|東京都千代田区1-1",,,outbound
+"M Garcia|Calle Mayor 4|28013 Madrid|ES",,,outbound
+"R Dupont|3 rue Victor Hugo|75001 Paris|FRA",Paris,FR,inbound
+"B Jones|1 Park Lane|Springfield",Springfield,US,retail
+"K Nowak|ul. Dluga 1|00-001 Warszawa|Poland",Warszawa,DE,retail
+"L Rossi|Via Roma 10|00100 Roma",,IT,retail
+"Very Long Company Name International Holdings Limited|Building 12 Industrial Estate West Wing Level 4|Business Park Road Number Seven|Springfield|Northern District",,,corporate
+"A Person|Unknown Street 9",,,corporate
