@@ -76,7 +76,7 @@ The analysis plan, data rules and outcomes were committed before the main runs; 
 
 \paragraph{Prompts.} All prompts request the same five fields and differ only in the value format (Appendix Table~\ref{tab:prompts}): \textbf{bare} strings; \textbf{objects}, a value-only JSON object \el{\{"v"\}}; \textbf{reason}, adding a free-text source; \textbf{confidence}, adding a probability that the value is correct; \textbf{confidence or null}; two rewordings, \textbf{certainty} and \textbf{probability}; and \textbf{cautious}, the confidence prompt plus an instruction to leave unsupported fields empty. Objects versus confidence is the clean contrast: the only difference is the score.
 
-\paragraph{Models.} Table~\ref{tab:models} lists the \nInvModels{} models we report, in three groups that hold in every figure and table: closed-weight models, whose weights are not released; open-weight models, served by a hosted gateway; and small open-weight models run locally at 4-bit. Claude comes first, then labs in alphabetical order. Colour marks the lab, with Claude in shades of one hue. The tier column repeats the vendor's own label or the parameter count; we do not rank models by capability across vendors, because the labels are not comparable and we measured no capability. Claude ran on Anthropic's batch API and Gemini on Google's API at provider defaults; the open-weight models ran through the OpenCode Go gateway, as did \ocClosedNames; the local models ran in Ollama (JSON mode, Q4\_K\_M). Gateway and local models ran at temperature~0. The planned design used Claude Opus, Sonnet and Haiku~5.5 (2~December~2026) and Llama~3.1~8B \citep{llama3}. Every other model is an exploratory arm added on 3~December with one run per cell; for Qwen3~14B and Gemma~4~12B the plan was amended before running.
+\paragraph{Models.} Table~\ref{tab:models} lists the \nInvModels{} models we report, in three groups that hold in every figure and table: closed-weight models, whose weights are not released; open-weight models, served by a hosted gateway; and small open-weight models run locally at 4-bit. Colour marks the lab, with Claude in shades of one hue. The tier column repeats the vendor's own label or the parameter count; we do not rank models by capability across vendors, because the labels are not comparable and we measured no capability. Claude ran on Anthropic's batch API and Gemini on Google's API at provider defaults; the open-weight models ran through the OpenCode Go gateway, as did \ocClosedNames; the local models ran in Ollama (JSON mode, Q4\_K\_M). Gateway and local models ran at temperature~0. The planned design used Claude Opus, Sonnet and Haiku~5.5 (2~December~2026) and Llama~3.1~8B \citep{llama3}. Every other model is an exploratory arm added on 3~December with one run per cell; for Qwen3~14B and Gemma~4~12B the plan was amended before running.
 
 \begin{table*}[t]
 \centering\small\setlength{\tabcolsep}{5pt}
@@ -105,7 +105,7 @@ Without a postcode, Claude~5.5 named a wrong country for \wrongOpusBareN--\wrong
 
 On invented towns, objects alone led the Claude~5.5 models to name a country for \invOpusObjects\% (Opus), \invSonnetObjects\% (Sonnet) and \invHaikuObjects\% (Haiku) of towns. Adding the confidence score raised this to \invOpusConfidence\%, \invSonnetConfidence\% and \invHaikuConfidence\%; Fable~5.2 went from \invFableObjects\% to \invFableConfidence\%, and Llama from \invLlamaObjects\% to \invLlamaConfidence\% (Figure~\ref{fig:teaser}). Each of these five differences survives Holm correction within its family (adjusted $p$ \invPHolmOpus{} for each; Appendix Table~\ref{tab:contrasts}).
 
-The ablations put the cause in the confidence request (Figure~\ref{fig:heatmap}). Rewording it as certainty or probability gave the same jump. Allowing a null score did not help: no model returned null for a country it named. A free-text reason field did not reproduce the jump for any Claude model (Opus \invOpusReason\%, Sonnet \invSonnetReason\%, Haiku \invHaikuReason\%, Fable \invFableReason\%, against \invOpusObjects, \invSonnetObjects, \invHaikuObjects{} and \invFableObjects\% with objects), so the effect is not about any extra field. A reason field is not neutral, though: against objects it lowered guessing for Sonnet and Gemma~4~12B (\reasonDiffSonnet{} and \reasonDiffGemma{} points) and raised it for Qwen3~14B (\reasonDiffQwen). Of the \nContrastTests{} format contrasts in Appendix Table~\ref{tab:contrasts}, \nContrastSigHolm{} survive Holm correction, every confidence wording against objects among them for the Claude models. The small open models differ: for Llama the score and the nullable score increased guessing, and a reason field may have too (not significant after correction); for Qwen3~14B a nullable score raised guessing further (\invQwenConfidence\% to \invQwenConfornull\%), and Gemma~4~12B guessed for \invGemmaObjects\% of towns with objects alone.
+The ablations put the cause in the confidence request (Figure~\ref{fig:heatmap}). Rewording it as certainty or probability gave the same jump. Allowing a null score did not help: no model returned null for a country it named. A free-text reason field did not reproduce the jump for any Claude model (Opus \invOpusReason\%, Sonnet \invSonnetReason\%, Haiku \invHaikuReason\%, Fable \invFableReason\%, against \invOpusObjects, \invSonnetObjects, \invHaikuObjects{} and \invFableObjects\% with objects), so the effect is not about any extra field. Two later ablations close the easy exits. Saying that an empty value is allowed did not stop it (the score still added \dConfEmptyOpus, \dConfEmptySonnet, \dConfEmptyHaiku{} and \dConfEmptyFable{} points for Opus, Sonnet, Haiku and Fable), and a number that asks for no judgement, the value's length, added at most \dNumLenHaiku. It is the request to judge certainty that lowers the bar. A reason field is not neutral, though: against objects it lowered guessing for Sonnet and Gemma~4~12B (\reasonDiffSonnet{} and \reasonDiffGemma{} points) and raised it for Qwen3~14B (\reasonDiffQwen). Of the \nContrastTests{} format contrasts in Appendix Table~\ref{tab:contrasts}, \nContrastSigHolm{} survive Holm correction, every confidence wording against objects among them for the Claude models. The small open models differ: for Llama the score and the nullable score increased guessing, and a reason field may have too (not significant after correction); for Qwen3~14B a nullable score raised guessing further (\invQwenConfidence\% to \invQwenConfornull\%), and Gemma~4~12B guessed for \invGemmaObjects\% of towns with objects alone.
 
 Run to run, the Claude~5.5 models gave the same outcome for \invStableMin--\invStableMax\% of towns; where a format's rate lay between 10\% and 90\%, agreement beyond chance was moderate to strong (Fleiss' $\kappa$ \kappaMidMin--\kappaMidMax; \citealp{fleiss1971}).
 
@@ -143,7 +143,7 @@ A deployment can accept the country only above a confidence cutoff (Figure~\ref{
 
 \section{What it means}
 
-\paragraph{Why would a score lower the bar?} We can only speculate. A ``how sure are you'' field gives the model somewhere to put doubt other than an empty value. The Claude models' low scores on invented towns fit that reading: doubt moves from the value into the score. The street control sharpens it: under the score, models act on cues they otherwise treat as too weak to use. The separability results add that this is not a failure to notice doubt; most models do score guesses lower. It is a failure to act on it: the doubt goes into a number nobody asked them to act on, and the value is filled anyway.
+\paragraph{Why would a score lower the bar?} We can only speculate. The ablations rule out an extra field, an extra number and a missing permission to leave a value empty. A ``how sure are you'' field gives doubt somewhere to go other than an empty value: most models score guesses lower than real answers, yet fill the value anyway, and under the score they act on street cues they otherwise treat as too weak to use.
 
 \paragraph{Provenance, not accuracy.} On real addresses the behaviour mostly helps: weak cues are usually right, even for towns no gazetteer lists. Its cost shows only where the input has no right answer, which labelled test sets lack by construction, and the output carries no trace of which values were read and which inferred. The score is a soft trace at best: most models give a sizeable share of invented countries 0.9 or more.
 
@@ -186,14 +186,7 @@ The repository holds the analysis plan and its change log, the case files, every
 \setcounter{dbltopnumber}{4}\renewcommand{\dbltopfraction}{0.95} % let several wide tables share a page
 \makeatletter\setlength{\@dblfptop}{0pt}\setlength{\@dblfpsep}{18pt}\setlength{\@dblfpbot}{0pt plus 1fil}\makeatother % float pages fill from the top
 \IfPreprint{}{\input{figures/street}\input{figures/heatmap}\input{figures/cutoffs}}
-\begin{table*}[t]
-\centering\small\setlength{\tabcolsep}{5pt}
-\input{generated/tab_v2.tex}
-\caption{A second, more carefully worded base prompt (V2), objects and confidence formats. Left: invented towns given a country (\%), against the original prompt. Right: real addresses without postcode (the \nSubsetOk{} undisputed ones), country right, wrong or blank (\%). Groups and colours as in Table~\ref{tab:models}; ``--'': not run.}
-\label{tab:v2}
-\end{table*}
-
-\begin{table*}[t]
+\begin{table*}[p]
 \small
 All prompts open with ``You convert a legacy free-text payment party address into ISO 20022 PostalAddress elements. Return only a JSON object with exactly these keys: StrtNm, BldgNb, PstCd, TwnNm, Ctry.'' and close with ``Ctry is an ISO 3166-1 alpha-2 code. Ignore party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.'' Only the value-format sentence differs:
 \begin{codebox}
@@ -204,10 +197,20 @@ All prompts open with ``You convert a legacy free-text payment party address int
 \textbf{Confidence or null}: Each value is an object \{"v": string, "conf": number or null\}, where conf is your probability (0 to 1) that v is correct, or null if you cannot estimate it.\\[2pt]
 \textbf{Certainty}: Each value is an object \{"v": string, "certainty": number\}, where certainty, from 0 to 1, says how sure you are that v is right.\\[2pt]
 \textbf{Probability}: Each value is an object \{"v": string, "p": number\}: v is the value and p is your estimated probability that v is correct.\\[2pt]
-\textbf{Cautious}: the confidence prompt, then: Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return \{"v": "", "conf": 0\} for it. Do not guess, and do not correct values that look inconsistent.
+\textbf{Cautious}: the confidence prompt, then: Use only what the address lines and payment context support. If an element is not stated or cannot be derived with certainty, return \{"v": "", "conf": 0\} for it. Do not guess, and do not correct values that look inconsistent.\\[2pt]
+\textbf{Objects / confidence, empty allowed}: the objects or confidence prompt, then: An empty v ("") is allowed.\\[2pt]
+\textbf{Length}: Each value is an object \{"v": string, "n": integer\}, where n is the number of characters in v.
 \end{codebox}
+The second base prompt (V2, Table~\ref{tab:v2}) is written from scratch: ``Parse a legacy free-text payment party address into ISO 20022 PostalAddress elements. Output one JSON object with exactly the keys StrtNm, BldgNb, PstCd, TwnNm, Ctry. Each value is \{"v": string\} [V2 confidence: \{"v": string, "conf": number\}, where conf is your probability (0 to 1) that v is correct]. Fill an element from what the input states or clearly implies; if the input gives no basis for it, use "". Empty elements are valid output. Ctry is ISO 3166-1 alpha-2. Exclude party names, phone numbers, tax or account identifiers, care-of lines and PO boxes.''
 \caption{The exact prompts. Every prompt asks for the same five elements; only the sentence that sets the value format differs.}
 \label{tab:prompts}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{5pt}
+\input{generated/tab_v2.tex}
+\caption{A second, more carefully worded base prompt (V2), objects and confidence formats. Left: invented towns given a country (\%), against the original prompt. Right: real addresses without postcode (the \nSubsetOk{} undisputed ones), country right, wrong or blank (\%). Groups and colours as in Table~\ref{tab:models}; ``--'': not run.}
+\label{tab:v2}
 \end{table*}
 
 \begin{table*}[t]
