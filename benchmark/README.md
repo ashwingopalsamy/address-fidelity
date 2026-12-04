@@ -1,6 +1,6 @@
 # Invented-town benchmark for unsupported inference in address structuring
 
-Companion to the paper "Inferred, Not Stated: A Confidence Field Makes Claude Models Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring" (`paper/main.tex`).
+Companion to the paper "Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring" (`paper/main.tex`).
 
 ## What it measures
 
@@ -92,7 +92,7 @@ Code (`score.py`): MIT, see the repository `LICENSE`. Data: the invented towns a
 ```
 @misc{gopalsamy2026inferred,
   author = {Gopalsamy, Ashwin},
-  title  = {Inferred, Not Stated: A Confidence Field Makes Claude Models Fill Country Fields Their Input Does Not Support in {ISO}~20022 Address Structuring},
+  title  = {Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in {ISO}~20022 Address Structuring},
   year   = {2026},
   note   = {Benchmark release; URL and DOI to be added}
 }
