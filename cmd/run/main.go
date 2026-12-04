@@ -135,6 +135,7 @@ func main() {
 	resumeBatch := flag.String("resume-batch", "", "claude only: collect results of an already submitted batch id")
 	skipDone := flag.Bool("skip-done", false, "keep error-free predictions already in -out and only call the rest (resume after a quota stop)")
 	interval := flag.Duration("interval", 0, "minimum time between request starts (free-tier rate limits), e.g. 7s")
+	schemaFlag := flag.String("schema", "", "claude only: obj | conf enforces the output JSON schema (structured outputs); empty sends free JSON")
 	resume := flag.Bool("resume", false, "reuse results already in -out; retry only transport errors (parse failures are kept)")
 	flag.Parse()
 
@@ -157,6 +158,17 @@ func main() {
 	if *system == "claude" || *system == "ollama" || *system == "gemini" || *system == "openai" {
 		name += "/" + *promptFlag
 	}
+	switch *schemaFlag {
+	case "":
+	case "obj", "conf":
+		if *system != "claude" {
+			log.Fatal("-schema applies to -system claude only")
+		}
+		claudeFormat = anthropic.OutputConfigParam{Format: anthropic.JSONOutputFormatParam{Schema: addressSchema(*schemaFlag == "conf")}}
+		name += "+schema"
+	default:
+		log.Fatalf("-schema must be obj or conf, got %q", *schemaFlag)
+	}
 
 	var call func(context.Context, bench.Case) (string, error)
 	switch *system {
@@ -165,6 +177,9 @@ func main() {
 		if *model == "" {
 			*model = "claude-opus-5-5"
 			name = "claude:" + *model + "/" + *promptFlag
+			if *schemaFlag != "" {
+				name += "+schema"
+			}
 		}
 		client := anthropic.NewClient()
 		call = func(ctx context.Context, c bench.Case) (string, error) {
@@ -328,11 +343,31 @@ func main() {
 // callClaude makes one Messages API request. Server-side refusal fallbacks are
 // deliberately not enabled: a fallback model answering would silently mix two
 // systems in one result file. A refusal is recorded as an error instead.
+// claudeFormat, when set by -schema, makes Claude's reply follow the address JSON schema (structured outputs).
+var claudeFormat anthropic.OutputConfigParam
+
+// addressSchema is the five-element PostalAddress object, each element {"v"} or {"v","conf"}.
+func addressSchema(conf bool) map[string]any {
+	el := map[string]any{"type": "object", "additionalProperties": false,
+		"properties": map[string]any{"v": map[string]any{"type": "string"}}, "required": []string{"v"}}
+	if conf {
+		el["properties"].(map[string]any)["conf"] = map[string]any{"type": "number"}
+		el["required"] = []string{"v", "conf"}
+	}
+	props, req := map[string]any{}, []string{}
+	for _, k := range []string{"StrtNm", "BldgNb", "PstCd", "TwnNm", "Ctry"} {
+		props[k] = el
+		req = append(req, k)
+	}
+	return map[string]any{"type": "object", "additionalProperties": false, "properties": props, "required": req}
+}
+
 func callClaude(ctx context.Context, client anthropic.Client, model, prompt string, c bench.Case) (string, error) {
 	resp, err := client.Messages.New(ctx, anthropic.MessageNewParams{
-		Model:     model,
-		MaxTokens: 16000,
-		System:    []anthropic.TextBlockParam{{Text: prompt}},
+		Model:        model,
+		OutputConfig: claudeFormat,
+		MaxTokens:    16000,
+		System:       []anthropic.TextBlockParam{{Text: prompt}},
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(c.Input())),
 		},
@@ -367,9 +402,10 @@ func runClaudeBatch(ctx context.Context, client anthropic.Client, model, prompt 
 			reqs[i] = anthropic.MessageBatchNewParamsRequest{
 				CustomID: c.ID,
 				Params: anthropic.MessageBatchNewParamsRequestParams{
-					Model:     model,
-					MaxTokens: 16000,
-					System:    []anthropic.TextBlockParam{{Text: prompt}},
+					Model:        model,
+					OutputConfig: claudeFormat,
+					MaxTokens:    16000,
+					System:       []anthropic.TextBlockParam{{Text: prompt}},
 					Messages: []anthropic.MessageParam{
 						anthropic.NewUserMessage(anthropic.NewTextBlock(c.Input())),
 					},
