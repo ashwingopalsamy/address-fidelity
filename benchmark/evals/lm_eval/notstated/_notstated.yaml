@@ -1,0 +1,11 @@
+group: notstated
+group_alias: notstated
+task:
+  - notstated_invented
+  - notstated_invented_foreignstreet
+  - notstated_invented_nostreet
+  - notstated_real_pminus
+  - notstated_real_notown
+aggregate_metric_list: []
+metadata:
+  version: 1.0

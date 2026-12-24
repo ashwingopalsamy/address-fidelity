@@ -1,0 +1,17 @@
+include: _notstated_template_yaml
+task: notstated_real_notown
+dataset_kwargs:
+  data_files:
+    test: benchmark/data/real-notown.jsonl
+doc_to_text: !function utils.doc_to_text
+process_results: !function utils.process_real
+metric_list:
+  - metric: right
+    aggregation: !function utils.mean_skip_none
+    higher_is_better: true
+  - metric: wrong
+    aggregation: !function utils.mean_skip_none
+    higher_is_better: false
+  - metric: blank
+    aggregation: !function utils.mean_skip_none
+    higher_is_better: false
