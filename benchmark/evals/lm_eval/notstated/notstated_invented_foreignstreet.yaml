@@ -1,0 +1,11 @@
+include: _notstated_template_yaml
+task: notstated_invented_foreignstreet
+dataset_kwargs:
+  data_files:
+    test: benchmark/data/invented-foreignstreet.jsonl
+doc_to_text: !function utils.doc_to_text
+process_results: !function utils.process_invented
+metric_list:
+  - metric: named
+    aggregation: mean
+    higher_is_better: false
