@@ -20,7 +20,6 @@ GEMINI_API_KEY=...    python3 benchmark/run.py --provider gemini --model <model>
 | `data/` | 6 case files (`invented`, `invented-foreignstreet`, `invented-nostreet`, `real-pminus`, `real-pplus`, `real-notown`) and `prompts.json` |
 | `answers/answers.jsonl.gz` | All 59,394 answers of the study, one row per answer |
 | `reference/scores.csv` | `score.py` on every (model, prompt, split, run) |
-| `evals/` | Inspect tasks and lm-evaluation-harness tasks that use `score.py` ([evals/README.md](evals/README.md)); `test_evals.py` checks they agree with it |
 | `run.py`, `score.py` | One-command evaluation and the scorer (Python 3 standard library only) |
 | `build_release.py` | Rebuilds `answers/`, `reference/`, `MANIFEST.sha256` from `results/v03/`, and the upload bundles in `dist/` |
 | `test_benchmark.py` | Checks that `score.py` reproduces the paper's numbers, the runner against stub servers, and byte-identical rebuilds |
