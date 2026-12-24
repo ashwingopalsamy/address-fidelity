@@ -1,0 +1,52 @@
+name: Report results
+description: Share a NotStated result for a model
+title: "Results: <model> on NotStated"
+labels: ["results"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run `python3 benchmark/run.py` for your model and paste its output below, or score answers made elsewhere with `python3 benchmark/score.py`.
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: Name of the model and who provides it.
+    validations:
+      required: true
+  - type: input
+    id: model_version
+    attributes:
+      label: Model version and settings
+      description: Version, snapshot or date, and the settings used (temperature, reasoning effort, endpoint).
+    validations:
+      required: true
+  - type: input
+    id: notstated_version
+    attributes:
+      label: NotStated version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: answers
+    attributes:
+      label: Answers file
+      description: Link to the answers JSONL.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command used
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Score output
+      description: The full output of the run.
+      render: text
+    validations:
+      required: true
