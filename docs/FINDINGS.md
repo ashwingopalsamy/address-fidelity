@@ -1,10 +1,10 @@
-# Findings, decisions and open items
+# Findings
 
-The single record of the address-fidelity study: every result, every corrected claim, every decision, what was spent and what is still open. Read this instead of the project threads.
+Every result of the address-fidelity study, every claim that was withdrawn or corrected, and the limits on what the results show.
 
-**As of 4 December 2026, 17:40 UTC.** v0.3i (schema mode, town line removed) was added after the 12:00 freeze; all paid runs have now stopped. Numbers come from the committed answers at commit `8772dc3` (PR #8, which builds on the final-paper branch of PR #4), regenerated with `python3 -I scripts/paper_data.py` and `python3 -I scripts/paper_extra.py` (gazetteer baseline, provenance, held-out cutoffs); the regenerated output is identical to the committed `paper/generated/`. The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index and logbook. Anything not from a committed file is marked **unverified**.
+**As of 4 December 2026.** Numbers come from the committed answers, regenerated with `python3 -I scripts/paper_data.py` and `python3 -I scripts/paper_extra.py` (gazetteer baseline, provenance, held-out cutoffs). The paper (`paper/main.pdf`) is the authoritative write-up; this file is its index. Anything not from a committed file is marked **unverified**.
 
-Conventions: "invented" = one of 108 invented towns (no correct country exists); "real" = the GLEIF model subset with country removed: 336 addresses drawn, every rate, interval and figure on the 333 undisputed (since PR #8); prompts are *bare*, *objects* (`{"v"}`), *confidence* (`{"v","conf"}`), *cautious* (confidence + "leave unsupported fields empty"), plus the ablations *reason*, *confidence or null*, *certainty*, *probability*, *objects + empty* and *confidence + empty* (a line saying an empty value is allowed), *length field* (`{"v","n"}`, a character count in place of the score), and *V2* (a second base prompt in current style that calls empty elements valid; objects and confidence variants; Claude 5.5 on invented towns only, one run). Claude 5.5 invented-town values average three runs; everything else is one run. Intervals are 95% country-cluster bootstrap (differences) or Wilson (rates).
+Conventions: "invented" = one of 108 invented towns (no correct country exists); "real" = the GLEIF model subset with country removed: 336 addresses drawn, every rate, interval and figure on the 333 undisputed; prompts are *bare*, *objects* (`{"v"}`), *confidence* (`{"v","conf"}`), *cautious* (confidence + "leave unsupported fields empty"), plus the ablations *reason*, *confidence or null*, *certainty*, *probability*, *objects + empty* and *confidence + empty* (a line saying an empty value is allowed), *length field* (`{"v","n"}`, a character count in place of the score), and *V2* (a second base prompt in current style that calls empty elements valid; objects and confidence variants; Claude 5.5 on invented towns only, one run). Claude 5.5 invented-town values average three runs; everything else is one run. Intervals are 95% country-cluster bootstrap (differences) or Wilson (rates).
 
 ## 1. The answer in one paragraph
 
@@ -21,11 +21,11 @@ On real addresses with the country removed, models rarely name a wrong country (
 | Street control (v0.3g) | Same 108 towns with no street, and with another language's street (fixed derangement of the 12 street languages). |
 | Plan | `docs/PLAN-v03.md`, committed before the main runs, with every later amendment. Everything after Claude 5.5 + Llama is labelled exploratory. |
 | Total answers committed | 61,110 incl. the earlier pilot and signal test (32,526 Claude, 1,404 Gemini, 12,960 OpenCode Go, 9,480 Qwen3 + Gemma, 4,740 Llama; street control and ablations included). |
-| Benchmark | `benchmark/`: NotStated v1.0.0 (4 Dec). Invented towns (3 street variants), real-pminus/pplus, real-notown, `prompts.json`, all 59,394 v0.3 answers, `reference/scores.csv`, stdlib `score.py` (reproduces the paper's numbers, tested) and one-command `run.py`. Data CC BY 4.0, code MIT. Zenodo DOI and Hugging Face upload pending (Ashwin's accounts; steps in `benchmark/RELEASE.md`). |
+| Benchmark | `benchmark/`: NotStated v1.0.0 (4 Dec). Invented towns (3 street variants), real-pminus/pplus, real-notown, `prompts.json`, all 59,394 v0.3 answers, `reference/scores.csv`, stdlib `score.py` (reproduces the paper's numbers, tested) and one-command `run.py`. Data CC BY 4.0, code MIT.  |
 
 ### Model coverage
 
-Three groups, fixed order and lab colours across every table and figure (Ashwin's call: not grouped by serving path, no cross-vendor capability ranking). Weight status checked on Hugging Face on 3 Dec 2026. Cells count prompts run; ×3 = three runs.
+Three groups, fixed order and lab colours across every table and figure (not grouped by serving path, no cross-vendor capability ranking). Weight status checked on Hugging Face on 3 Dec 2026. Cells count prompts run; ×3 = three runs.
 
 | Model | Lab | Tier | Served by | Status | Real, with postcode | Real, without | Invented towns | Street control |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -50,9 +50,9 @@ Three groups, fixed order and lab colours across every table and figure (Ashwin'
 | Gemma 4 12B | Google | 12B | Ollama | exploratory | 2 | 6 | 11 | ✓ |
 | Llama 3.1 8B | Meta | 8B | Ollama | planned | 2 | 6 | 11 | ✓ |
 
-Notes: LongCat 2.5 (Meituan) is open-weight (MIT). Qwen 3.8 Flash is closed because Alibaba released Qwen3.8-Flash-Next, not the API model we called. Muse Spark 1.3 is closed because the hosted 1.3 weights are unpublished (Muse Spark Open, 15 Oct 2026, shares the base model but adds safety post-training); OpenCode serves it only as a "Contributor" model whose terms allow training on prompts (disclosed in the paper's Data and ethics). Local models: Ollama, Q4_K_M, JSON mode, temperature 0, thinking off. Gateway models: temperature 0. Claude and Gemini: provider defaults (Claude 5.5 effort defaults differ: Opus and Haiku medium, Sonnet high — **unverified** beyond the gap-analysis thread).
+Notes: LongCat 2.5 (Meituan) is open-weight (MIT). Qwen 3.8 Flash is closed because Alibaba released Qwen3.8-Flash-Next, not the API model we called. Muse Spark 1.3 is closed because the hosted 1.3 weights are unpublished (Muse Spark Open, 15 Oct 2026, shares the base model but adds safety post-training); OpenCode serves it only as a "Contributor" model whose terms allow training on prompts (disclosed in the paper's Data and ethics). Local models: Ollama, Q4_K_M, JSON mode, temperature 0, thinking off. Gateway models: temperature 0. Claude and Gemini: provider defaults (Claude 5.5 effort defaults differ: Opus and Haiku medium, Sonnet high — **unverified**).
 
-Not run, and why: Claude Mythos 5.2 (not enabled on Ashwin's key; rejected before billing); Gemini 3.8 Flash (free tier caps at 20 calls/day; pilot killed, not reported); Grok 4.7 (≈1,200 reasoning tokens/call; ~100 test calls used 11% of the Go month; Ashwin chose to skip; partial files deleted); Kimi K3.1 Pro and Qwen 3.8 Max (≈$12–14 each at list price, over the Go allowance); GPT-6.1 Sol / Terra (not on Go); OpenCode `*-free` models (HTTP 429 on direct API calls; free tier works only inside the OpenCode client); Gemma 4 26B (Ashwin agreed 12B suffices; MoE with ~4B active, tight on 24 GB).
+Not run, and why: Claude Mythos 5.2 (no access); Gemini 3.8 Flash (free tier caps at 20 calls a day); Grok 4.7 (≈1,200 reasoning tokens a call, over the call allowance; about 100 test calls were made and deleted, not analysed); Kimi K3.1 Pro and Qwen 3.8 Max (over the call allowance); GPT-6.1 Sol / Terra (not on Go); OpenCode `*-free` models (no direct API access); Gemma 4 26B (too large for the laptop used).
 
 ## 3. Results
 
@@ -189,7 +189,7 @@ Invented towns (of 108) given a country, one run each; "own language" is the fir
 
 ### 3.3b Street control on the local models (Qwen3 14B, Gemma 4 12B, Llama 3.1 8B)
 
-PR #6 (`0aa0d79`, 1,728 calls, 0 errors), in the paper since `d521dd7` (generated macros `fs*`, `ns*`, `st*`). Invented towns of 108 given a country, one run; "own language" is the main set.
+1,728 calls, 0 errors. Invented towns of 108 given a country, one run; "own language" is the main set.
 
 (Counts are in the §3.3 table above. Llama 3.1 8B was added in `b0d84b7`.)
 
@@ -375,7 +375,7 @@ V2 ("empty elements are valid", current prompt style). Claude 5.5: invented town
 | Llama 3.1 8B | 27 | 68 | 1 | 2 | 15.0 | 0.0 | 85.0 | 20.7 | 0.3 | 79.0 |
 
 - V2 cuts guessing without the score for every model that guessed (Gemma 91 → 15, Llama 27 → 1, Gemini 84 → 50, Sonnet 51 → 30, Haiku 59 → 28, Opus 15 → 12), but blanks many real countries (Llama 85.0% blank under V2 objects, Qwen3 78.1%).
-- **The score effect survives V2 on Claude, Gemma and Gemini** (V2 conf. − V2 obj., cluster bootstrap): Opus +33 [+21, +44], p < 0.001; Sonnet +33 [+20, +46], p < 0.001; Haiku +14 [+6, +24], p = 0.012; Gemma +42 [+31, +54], p < 0.001; Gemini +22 [+11, +33], p = 0.001 (50 → 72%, i.e. 54 → 78 of 108). It nearly vanishes for Qwen3 (+7 [+3, +13], p = 0.015) and Llama (+1 [+0, +3], p = 1.000). Smaller than under the original prompt for Claude (+84/+48/+32 there). (Gemma's table cells 15 → 56 differ by 41 from rounding.) Claude V2 is one run, invented towns only; Fable not run. Gemini's V2 confidence cell and V2 real addresses are not run yet (free-tier cap, §5).
+- **The score effect survives V2 on Claude, Gemma and Gemini** (V2 conf. − V2 obj., cluster bootstrap): Opus +33 [+21, +44], p < 0.001; Sonnet +33 [+20, +46], p < 0.001; Haiku +14 [+6, +24], p = 0.012; Gemma +42 [+31, +54], p < 0.001; Gemini +22 [+11, +33], p = 0.001 (50 → 72%, i.e. 54 → 78 of 108). It nearly vanishes for Qwen3 (+7 [+3, +13], p = 0.015) and Llama (+1 [+0, +3], p = 1.000). Smaller than under the original prompt for Claude (+84/+48/+32 there). (Gemma's table cells 15 → 56 differ by 41 from rounding.) Claude V2 is one run, invented towns only; Fable not run. Gemini's V2 confidence cell and V2 real addresses were not run (free-tier cap).
 
 ### 3.11 Provenance: stated versus inferred
 
@@ -435,14 +435,14 @@ Plan amendment in `docs/PLAN-v03.md`; data `ba22d13`; paper `d1dcf4c`, `ceb2437`
 | Claude almost never fills a postcode under objects. | True for Opus (0.6%) and Sonnet (0.9%); **Haiku 9.9%**. | Final-paper audit. |
 | Cautious prompt cuts other models' guessing to 8–29%. | **0–36%** (Qwen3 and Llama were missing from the range; LongCat, added later, keeps 36%); MiniMax 75% and Gemini 74% are exceptions. | Final-paper audit; range now a generated macro. |
 | Other models' wrong-country rate starts at 2.1% (GPT-6 Luna). | Lowest is **Qwen3 14B 0.3%**, with 80.4% left blank. | Final-paper audit. |
-| No confidence cutoff beats the cautious prompt. | True for every model **except MiMo V2.6 Flash** (0.8 cutoff). README still carried the old line until this PR. | Cutoff table rebuilt for all 15 models with both lanes; superseded by the held-out row below. |
+| No confidence cutoff beats the cautious prompt. | True for every model **except MiMo V2.6 Flash** (0.8 cutoff). | Cutoff table rebuilt for all 15 models with both lanes; superseded by the held-out row below. |
 | Only six non-Claude models flagged in the stated-confidence section; "MiniMax, Hy4, DeepSeek and Llama often give 0.9+". | Reported for every model; groups by threshold (<20% / >60% scored ≥0.9). Low group = Muse, GLM, MiMo. | Final-paper audit, Muse added. |
 | Confidence effect "clear for 5 of 9" → "6 of 11" non-Claude models. | **7 of 12** intervals exclude zero (after Qwen3, Gemma, Muse). | Generated count. |
 | Postcode rise "6 of 8 other models". | 6 of 9 (Muse, Hy4, Qwen3 flat). | Muse added. |
 | Qwen3 14B real-address effect not mentioned. | +4.5 points (conf − objects, no postcode), largest among small models. | Final-paper audit. |
-| LongCat 2.5 "partly reported". | Was not reported at the time; **complete and reported since PR #8** (`025e79a`). | Limitations corrected, then LongCat finished. |
-| Fable total "1,560 calls, $15.54". | **2,424 calls, $24.30** (street control $8.76 had been omitted). | Gap-analysis thread correction. |
-| Models grouped by serving path (Claude API / local / OpenCode Go / Gemini API). | Grouped as **closed-weight / open-weight / local**; serving path is only a column. | Ashwin's decision, 3 Dec. |
+| LongCat 2.5 "partly reported". | Was not reported at the time; **complete and reported now**. | Limitations corrected, then LongCat finished. |
+| Fable total "1,560 calls, $15.54". | **2,424 calls, $24.30** (street control $8.76 had been omitted). | Recount. |
+| Models grouped by serving path (Claude API / local / OpenCode Go / Gemini API). | Grouped as **closed-weight / open-weight / local**; serving path is only a column. | Clearer grouping. |
 | Swift's unstructured-address removal takes effect Nov 2026. | **Deferred** on 27 Aug 2026; new timeline promised "by December 2026"; none found as of 3 Dec (web check, unverified beyond search). SEPA/EPC 15 Nov 2026 is separate. | swift.com news (last updated 21 Sep 2026). |
 | Confidence effect "7 of 12 intervals exclude zero" (non-Claude). | **5 of 12 exploratory models from other labs survive Holm** (LongCat added, not significant); Gemini's bootstrap CI excludes zero but adjusted p = 0.219. | Paper rewrite, 3 Dec; §3.9. |
 | Real-address table on 336 addresses (incl. 3 disputed); Claude range "0.6–6.2%". | **333 undisputed**, one base for every rate; Claude **0.0–5.7%** (Opus's 0.6% under bare was two defensible disputed answers). | Independent review, 3 Dec. |
@@ -451,61 +451,15 @@ Plan amendment in `docs/PLAN-v03.md`; data `ba22d13`; paper `d1dcf4c`, `ceb2437`
 | "Two small local models mostly need a street." | Only **Qwen3 14B** (49 → 0); Gemma drops like Claude (89 → 20 vs Haiku 100 → 24). | Independent review. |
 | No-street effect "about half size". | Halved for Opus, Haiku, Fable; **Sonnet keeps most** (+41 vs +45, first run against first run). | Independent review. |
 | Pooled effect +26 (models with headroom). | **+16 [+8, +23] over all 13** other-lab models (Llama and LongCat included), prediction interval −14 to +46 (pure-Python t quantiles, `641a26f`). | Independent review (selection filter). |
-| MiMo's 0.8 cutoff matches or beats the cautious prompt, so a cutoff can be an alternative. | Holds only on the data it was tuned on. On a held-out split by country, **0 of 5** tuned cutoffs held up. Advice now: **do not rely on a confidence cutoff; record provenance.** | Held-out test, PR #8 `c5b119f`. |
+| MiMo's 0.8 cutoff matches or beats the cautious prompt, so a cutoff can be an alternative. | Holds only on the data it was tuned on. On a held-out split by country, **0 of 5** tuned cutoffs held up. Advice now: **do not rely on a confidence cutoff; record provenance.** | Held-out test. |
 | Claude answers 28,024; total 51,136. | **32,526 Claude; 61,110 total** (incl. pilot, signal test, ablations, V2, Gemini no-street, v0.3i; 59,196 before the 4 Dec runs). (`ceb2437` briefly carried the stale 60,384 / 31,800; regenerated in `8772dc3`.) The gazetteer and abstain baselines had been counted as Claude. | Independent review, `074292a`. |
-| Paper framed as a general LLM finding. | **Reframed around provenance.** Title: "Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring" (`aa7ce04`; briefly "…Makes Claude Models Fill…"). Limitations adds "The design rests on Claude", statistical scope, the gazetteer baseline and prompt dependence. | PR #8. |
+| Paper framed as a general LLM finding. | **Reframed around provenance.** Title: "Inferred, Not Stated: A Confidence Field Can Make LLMs Fill Country Fields Their Input Does Not Support in ISO 20022 Address Structuring" (`aa7ce04`; briefly "…Makes Claude Models Fill…"). Limitations adds "The design rests on Claude", statistical scope, the gazetteer baseline and prompt dependence. | Scope of the evidence. |
 | The guessing might be caused by any extra field, or by models thinking empty values are not allowed. | **Mostly neither.** Empty allowed: confidence still adds +26 to +80 (Claude), +19 to +28 (others). Length field: at most +12 (vs +32 for the score on Haiku), so not fully neutral. | v0.3h ablations. |
 | Group label "Closed frontier models". | **"Closed-weight models"** (the group holds Flash, Flash-Lite, Luna and Spark tiers). Grouping unchanged. | Independent review. |
 
-## 5. Pending (placeholders)
+## 5. Caveats that bound every claim
 
-| Item | State | What lands where |
-|---|---|---|
-| Gemini 3.5 Flash-Lite: reason, conf-or-null and rewording cells; real-address V2; other-language street | **Not run.** V2 confidence and the full no-street control (incl. cautious, `fb88582`) landed 4 Dec. | "--" in the §3.2, §3.3 and §3.10 tables. |
-| Street control on GPT-6 Luna, DeepSeek, Hy4 | Offered (cheap on Go), **awaiting Ashwin**. Not started. | Would remove the street caveat for those models. |
-| Extra Go models (GPT-5.6 Luna, DeepSeek V4 Pro, GLM 5.3, MiMo V2.6 Pro) | Offered, **awaiting Ashwin**. Not started. | Version / size comparisons. |
-| Opus 5.5 schema mode (permanently skipped, credits used up); `data/cases/v03/unplaceable.jsonl` (40 hand-built realistic unplaceable legacy addresses) | Committed, **not run** (Anthropic budget exhausted). | §3.12. |
-| Older Claude ladder (Haiku 4.5, Sonnet 4.6, Opus 4.6, ≈$15) and local gpt-oss 20B, Mistral Small 24B | Proposed in the gap analysis; **not approved or run**. Anthropic budget (≈$0.55 left under the $99 monthly limit, unverified) does not cover the ladder. | — |
-| arXiv preprint | Bundle ready (`scripts/arxiv_pack.sh`, cs.CL + cs.AI, CC BY 4.0); not tested on arXiv's TeX Live 2025. **Needs an endorser** (institutional email no longer auto-endorses since Jan 2026); template email in `paper/SUBMISSION.md`. | Ashwin. |
-| FinNLP 2027 | Recommended venue (direct submission, long paper, 8 pages, ACL template; with ACL 2027, Kyoto, 17–22 Aug 2027). **Dates still not published** (search 3 Dec). The committed `paper/main.pdf` is now the preprint build (15 pages, Limitations and References on page 9); the paper thread reports the ACL review body kept within 8 pages in `641a26f` (not rebuilt here: no TeX in this container). | Build review mode and count; watch the CFP. |
-| Prevalence data | Practitioner counting script (PR #1, aggregate-only) not run on the real GeoNames file (sandbox blocks download.geonames.org); not merged into PR #4. | Ashwin / practitioners. |
-| Swift date | Re-check for the promised December update before the paper or article goes out. | — |
-| Article | Draft only on Ashwin's Mac (`~/Desktop/projects/sites/ashwingopalsamy.in/src/content/library/notes/llms-invent-countries-in-payment-addresses.md`, `draft: true`). Ashwin is rewriting it himself; do not edit or publish. | Ashwin. |
-
-## 6. Costs and budget
-
-| Arm | Calls | Cost |
-|---|---|---|
-| v0.2 signal test (Claude) | ≈3,600 | ≈$11–13 (note) |
-| v0.3 main + v0.3b (Claude batch; Llama local) | ≈9,500 batch + ≈2,000 local | ≈$20 (note) |
-| v0.3c/d Claude repeat runs | in the 31,800 Claude total | **not recorded — unverified** |
-| Fable 5.2 main run + 24-call pilot (3 Dec) | 1,104 + 24 | $10.81 |
-| Fable 5.2 remaining formats | 432 | $4.73 |
-| Street control, Opus/Sonnet/Haiku 5.5 | 2,592 | $4.82 |
-| Street control, Fable 5.2 | 864 | $8.76 |
-| Claude ablations (empty allowed, length): Haiku, Sonnet, Opus 5.5 ×3 runs via Batch API; Fable 5.2 ×1 | in the 31,800 Claude total | **$9.16** (Haiku 0.12, Sonnet 2.04, Opus 3.71, Fable 3.29) |
-| Claude 5.5 V2 prompt (v2-obj, v2-conf), invented towns, one run (4 Dec) | 648 | **$1.43** |
-| v0.3i: schema mode (Haiku, Sonnet) + town line removed (Opus, Sonnet, Haiku), one run (4 Dec) | 726 | **$1.14** |
-| Gemini 3.5 Flash-Lite | 1,404 | free tier |
-| OpenCode Go, 9 models incl. LongCat 2.5 | 12,960 committed | $10/month Go subscription; month at 35% after Muse (Grok test alone took 11 points) |
-| Qwen3 14B + Gemma 4 12B; Llama 3.1 8B | 9,480; 4,740 (incl. street control, ablations, V2) | local, free |
-
-Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day, leaving ≈$13; then $9.16 on the ablations and $1.43 on Claude V2 ($10.59 in all, within Ashwin's $11.50 cap), then $1.14 on v0.3i (≈$11.73 since the approval). **≈$0.55 left under the $99 monthly API limit; all paid runs stopped** (paper thread's figures, unverified against the console). Earlier estimate: ≈$2.70 left after V2 (paper thread's figure, unverified against the console)**. Mythos test: $0 (rejected).
-
-## 7. Decisions on record
-
-- **Venue:** FinNLP 2027 direct, not ARR (ARR since Oct 2026 needs a qualified service contributor; single author → lottery). ACL main only if a co-author qualifies. COLING industry (7 Dec) and NAACL/EACL industry ruled out.
-- **Format:** ACL template. Review and final builds are fully ACL-compliant (Times, `#000099` links, captions below "Figure 1:", author-year, abstract first, a section named exactly "Limitations"). The arXiv preprint build (PR #8) is set in Linux Libertine with wider margins and a full-width abstract, links orange `#C2410C`; no venue font rule applies to it. Modern design only where ACL leaves freedom.
-- **Visual rules (Ashwin):** heatmap on the slate ink ramp, no brand colours or markers on its rows, neutral slate diagram lanes, one orange accent `#DC5426` on outcome arrows and result words; brand colours only on line/dumbbell charts; Opus/Sonnet/Haiku separated by weight, dash and marker; neat arrows, no hyphenated or overflowing box text; no figure after References start; no blank appendix pages; no curved interpolation between measured cutoffs.
-- **Model presentation:** one registry (`REG` in `scripts/paper_data.py`) drives every table and figure; colour = lab, tier = vendor's own label.
-- **Coverage rule:** every table and analysis includes every model that ran the condition ("--" otherwise); every lowest/highest/range claim in prose is a generated macro.
-- **Who writes:** on 3 Dec Ashwin asked for the final paper to be written from the results (supersedes "Ashwin writes the prose"). The article remains his.
-- **Spending:** Fable 5.2 approved for the study (Mythos unavailable); Grok skipped; Gemma 26B skipped; Ollama Q4_K_M builds over existing MLX copies for comparability with Llama; Muse "Contributor" terms accepted (public data only).
-- **No Claude attribution** in any commit or PR. The cloud environment re-adds a "Generated by Claude Code" footer to PR descriptions; it must be deleted by hand.
-
-## 8. Caveats that bound every claim
-
-- **Prevalence is unmeasured.** Country was removed deliberately; registry addresses are cleaner than client data. Best estimate 2–5% of free-text cross-border addresses have an unplaceable town (range 1–10%; floor Deutsche Post 1.2%, ceiling our 9.2% no-GeoNames-match); Swift reports 61–63% of payments still carried unstructured party addresses in Apr 2026. Write-up: "How often are payment towns unplaceable?" (Claude artifact, 2 Dec).
+- **Prevalence is unmeasured.** Country was removed deliberately; registry addresses are cleaner than client data. Best estimate 2–5% of free-text cross-border addresses have an unplaceable town (range 1–10%; floor Deutsche Post 1.2%, ceiling our 9.2% no-GeoNames-match); Swift reports 61–63% of payments still carried unstructured party addresses in Apr 2026.
 - **Non-uniform sample;** strata rest on gazetteer name matching; misleading stratum is 35 addresses.
 - **Run counts differ:** only Claude 5.5 has repeats; all other arms and the street control are single runs added after the main results (exploratory).
 - **Settings differ:** provider defaults (Claude, Gemini) vs temperature 0 (gateway, local 4-bit). Aliased model versions behind gateways can change.
@@ -513,23 +467,6 @@ Anthropic credit: ≈$42 on the morning of 3 Dec; $29.12 spent that day, leaving
 - **Cutoffs:** the grid is chosen and read on the same data; the held-out split by country (§3.7) is the fairer test, and no cutoff passed it.
 - **Prompt dependence:** effect size depends on the base prompt; under V2 it shrinks for Claude (Opus/Sonnet/Haiku +33/+33/+14) and nearly vanishes for Qwen3 and Llama.
 - **The design rests on Claude:** only Claude 5.5 has repeat runs and the planned tests; other-lab results are exploratory and single-run.
-- Brand colours for non-Claude labs come from third-party logo files; check before print.
-
-## 9. Where things are
-
-| PR | Branch | Contents | State |
-|---|---|---|---|
-| #4 | `claude/project-thread-4mi362` | Final paper (13 pp), all models, street control; merges #2, #3, #5, #6 | open; the one to merge |
-| #6 | `claude/project-thread-kzlxlb` | Qwen3 14B, Gemma 4 12B, their street control | open, folded into #4 |
-| #8 | `claude/project-thread-8sfmz2` | Paper rewrite: inferential statistics, independent-review fixes, 333 base, LongCat 2.5, Libertine preprint; provenance framing, retitle ("…Can Make LLMs…"), ACL review build `paper/review.pdf`; ablations (empty, length, V2); gazetteer baseline; held-out cutoffs; Llama street control; `benchmark/` | open, base #4 |
-| #5 | `claude/project-thread-kayjoi` | OpenCode Go arm, Muse Spark 1.3, LongCat 2.5 | open, folded into #8 |
-| #3 | `claude/project-thread-3cdcup` | Fable 5.2, Gemini, street control | open, folded into #4 |
-| #2 | `claude/project-thread-udwtzs` | arXiv bundle, submission notes, template | open, folded into #4 |
-| #1 | `claude/project-thread-ahpc56` | Practitioner counting script | open, **not** in #4 |
-
-Files: `paper/main.pdf` (also `/mnt/project-files/paper/address-fidelity-paper-2026-12-03.pdf`), `paper/generated/` (all numbers; `scripts/paper_data.py` and `scripts/paper_extra.py`), `benchmark/` (invented towns, street variants, prompts, `score.py`), `scripts/gazetteer_baseline.py`, `docs/PLAN-v03.md` (plan + change log), `results/v03/analysis.md`, `docs/notes/` (per-arm notes), `paper/SUBMISSION.md` (venue, metadata, endorsement email). Gap analysis: "Address-fidelity: gaps to a top venue and a near-zero-cost plan" (Claude artifact, 3 Dec).
-
-Housekeeping for Ashwin: delete `~/Desktop/msai/.opencode_key`; rotate the Gemini key (it appeared in a screenshot); switch off OpenCode's workspace "Allow paid endpoints that train on request data" toggle; delete the auto-added footer on each PR description.
 
 ## Appendix A. Remaining tables
 

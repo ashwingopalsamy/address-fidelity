@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Do not report vulnerabilities in public issues. Use a private [security advisory](https://github.com/ashwingopalsamy/address-fidelity/security/advisories/new).
+Do not report vulnerabilities in public issues. Use a private [security advisory](https://github.com/agvel-ai/address-fidelity/security/advisories/new).
 
 Include the affected commit, steps to reproduce, and the impact.
 

@@ -23,7 +23,7 @@ Order matters: reserve the DOI first, so the DOI can go into the card, `CITATION
    - Version: 1.0.0; Publication date: the day you publish
    - Licence: Creative Commons Attribution 4.0 International (code inside is MIT; say so in Additional notes)
    - Keywords: large language models, information extraction, hallucination, abstention, ISO 20022, payments, benchmark
-   - Related works: "Is supplemented by" → `https://github.com/ashwingopalsamy/address-fidelity` (URL); add "Is supplement to" → the arXiv DOI once the preprint is out (Zenodo lets you edit metadata after publishing without a new version)
+   - Related works: "Is supplemented by" → `https://github.com/agvel-ai/address-fidelity` (URL); add "Is supplement to" → the arXiv DOI once the preprint is out (Zenodo lets you edit metadata after publishing without a new version)
 5. **Publish.** A published file cannot be replaced, only versioned: check the zip first.
 
 ## 2. Hugging Face Datasets

@@ -181,7 +181,7 @@ The real cases are public registry addresses of legal entities. Sole proprietors
 }
 ```
 
-Source, plan and analysis: <https://github.com/ashwingopalsamy/address-fidelity>.
+Source, plan and analysis: <https://github.com/agvel-ai/address-fidelity>.
 
 ## Changelog
 
