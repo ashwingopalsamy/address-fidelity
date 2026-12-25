@@ -22,4 +22,5 @@ paper/missfont.log
 # benchmark release: upload bundles, local runs, bytecode
 dist/
 benchmark/runs/
-benchmark/__pycache__/
+__pycache__/
+*.pyc
